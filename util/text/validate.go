@@ -75,6 +75,13 @@ func SafeOneLine(s string) bool {
 	return isText(s, false)
 }
 
+// Length returns the length of s, text in UTF-8: its number of code points. é
+// written as U+00E9 has a length of 1, and as e followed by U+0301 a length of 2.
+// See values.md §8 in the spec.
+func Length(s string) int {
+	return utf8.RuneCountInString(s)
+}
+
 func isText(s string, multiline bool) bool {
 	if !utf8.ValidString(s) {
 		return false

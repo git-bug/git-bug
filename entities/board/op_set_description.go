@@ -1,0 +1,64 @@
+package board
+
+import (
+	"fmt"
+
+	"github.com/git-bug/git-bug/entities/identity"
+	"github.com/git-bug/git-bug/entity"
+	"github.com/git-bug/git-bug/entity/dag"
+	"github.com/git-bug/git-bug/util/text"
+)
+
+var _ Operation = &SetDescriptionOperation{}
+
+// SetDescriptionOperation will change the description of a board. An empty
+// description removes it.
+type SetDescriptionOperation struct {
+	dag.OpBase
+	Description string `json:"description"`
+}
+
+func (op *SetDescriptionOperation) Id() entity.Id {
+	return dag.IdOperation(op, &op.OpBase)
+}
+
+func (op *SetDescriptionOperation) Apply(snapshot *Snapshot) {
+	snapshot.Description = op.Description
+	snapshot.addActor(op.Author())
+}
+
+func (op *SetDescriptionOperation) Validate() error {
+	if err := op.OpBase.Validate(op, SetDescriptionOp); err != nil {
+		return err
+	}
+
+	if !text.SafeOneLine(op.Description) {
+		return fmt.Errorf("description has unsafe characters")
+	}
+	if n := text.Length(op.Description); n > maxDescriptionLength {
+		return fmt.Errorf("description has %d characters, more than %d", n, maxDescriptionLength)
+	}
+
+	return nil
+}
+
+func NewSetDescriptionOp(author identity.Interface, unixTime int64, description string) *SetDescriptionOperation {
+	return &SetDescriptionOperation{
+		OpBase:      dag.NewOpBase(SetDescriptionOp, author, unixTime),
+		Description: description,
+	}
+}
+
+// SetDescription is a convenience function to change a board description
+func SetDescription(b Mutable, author identity.Interface, unixTime int64, description string, metadata map[string]string) (*SetDescriptionOperation, error) {
+	op := NewSetDescriptionOp(author, unixTime, description)
+	for key, value := range metadata {
+		op.SetMetadata(key, value)
+	}
+	if err := op.Validate(); err != nil {
+		return nil, err
+	}
+
+	b.Append(op)
+	return op, nil
+}
