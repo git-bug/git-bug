@@ -7,9 +7,9 @@ import (
 	"reflect"
 	"slices"
 	"strings"
-	"unicode/utf8"
 
 	"github.com/git-bug/git-bug/util/jsondoc"
+	"github.com/git-bug/git-bug/util/text"
 )
 
 // Every setting has one of the shapes below, the ones of the spec, see config.md
@@ -46,10 +46,10 @@ func validateKey[K ~string](key K, check func(K) error) error {
 	return check(key)
 }
 
-// validateLength checks that a string has at most limit characters, counted as
-// Unicode code points.
+// validateLength checks that a string has a length of at most limit, see
+// text.Length.
 func validateLength(s string, limit int) error {
-	if n := utf8.RuneCountInString(s); n > limit {
+	if n := text.Length(s); n > limit {
 		return fmt.Errorf("%d characters, more than %d", n, limit)
 	}
 	return nil

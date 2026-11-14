@@ -2,6 +2,7 @@ package text
 
 import (
 	"testing"
+	"unicode/utf8"
 
 	"github.com/stretchr/testify/require"
 )
@@ -16,67 +17,68 @@ func TestValidate(t *testing.T) {
 			text      bool
 			multiline bool
 			blank     bool
+			length    int
 		}{
-			{"a word", "crash", true, true, false},
-			{"empty", "", true, true, true},
-			{"spaces only", "   ", true, true, true},
-			{"a no-break space and an ideographic space", "\u00a0\u3000", true, true, true},
-			{"a zero width space, of category Cf", "\u200b", true, true, true},
-			{"a private-use character, of category Co", "\ue000", true, true, true},
-			{"the last private-use character", "\U0010fffd", true, true, true},
-			{"a Hangul filler, of category Lo, displays as nothing", "\u3164", true, true, true},
-			{"a braille pattern blank, of category So, displays as nothing", "\u2800", true, true, true},
-			{"a variation selector alone", "\ufe0f", true, true, true},
-			{"a combining grapheme joiner, a default ignorable code point", "\u034f", true, true, true},
-			{"a zero width no-break space, or byte order mark", "\ufeff", true, true, true},
-			{"a soft hyphen", "\u00ad", true, true, true},
-			{"reserved, a default ignorable code point: in the list", "\u2065", true, true, true},
-			{"a followed by a tag character: a is not blank", "a\U000e0041", true, true, false},
-			{"a zero width space between letters", "a\u200bb", true, true, false},
-			{"a combining mark alone, of category M", "\u0301", true, true, false},
-			{"é as U+00E9", "\u00e9pique", true, true, false},
-			{"é as e followed by U+0301", "e\u0301pique", true, true, false},
-			{"U+1F41B, 4 bytes in UTF-8", "\U0001f41b", true, true, false},
-			{"the replacement character, of category So", "\ufffd", true, true, false},
-			{"a code point unassigned in Unicode 17.0.0, outside the list", "\u0378", true, true, false},
-			{"unassigned, the last code point of plane 1 before its noncharacters", "\U0001fffd", true, true, false},
-			{"a right-to-left mark is allowed", "\u05d0\u200f", true, true, false},
-			{"U+00A0, the first code point after the control characters", "\u00a0", true, true, true},
-			{"U+202F, the first code point after the overrides", "\u202f", true, true, true},
-			{"U+FDCF, the code point before the noncharacters", "\ufdcf", true, true, false},
-			{"U+FDF0, the code point after the noncharacters", "\ufdf0", true, true, false},
-			{"an isolate that is closed", "a\u2066b\u2069", true, true, false},
-			{"nested isolates, each closed", "\u2067a\u2068b\u2069c\u2069", true, true, false},
-			{"an isolate left open", "a\u2067b", false, false, false},
-			{"U+2069 closes no isolate", "a\u2069b", false, false, false},
-			{"U+2069 before the isolate it would close", "\u2069\u2067a", false, false, false},
-			{"isolates closed on their own line", "\u2067a\u2069\n\u2068b\u2069", false, true, false},
-			{"an isolate left open at the end of its line", "\u2067a\nb\u2069", false, false, false},
-			{"U+2028 does not end a line", "\u2067a\u2028b\u2069", false, true, false},
-			{"U+2029 ends a line", "\u2067a\u2029b\u2069", false, false, false},
-			{"a tab", "a\tb", false, true, false},
-			{"a line feed", "a\nb", false, true, false},
-			{"a carriage return and a line feed", "a\r\nb", false, true, false},
-			{"line breaks, a tab and a space", "\n\t ", false, true, true},
-			{"a line separator: multi-line only", "a\u2028b", false, true, false},
-			{"a line separator alone", "\u2028", false, true, true},
-			{"a paragraph separator: multi-line only", "a\u2029b", false, true, false},
-			{"a vertical tab, a control character", "a\vb", false, false, false},
-			{"a NUL", "a\x00b", false, false, false},
-			{"the last control character of the first range", "a\x1fb", false, false, false},
-			{"DEL", "a\x7fb", false, false, false},
-			{"the first control character of the second range", "a\u0080b", false, false, false},
-			{"a next line, a control character", "a\u0085b", false, false, false},
-			{"the last control character", "a\u009fb", false, false, false},
-			{"a left-to-right embedding", "a\u202ab", false, false, false},
-			{"a right-to-left override", "a\u202eb", false, false, false},
-			{"a lone surrogate, U+D800, encoded as UTF-8 encodes a code point", "a\xed\xa0\x80b", false, false, false},
-			{"the first noncharacter of the range", "a\ufdd0b", false, false, false},
-			{"the last noncharacter of the range", "a\ufdefb", false, false, false},
-			{"a noncharacter, the last but one code point of plane 0", "a\ufffeb", false, false, false},
-			{"a noncharacter, the last code point of plane 0", "a\uffffb", false, false, false},
-			{"U+1FFFE, a noncharacter", "a\U0001fffe", false, false, false},
-			{"U+10FFFF, a noncharacter", "a\U0010ffff", false, false, false},
+			{"a word", "crash", true, true, false, 5},
+			{"empty", "", true, true, true, 0},
+			{"spaces only", "   ", true, true, true, 3},
+			{"a no-break space and an ideographic space", "\u00a0\u3000", true, true, true, 2},
+			{"a zero width space, of category Cf", "\u200b", true, true, true, 1},
+			{"a private-use character, of category Co", "\ue000", true, true, true, 1},
+			{"the last private-use character", "\U0010fffd", true, true, true, 1},
+			{"a Hangul filler, of category Lo, displays as nothing", "\u3164", true, true, true, 1},
+			{"a braille pattern blank, of category So, displays as nothing", "\u2800", true, true, true, 1},
+			{"a variation selector alone", "\ufe0f", true, true, true, 1},
+			{"a combining grapheme joiner, a default ignorable code point", "\u034f", true, true, true, 1},
+			{"a zero width no-break space, or byte order mark", "\ufeff", true, true, true, 1},
+			{"a soft hyphen", "\u00ad", true, true, true, 1},
+			{"reserved, a default ignorable code point: in the list", "\u2065", true, true, true, 1},
+			{"a followed by a tag character: a is not blank", "a\U000e0041", true, true, false, 2},
+			{"a zero width space between letters", "a\u200bb", true, true, false, 3},
+			{"a combining mark alone, of category M", "\u0301", true, true, false, 1},
+			{"é as U+00E9", "\u00e9pique", true, true, false, 6},
+			{"é as e followed by U+0301", "e\u0301pique", true, true, false, 7},
+			{"U+1F41B, 4 bytes in UTF-8", "\U0001f41b", true, true, false, 1},
+			{"the replacement character, of category So", "\ufffd", true, true, false, 1},
+			{"a code point unassigned in Unicode 17.0.0, outside the list", "\u0378", true, true, false, 1},
+			{"unassigned, the last code point of plane 1 before its noncharacters", "\U0001fffd", true, true, false, 1},
+			{"a right-to-left mark is allowed", "\u05d0\u200f", true, true, false, 2},
+			{"U+00A0, the first code point after the control characters", "\u00a0", true, true, true, 1},
+			{"U+202F, the first code point after the overrides", "\u202f", true, true, true, 1},
+			{"U+FDCF, the code point before the noncharacters", "\ufdcf", true, true, false, 1},
+			{"U+FDF0, the code point after the noncharacters", "\ufdf0", true, true, false, 1},
+			{"an isolate that is closed", "a\u2066b\u2069", true, true, false, 4},
+			{"nested isolates, each closed", "\u2067a\u2068b\u2069c\u2069", true, true, false, 7},
+			{"an isolate left open", "a\u2067b", false, false, false, 3},
+			{"U+2069 closes no isolate", "a\u2069b", false, false, false, 3},
+			{"U+2069 before the isolate it would close", "\u2069\u2067a", false, false, false, 3},
+			{"isolates closed on their own line", "\u2067a\u2069\n\u2068b\u2069", false, true, false, 7},
+			{"an isolate left open at the end of its line", "\u2067a\nb\u2069", false, false, false, 5},
+			{"U+2028 does not end a line", "\u2067a\u2028b\u2069", false, true, false, 5},
+			{"U+2029 ends a line", "\u2067a\u2029b\u2069", false, false, false, 5},
+			{"a tab", "a\tb", false, true, false, 3},
+			{"a line feed", "a\nb", false, true, false, 3},
+			{"a carriage return and a line feed", "a\r\nb", false, true, false, 4},
+			{"line breaks, a tab and a space", "\n\t ", false, true, true, 3},
+			{"a line separator: multi-line only", "a\u2028b", false, true, false, 3},
+			{"a line separator alone", "\u2028", false, true, true, 1},
+			{"a paragraph separator: multi-line only", "a\u2029b", false, true, false, 3},
+			{"a vertical tab, a control character", "a\vb", false, false, false, 3},
+			{"a NUL", "a\x00b", false, false, false, 3},
+			{"the last control character of the first range", "a\x1fb", false, false, false, 3},
+			{"DEL", "a\x7fb", false, false, false, 3},
+			{"the first control character of the second range", "a\u0080b", false, false, false, 3},
+			{"a next line, a control character", "a\u0085b", false, false, false, 3},
+			{"the last control character", "a\u009fb", false, false, false, 3},
+			{"a left-to-right embedding", "a\u202ab", false, false, false, 3},
+			{"a right-to-left override", "a\u202eb", false, false, false, 3},
+			{"a lone surrogate, U+D800, encoded as UTF-8 encodes a code point", "a\xed\xa0\x80b", false, false, false, 3},
+			{"the first noncharacter of the range", "a\ufdd0b", false, false, false, 3},
+			{"the last noncharacter of the range", "a\ufdefb", false, false, false, 3},
+			{"a noncharacter, the last but one code point of plane 0", "a\ufffeb", false, false, false, 3},
+			{"a noncharacter, the last code point of plane 0", "a\uffffb", false, false, false, 3},
+			{"U+1FFFE, a noncharacter", "a\U0001fffe", false, false, false, 2},
+			{"U+10FFFF, a noncharacter", "a\U0010ffff", false, false, false, 2},
 		}
 
 		for _, c := range cases {
@@ -84,6 +86,11 @@ func TestValidate(t *testing.T) {
 				require.Equal(t, c.text, SafeOneLine(c.input), "text")
 				require.Equal(t, c.multiline, Safe(c.input), "multi-line text")
 				require.Equal(t, c.blank, Empty(c.input), "blank")
+				if utf8.ValidString(c.input) {
+					// what isn't UTF-8 isn't text either: its length matters to no
+					// format
+					require.Equal(t, c.length, Length(c.input), "length")
+				}
 			})
 		}
 	})
