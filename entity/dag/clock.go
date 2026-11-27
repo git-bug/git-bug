@@ -77,6 +77,15 @@ func witnessClock(repo repository.Repo, name string, time lamport.Time) error {
 	return err
 }
 
+// witnessEntityClocks witnesses the times of an entity into the clocks of its definition,
+// see witnessClock.
+func witnessEntityClocks(def Definition, repo repository.Repo, createTime, editTime lamport.Time) error {
+	if err := witnessClock(repo, def.creationClock(), createTime); err != nil {
+		return err
+	}
+	return witnessClock(repo, def.editClock(), editTime)
+}
+
 // incrementClock returns the next time of the clock with this name, one of the
 // definition's, rebuilding the clocks first if it isn't usable.
 func incrementClock(ctx context.Context, def Definition, repo repository.Repo, name string) (lamport.Time, error) {

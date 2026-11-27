@@ -97,9 +97,9 @@ func read[EntityT entity.Interface](ctx context.Context, def Definition, wrapper
 	return wrapper(e), commits, nil
 }
 
-// readEntity is read, without the wrapper, and with checkClockReach as in readSince.
-func readEntity(ctx context.Context, def Definition, repo repository.Repo, resolvers entity.Resolvers, expected entity.Id, lastCommit repository.Hash, checkClockReach bool) (*Entity, map[repository.Hash]repository.Commit, error) {
-	ops, createTime, editTime, commits, err := readSince(ctx, def, repo, resolvers, expected, lastCommit, "", 0, checkClockReach)
+// readEntity is read, without the wrapper, and with takeIn as in readSince.
+func readEntity(ctx context.Context, def Definition, repo repository.Repo, resolvers entity.Resolvers, expected entity.Id, lastCommit repository.Hash, takeIn bool) (*Entity, map[repository.Hash]repository.Commit, error) {
+	ops, createTime, editTime, commits, err := readSince(ctx, def, repo, resolvers, expected, lastCommit, "", 0, takeIn)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -165,12 +165,14 @@ func walkHistory(ctx context.Context, repo repository.RepoData, lastCommit repos
 // and make sure that it is the Entity with the expected id, if not empty.
 // If since is not empty, only the commits after it are read, and sinceEditTime must be
 // its edit time. Those commits must all descend from it, otherwise an error is returned.
-// If checkClockReach, the times of the root and of the merge commits must be within
-// reach of the local clocks, which must be usable: at most maxClockJump above them,
-// otherwise an error is returned. A merge asks for it, as it takes in an Entity the
-// clocks haven't witnessed, see dag-entity.md §10 in the spec.
+// The times of the Entity are witnessed, unless takeIn: a merge is taking in an
+// Entity the clocks haven't witnessed. The times of the root and of the merge
+// commits must then be within reach of the local clocks, which must be usable: at
+// most maxClockJump above them, otherwise an error is returned, see dag-entity.md
+// §10 in the spec. The merge witnesses the times only once it accepts the Entity, as
+// a rejected one leaves the clocks unchanged, see §8.
 // It also returns the commits it read.
-func readSince(ctx context.Context, def Definition, repo repository.Repo, resolvers entity.Resolvers, expected entity.Id, lastCommit repository.Hash, since repository.Hash, sinceEditTime lamport.Time, checkClockReach bool) ([]Operation, lamport.Time, lamport.Time, map[repository.Hash]repository.Commit, error) {
+func readSince(ctx context.Context, def Definition, repo repository.Repo, resolvers entity.Resolvers, expected entity.Id, lastCommit repository.Hash, since repository.Hash, sinceEditTime lamport.Time, takeIn bool) ([]Operation, lamport.Time, lamport.Time, map[repository.Hash]repository.Commit, error) {
 	// Discover the commits of the DAG, then count the children of each commit.
 
 	commits, _, err := walkHistory(ctx, repo, lastCommit, since)
@@ -267,7 +269,7 @@ func readSince(ctx context.Context, def Definition, repo repository.Repo, resolv
 
 	// read before the times of this Entity are witnessed, see below
 	var localCreateTime, localEditTime lamport.Time
-	if checkClockReach {
+	if takeIn {
 		localCreateTime, localEditTime, err = readLocalClocks(def, repo)
 		if err != nil {
 			return nil, 0, 0, nil, err
@@ -358,7 +360,7 @@ func readSince(ctx context.Context, def Definition, repo repository.Repo, resolv
 
 		// the root and the merge commits aren't bounded by their parents, but can be
 		// by the local clocks
-		if checkClockReach && (isFirstCommit || isMerge) &&
+		if takeIn && (isFirstCommit || isMerge) &&
 			(opp.CreateTime > localCreateTime+maxClockJump || opp.EditTime > localEditTime+maxClockJump) {
 			return nil, 0, 0, nil, fmt.Errorf("lamport time out of reach of the local clocks")
 		}
@@ -414,13 +416,11 @@ func readSince(ctx context.Context, def Definition, repo repository.Repo, resolv
 
 	// The clocks are fine, we witness them: a clock only goes up, so the highest
 	// times are enough
-	err = witnessClock(repo, def.creationClock(), createTime)
-	if err != nil {
-		return nil, 0, 0, nil, err
-	}
-	err = witnessClock(repo, def.editClock(), editTime)
-	if err != nil {
-		return nil, 0, 0, nil, err
+	if !takeIn {
+		err = witnessEntityClocks(def, repo, createTime, editTime)
+		if err != nil {
+			return nil, 0, 0, nil, err
+		}
 	}
 
 	return ops, createTime, editTime, commits, nil

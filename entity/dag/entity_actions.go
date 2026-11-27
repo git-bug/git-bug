@@ -206,8 +206,9 @@ func merge[EntityT entity.Interface](ctx context.Context, def Definition, wrappe
 		}
 	}
 
-	// the times of the remote Entity are taken in, so they must be within reach of the
-	// local clocks
+	// The remote Entity is being taken in: its times must be within reach of the local
+	// clocks. They are witnessed only by the scenarios that accept it, as a rejected
+	// Entity leaves the clocks unchanged, see dag-entity.md §8 in the spec.
 	remote, remoteCommits, err := readEntity(ctx, def, repo, resolvers, id, remoteCommit, true)
 	if err != nil {
 		// a read cut short says nothing of the remote data
@@ -233,6 +234,9 @@ func merge[EntityT entity.Interface](ctx context.Context, def Definition, wrappe
 
 	if !localExist {
 		// the bug is not local yet, simply create it
+		if err := witnessEntityClocks(def, repo, remote.createTime, remote.editTime); err != nil {
+			return entity.NewMergeError(err, id)
+		}
 		err := repo.UpdateRef(ctx, def.Namespace, key, "", remoteCommit)
 		if err != nil {
 			return entity.NewMergeError(err, id)
@@ -247,6 +251,9 @@ func merge[EntityT entity.Interface](ctx context.Context, def Definition, wrappe
 
 	// fast-forward is possible if the remote history includes the local commit
 	if _, ok := remoteCommits[localCommit]; ok {
+		if err := witnessEntityClocks(def, repo, remote.createTime, remote.editTime); err != nil {
+			return entity.NewMergeError(err, id)
+		}
 		err = repo.UpdateRef(ctx, def.Namespace, key, localCommit, remoteCommit)
 		if err != nil {
 			return entity.NewMergeError(err, id)
@@ -282,6 +289,11 @@ func merge[EntityT entity.Interface](ctx context.Context, def Definition, wrappe
 		), id)
 	}
 
+	// the remote times are witnessed first, for the merge commit to come after both
+	// of its parents
+	if err := witnessEntityClocks(def, repo, remote.createTime, remote.editTime); err != nil {
+		return entity.NewMergeError(err, id)
+	}
 	editTime, err := incrementClock(ctx, def, repo, def.editClock())
 	if err != nil {
 		return entity.NewMergeError(err, id)

@@ -1345,8 +1345,9 @@ func TestSingleton(t *testing.T) {
 }
 
 // A merge takes in a time only within reach of the local clocks, see readSince:
-// a root or a merge commit isn't bounded by its parents.
-func TestMergeClockOutOfReach(t *testing.T) {
+// a root or a merge commit isn't bounded by its parents. It witnesses the times of
+// a remote Entity once it accepts it, and only then.
+func TestMergeClocks(t *testing.T) {
 	writePack := func(t *testing.T, def Definition, repo repository.Repo, author identity.Interface, createTime, editTime lamport.Time, ops []Operation, parents ...repository.Hash) repository.Hash {
 		t.Helper()
 		opp := &operationPack{Author: author, Operations: ops, CreateTime: createTime, EditTime: editTime}
@@ -1371,6 +1372,12 @@ func TestMergeClockOutOfReach(t *testing.T) {
 	editTime := func(t *testing.T, def Definition, repo repository.Repo) lamport.Time {
 		t.Helper()
 		time, err := clockTime(repo, def.editClock())
+		require.NoError(t, err)
+		return time
+	}
+	createTime := func(t *testing.T, def Definition, repo repository.Repo) lamport.Time {
+		t.Helper()
+		time, err := clockTime(repo, def.creationClock())
 		require.NoError(t, err)
 		return time
 	}
@@ -1450,8 +1457,73 @@ func TestMergeClockOutOfReach(t *testing.T) {
 		require.Contains(t, results[root.Id()].Reason, "creation lamport time on a non-root commit")
 		_, err := repoB.ResolveRef(t.Context(), def.Namespace, root.Id().String())
 		require.ErrorIs(t, err, repository.ErrNotFound)
-		createTime, err := clockTime(repoB, def.creationClock())
+		require.Less(t, createTime(t, def, repoB), lamport.Time(maxClockJump))
+	})
+
+	t.Run("a remote taken in is witnessed", func(t *testing.T) {
+		repoA, repoB, _, id1, _, resolvers, def := makeTestContextRemote(t)
+
+		// new
+		root := newOp1(id1, "foo")
+		rootCommit := writePack(t, def, repoA, id1, 50, 100, []Operation{root})
+		require.NoError(t, repoA.UpdateRef(t.Context(), def.Namespace, root.Id().String(), "", rootCommit))
+		results := sync(t, def, repoA, repoB, resolvers, id1)
+		require.Equal(t, entity.MergeStatusNew, results[root.Id()].Status, results[root.Id()].Reason)
+		require.Equal(t, lamport.Time(50), createTime(t, def, repoB))
+		require.Equal(t, lamport.Time(100), editTime(t, def, repoB))
+
+		// fast-forward
+		child := writePack(t, def, repoA, id1, 0, 200, []Operation{newOp2(id1, "bar")}, rootCommit)
+		require.NoError(t, repoA.UpdateRef(t.Context(), def.Namespace, root.Id().String(), rootCommit, child))
+		results = sync(t, def, repoA, repoB, resolvers, id1)
+		require.Equal(t, entity.MergeStatusUpdated, results[root.Id()].Status, results[root.Id()].Reason)
+		require.Equal(t, lamport.Time(200), editTime(t, def, repoB))
+
+		// merge commit: B edits on its own, behind a further edit of A
+		eB, err := Read(t.Context(), def, wrapper, repoB, resolvers, root.Id())
 		require.NoError(t, err)
-		require.Less(t, createTime, lamport.Time(maxClockJump))
+		eB.Append(newOp2(id1, "local"))
+		require.NoError(t, eB.Commit(t.Context(), repoB))
+		remoteHead := writePack(t, def, repoA, id1, 0, 300, []Operation{newOp2(id1, "remote")}, child)
+		require.NoError(t, repoA.UpdateRef(t.Context(), def.Namespace, root.Id().String(), child, remoteHead))
+		results = sync(t, def, repoA, repoB, resolvers, id1)
+		require.Equal(t, entity.MergeStatusUpdated, results[root.Id()].Status, results[root.Id()].Reason)
+		// the merge commit comes after both of its parents
+		merged, err := Read(t.Context(), def, wrapper, repoB, resolvers, root.Id())
+		require.NoError(t, err)
+		require.Equal(t, lamport.Time(301), merged.EditLamportTime())
+	})
+
+	// the clocks of a repository without entities start at 1
+
+	t.Run("a remote with an invalid operation leaves the clocks unchanged", func(t *testing.T) {
+		repoA, repoB, _, id1, _, resolvers, def := makeTestContextRemote(t)
+
+		root := newOp1(id1, "foo")
+		rootCommit := writePack(t, def, repoA, id1, 50, 100, []Operation{root})
+		head := writePack(t, def, repoA, id1, 0, 200, []Operation{newOp1(id1, invalidField1)}, rootCommit)
+		require.NoError(t, repoA.UpdateRef(t.Context(), def.Namespace, root.Id().String(), "", head))
+
+		results := sync(t, def, repoA, repoB, resolvers, id1)
+		require.Equal(t, entity.MergeStatusInvalid, results[root.Id()].Status)
+		require.Contains(t, results[root.Id()].Reason, "field_1 is invalid")
+		require.Equal(t, lamport.Time(1), createTime(t, def, repoB))
+		require.Equal(t, lamport.Time(1), editTime(t, def, repoB))
+	})
+
+	t.Run("a remote with no common history leaves the clocks unchanged", func(t *testing.T) {
+		repoA, repoB, _, id1, _, resolvers, def := makeTestContextRemote(t)
+
+		// the same first operation in two root commits, as their times differ
+		root := newOp1(id1, "foo")
+		remoteRoot := writePack(t, def, repoA, id1, 50, 100, []Operation{root})
+		require.NoError(t, repoA.UpdateRef(t.Context(), def.Namespace, root.Id().String(), "", remoteRoot))
+		localRoot := writePack(t, def, repoB, id1, 1, 1, []Operation{root})
+		require.NoError(t, repoB.UpdateRef(t.Context(), def.Namespace, root.Id().String(), "", localRoot))
+
+		results := sync(t, def, repoA, repoB, resolvers, id1)
+		require.Equal(t, entity.MergeStatusConflict, results[root.Id()].Status, results[root.Id()].Reason)
+		require.Equal(t, lamport.Time(1), createTime(t, def, repoB))
+		require.Equal(t, lamport.Time(1), editTime(t, def, repoB))
 	})
 }
