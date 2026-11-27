@@ -262,6 +262,9 @@ func readSince(ctx context.Context, def Definition, repo repository.Repo, resolv
 		return false
 	}
 
+	// the creation time, from the root: zero when reading from since
+	var createTime lamport.Time
+
 	// read before the times of this Entity are witnessed, see below
 	var localCreateTime, localEditTime lamport.Time
 	if checkClockReach {
@@ -310,9 +313,15 @@ func readSince(ctx context.Context, def Definition, repo repository.Repo, resolv
 			opIds[op.Id()] = struct{}{}
 		}
 
-		// Check that the create lamport clock is set (not checked in Validate() as it's optional)
-		if isFirstCommit && opp.CreateTime <= 0 {
+		// Only the root records the creation time, and it must, see dag-entity.md §4
+		// in the spec. Validate() can't check it, as a pack doesn't know its position.
+		switch {
+		case isFirstCommit && opp.CreateTime == 0:
 			return nil, 0, 0, nil, fmt.Errorf("creation lamport time not set")
+		case isFirstCommit:
+			createTime = opp.CreateTime
+		case opp.CreateTime != 0:
+			return nil, 0, 0, nil, fmt.Errorf("creation lamport time on a non-root commit")
 		}
 
 		// The id of an Entity is the id of its first operation: make sure that
@@ -393,14 +402,10 @@ func readSince(ctx context.Context, def Definition, repo repository.Repo, resolv
 	// Now that we ordered the operationPacks, we have the order of the Operations
 
 	ops := make([]Operation, 0, opsCount)
-	var createTime lamport.Time
 	var editTime lamport.Time
 	for _, pack := range oppSlice {
 		for _, operation := range pack.Operations {
 			ops = append(ops, operation)
-		}
-		if pack.CreateTime > createTime {
-			createTime = pack.CreateTime
 		}
 		if pack.EditTime > editTime {
 			editTime = pack.EditTime

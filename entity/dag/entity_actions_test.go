@@ -1434,4 +1434,24 @@ func TestMergeClockOutOfReach(t *testing.T) {
 		require.Equal(t, rootCommit, head)
 		require.Less(t, editTime(t, def, repoB), lamport.Time(maxClockJump))
 	})
+
+	t.Run("a creation time on a child commit is rejected", func(t *testing.T) {
+		repoA, repoB, _, id1, _, resolvers, def := makeTestContextRemote(t)
+
+		// a child bounded by its parent for the edit time, but carrying a creation
+		// time far ahead, which only the root records
+		root := newOp1(id1, "foo")
+		rootCommit := writePack(t, def, repoA, id1, 1, 1, []Operation{root})
+		child := writePack(t, def, repoA, id1, 3*maxClockJump, 2, []Operation{newOp2(id1, "bar")}, rootCommit)
+		require.NoError(t, repoA.UpdateRef(t.Context(), def.Namespace, root.Id().String(), "", child))
+
+		results := sync(t, def, repoA, repoB, resolvers, id1)
+		require.Equal(t, entity.MergeStatusInvalid, results[root.Id()].Status)
+		require.Contains(t, results[root.Id()].Reason, "creation lamport time on a non-root commit")
+		_, err := repoB.ResolveRef(t.Context(), def.Namespace, root.Id().String())
+		require.ErrorIs(t, err, repository.ErrNotFound)
+		createTime, err := clockTime(repoB, def.creationClock())
+		require.NoError(t, err)
+		require.Less(t, createTime, lamport.Time(maxClockJump))
+	})
 }

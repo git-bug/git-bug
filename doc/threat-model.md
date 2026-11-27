@@ -94,7 +94,7 @@ The first two depend on where the operation comes from: it may be written with a
 
 1. **Write access is the trust boundary.** The data is checked where it enters, and nothing in its format tries to prove what an author with write access claims.
 2. **Rules are enforced at write time, and applied again at read time.** An operation that doesn't conform to the rules is disabled when reading: it stays in the data, has no effect, and the entity stays readable. That it was disabled, and why, is recorded for tools to show. An operation is judged by the config as it was when the operation was made, so a new rule leaves earlier operations alone.
-3. **Only the format of the data is a hard gate.** Malformed data is refused by every clone, along with its entity. Everything that depends on another entity is not: an operation whose signature does not verify is disabled like one breaking a rule, and its entity stays readable.
+3. **Only the format of the data is a hard gate.** Malformed data is refused by every clone, along with its entity. A commit whose author Identity can't be read counts as malformed: Identities are merged before the entities they author, so the data arrived incomplete. Nothing else that depends on another entity is a hard gate: an operation whose signature does not verify is disabled like one breaking a rule, and its entity stays readable.
 4. **Rules are refused at the entry wherever git-bug checks it**: always for webui users, and for pushers when the remote checks what arrives. On a plain git host, an operation breaking a rule enters the repository, and is disabled when reading.
 
 ## Threats
@@ -152,7 +152,7 @@ Convergence and integrity hold today, and so do these parts of the model:
 The rest is in progress:
 
 - **Signing.** Identities can hold keys, but nothing creates them and Identity versions aren't signed: every operation is attributed on trust.
-- **Disabling operations.** What should disable an operation makes its whole entity unreadable instead: a signature that doesn't verify, or an author Identity that can't be read.
+- **Disabling operations.** A signature that doesn't verify makes its whole entity unreadable, where it should disable the operation.
 - **Checks of pushes.** git-bug neither serves a remote nor provides a server-side hook: every remote is a plain git host.
 - **Webui login.** The webui has no login, and writes as the single user it was started with. Whoever can reach a writable webui acts as that user, so it should not be exposed beyond a trusted network. `--read-only` serves it without writes.
 - **Config rules.** The config holds labels and repository settings, with no rules yet: no required signatures, no hiding, no upgrade notice for older clients.
