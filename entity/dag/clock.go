@@ -77,6 +77,15 @@ func witnessClock(repo repository.Repo, name string, time lamport.Time) error {
 	return err
 }
 
+// witnessEntityClocks witnesses the times of an entity into the clocks of its definition,
+// see witnessClock.
+func witnessEntityClocks(def Definition, repo repository.Repo, createTime, editTime lamport.Time) error {
+	if err := witnessClock(repo, def.creationClock(), createTime); err != nil {
+		return err
+	}
+	return witnessClock(repo, def.editClock(), editTime)
+}
+
 // incrementClock returns the next time of the clock with this name, one of the
 // definition's, rebuilding the clocks first if it isn't usable.
 func incrementClock(ctx context.Context, def Definition, repo repository.Repo, name string) (lamport.Time, error) {
@@ -124,4 +133,33 @@ func rebuildClock(repo repository.Repo, name string, time lamport.Time) error {
 	}
 
 	return clock.Witness(time)
+}
+
+// maxClockJump bounds how far a time read goes above the ones before it: the edit
+// time of a commit above the ones of its parents, and the times of a root or a
+// merge commit taken in above the local clocks, see readSince. A remote can't push
+// the clocks toward their limit faster than that.
+const maxClockJump = 1_000_000
+
+// readLocalClocks returns the times of the clocks of a definition, which must be
+// usable, see EnsureClocks.
+func readLocalClocks(def Definition, repo repository.Repo) (createTime, editTime lamport.Time, err error) {
+	createTime, err = clockTime(repo, def.creationClock())
+	if err != nil {
+		return 0, 0, err
+	}
+	editTime, err = clockTime(repo, def.editClock())
+	if err != nil {
+		return 0, 0, err
+	}
+	return createTime, editTime, nil
+}
+
+// clockTime returns the time of a clock of the repository.
+func clockTime(repo repository.Repo, name string) (lamport.Time, error) {
+	clock, err := repo.GetClock(name)
+	if err != nil {
+		return 0, err
+	}
+	return clock.Time()
 }

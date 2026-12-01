@@ -70,7 +70,7 @@ func TestValidate(t *testing.T) {
 			{"the last control character", "a\u009fb", false, false, false},
 			{"a left-to-right embedding", "a\u202ab", false, false, false},
 			{"a right-to-left override", "a\u202eb", false, false, false},
-			{"a lone surrogate; a JSON decoder may replace it with U+FFFD, see values.md §2", "a\xed\xa0\x80b", false, false, false},
+			{"a lone surrogate, U+D800, encoded as UTF-8 encodes a code point", "a\xed\xa0\x80b", false, false, false},
 			{"the first noncharacter of the range", "a\ufdd0b", false, false, false},
 			{"the last noncharacter of the range", "a\ufdefb", false, false, false},
 			{"a noncharacter, the last but one code point of plane 0", "a\ufffeb", false, false, false},
