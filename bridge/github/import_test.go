@@ -101,8 +101,8 @@ func TestGithubImporter(t *testing.T) {
 						"#2 reference issue\n#3 auto-reference issue",
 						"![image](https://user-images.githubusercontent.com/294669/56870222-811faf80-6a0c-11e9-8f2c-f0beb686303f.png)",
 					}, "\n\n"), nil),
-					bug.NewSetTitleOp(author, 0, "complex issue edited", "complex issue"),
-					bug.NewSetTitleOp(author, 0, "complex issue", "complex issue edited"),
+					bug.NewSetTitleOp(author, 0, "complex issue edited"),
+					bug.NewSetTitleOp(author, 0, "complex issue"),
 					bug.NewSetStatusOp(author, 0, common.ClosedStatus),
 					bug.NewSetStatusOp(author, 0, common.OpenStatus),
 				},
@@ -221,7 +221,6 @@ func TestGithubImporter(t *testing.T) {
 				case *bug.SetStatusOperation:
 					require.Equal(t, op.Status, ops[i].(*bug.SetStatusOperation).Status)
 				case *bug.SetTitleOperation:
-					require.Equal(t, op.Was, ops[i].(*bug.SetTitleOperation).Was)
 					require.Equal(t, op.Title, ops[i].(*bug.SetTitleOperation).Title)
 				case *bug.LabelChangeOperation:
 					require.ElementsMatch(t, op.Added, ops[i].(*bug.LabelChangeOperation).Added)

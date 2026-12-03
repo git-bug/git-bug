@@ -14,6 +14,7 @@ import (
 	"github.com/git-bug/git-bug/entities/common"
 	"github.com/git-bug/git-bug/entities/identity"
 	"github.com/git-bug/git-bug/entity"
+	"github.com/git-bug/git-bug/entity/dag"
 	"github.com/git-bug/git-bug/repository"
 	"github.com/git-bug/git-bug/repository/repotest"
 )
@@ -191,6 +192,63 @@ func TestViews(t *testing.T) {
 		require.Equal(t, []repository.Hash{before}, after.Parents)
 		require.Equal(t, common.ClosedStatus, b.Snapshot().Status)
 		require.Equal(t, []string{"message", "comment"}, commentsInGit(t, repo, b.Id()))
+	})
+
+	t.Run("staged operations are on top of the committed state, as it moves", func(t *testing.T) {
+		repo := repotest.NewGoGitRepo(t, false)
+		c, _ := newTestCacheWithUser(t, repo)
+		created, create, err := c.Bugs().New(t.Context(), "title", "message")
+		require.NoError(t, err)
+		require.NoError(t, created.Commit(t.Context()))
+		a, err := c.Bugs().Resolve(t.Context(), created.Id())
+		require.NoError(t, err)
+		b, err := c.Bugs().Resolve(t.Context(), created.Id())
+		require.NoError(t, err)
+
+		// the ancestors of op as compiled in the snapshot of the view
+		ancestors := func(view *BugCache, op dag.Operation) []entity.Id {
+			t.Helper()
+			for _, compiled := range view.Snapshot().Operations {
+				if compiled.Id() == op.Id() {
+					var ids []entity.Id
+					for ancestor := range compiled.Ancestors() {
+						ids = append(ids, ancestor.Id())
+					}
+					return ids
+				}
+			}
+			t.Fatalf("operation %s not compiled", op.Id())
+			return nil
+		}
+
+		_, first, err := a.AddComment(t.Context(), "first")
+		require.NoError(t, err)
+		_, second, err := a.AddComment(t.Context(), "second")
+		require.NoError(t, err)
+		require.Equal(t, []entity.Id{first.Id(), create.Id()}, ancestors(a, second))
+
+		_, other, err := b.AddComment(t.Context(), "other")
+		require.NoError(t, err)
+		require.NoError(t, b.Commit(t.Context()))
+		require.Equal(t, []entity.Id{first.Id(), other.Id(), create.Id()}, ancestors(a, second))
+
+		require.NoError(t, a.Commit(t.Context()))
+		require.Equal(t, []entity.Id{first.Id(), other.Id(), create.Id()}, ancestors(a, second))
+	})
+
+	t.Run("an operation is returned linked to what it is made on top of", func(t *testing.T) {
+		repo := repotest.NewGoGitRepo(t, false)
+		c, _ := newTestCacheWithUser(t, repo)
+		b, _, err := c.Bugs().New(t.Context(), "first", "message")
+		require.NoError(t, err)
+		require.NoError(t, b.Commit(t.Context()))
+
+		second, err := b.SetTitle(t.Context(), "second")
+		require.NoError(t, err)
+		require.Equal(t, "first", second.Was())
+		third, err := b.SetTitle(t.Context(), "third")
+		require.NoError(t, err)
+		require.Equal(t, "second", third.Was())
 	})
 
 	t.Run("a creation is staged with what follows, until committed", func(t *testing.T) {

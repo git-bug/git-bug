@@ -34,7 +34,7 @@ func TestEdit(t *testing.T) {
 	require.NoError(t, comment1.Id().Validate())
 
 	// add another unrelated op in between
-	setTitle := NewSetTitleOp(rene, unix, "edited title", "title")
+	setTitle := NewSetTitleOp(rene, unix, "edited title")
 	setTitle.Apply(&snapshot)
 
 	comment2 := NewAddCommentOp(rene, unix, "comment 2", nil)

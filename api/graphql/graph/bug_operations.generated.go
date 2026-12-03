@@ -818,7 +818,7 @@ func (ec *executionContext) _BugSetTitleOperation_was(ctx context.Context, field
 			return ec.fieldContext_BugSetTitleOperation_was(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.Was, nil
+			return obj.Was(), nil
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
@@ -829,7 +829,7 @@ func (ec *executionContext) _BugSetTitleOperation_was(ctx context.Context, field
 	)
 }
 func (ec *executionContext) fieldContext_BugSetTitleOperation_was(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("BugSetTitleOperation", field, false, false, "String")
+	return graphql.NewScalarFieldContext("BugSetTitleOperation", field, true, false, "String")
 }
 
 // endregion **************************** field.gotpl *****************************

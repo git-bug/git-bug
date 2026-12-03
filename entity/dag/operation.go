@@ -1,11 +1,14 @@
 package dag
 
 import (
+	"cmp"
 	"crypto/rand"
 	"encoding/json"
 	"fmt"
+	"iter"
 	"maps"
 	"reflect"
+	"slices"
 	"time"
 
 	"github.com/git-bug/git-bug/entities/identity"
@@ -60,6 +63,16 @@ type Operation interface {
 	// committed yet. Committing an operation leaves it as it is: the entity holds
 	// a copy of it, with its edit time.
 	EditTime() lamport.Time
+	// Ancestors yields the operations this one was made on top of, each once, in
+	// reverse total order (dag-entity.md §9 in the spec). Invalid ones included.
+	//
+	// So the first ancestor setting a value gives the last value the writer saw. A
+	// later merge can add operations in between, but doesn't reorder these.
+	//
+	// A staged operation has those it was staged on top of. Its copy in
+	// Entity.Operations or in a snapshot has those it would be committed on top
+	// of, see Rebase. The two differ if the committed state moved meanwhile.
+	Ancestors() iter.Seq[Operation]
 
 	// SetMetadata store arbitrary metadata about the operation
 	SetMetadata(key string, value string)
@@ -75,9 +88,22 @@ type Operation interface {
 	// setInvalid flags the operation as invalid, used when unmarshalling only, see
 	// Invalid
 	setInvalid(reason error)
-	// setEditTime sets the edit time, used when reading a pack, or on a copy, see
-	// withEditTime
+	// setEditTime sets the edit time, used when reading a pack, or on a copy being
+	// committed
 	setEditTime(time lamport.Time)
+	// directParents returns the operations this one was made directly on top of,
+	// see Ancestors
+	directParents() []Operation
+	// setDirectParents sets the direct parents, when reading a pack, or by
+	// LinkOperation
+	setDirectParents(parents []Operation)
+	// totalOrderIndex returns the index of the operation in the total order of its
+	// Entity (dag-entity.md §9 in the spec). It only compares with operations of
+	// the same Entity as loaded in memory.
+	totalOrderIndex() int
+	// setTotalOrderIndex sets the index in the total order, when reading, or by
+	// LinkOperation
+	setTotalOrderIndex(index int)
 	// addExtraMetadataImmutable adds metadata not carried by the operation itself
 	// on the operation, see withExtraMetadata
 	addExtraMetadataImmutable(metadata map[string]string)
@@ -126,6 +152,11 @@ type OpBase struct {
 	editTime lamport.Time
 	// Not serialized. Why the operation is invalid, see Operation.Invalid.
 	invalid error
+	// Not serialized. The operations this one was made directly on top of, see
+	// Operation.Ancestors.
+	parents []Operation
+	// Not serialized. The index in the total order, see Operation.totalOrderIndex.
+	index int
 
 	OperationType OperationType `json:"type"`
 	UnixTime      int64         `json:"timestamp"`
@@ -277,14 +308,10 @@ func (base *OpBase) GetMetadata(key string) (string, bool) {
 func (base *OpBase) AllMetadata() map[string]string {
 	result := make(map[string]string)
 
-	for key, val := range base.extraMetadata {
-		result[key] = val
-	}
+	maps.Copy(result, base.extraMetadata)
 
 	// Original metadata take precedence
-	for key, val := range base.Metadata {
-		result[key] = val
-	}
+	maps.Copy(result, base.Metadata)
 
 	return result
 }
@@ -318,10 +345,68 @@ func (base *OpBase) EditTime() lamport.Time {
 	return base.editTime
 }
 
-// setEditTime sets the edit time, used when reading a pack, or on a copy, see
-// withEditTime
+// setEditTime sets the edit time, used when reading a pack, or on a copy being
+// committed
 func (base *OpBase) setEditTime(time lamport.Time) {
 	base.editTime = time
+}
+
+// Ancestors yields the operations this one was made on top of, see
+// Operation.Ancestors.
+func (base *OpBase) Ancestors() iter.Seq[Operation] {
+	return func(yield func(Operation) bool) {
+		// The ancestors left to yield, sorted by total order index. An operation
+		// reached again is already there, at its index. An operation always comes
+		// after its parents, so the last one is the next to yield.
+		var queue []Operation
+		push := func(op Operation) {
+			i, found := slices.BinarySearchFunc(queue, op.totalOrderIndex(), func(queued Operation, index int) int {
+				return cmp.Compare(queued.totalOrderIndex(), index)
+			})
+			if !found {
+				queue = append(queue, nil)
+				copy(queue[i+1:], queue[i:])
+				queue[i] = op
+			}
+		}
+		for _, parent := range base.parents {
+			push(parent)
+		}
+		for len(queue) > 0 {
+			op := queue[len(queue)-1]
+			queue = queue[:len(queue)-1]
+			if !yield(op) {
+				return
+			}
+			for _, parent := range op.directParents() {
+				push(parent)
+			}
+		}
+	}
+}
+
+// directParents returns the operations this one was made directly on top of,
+// see Operation.Ancestors.
+func (base *OpBase) directParents() []Operation {
+	return base.parents
+}
+
+// setDirectParents sets the direct parents, when reading a pack, or by
+// LinkOperation.
+func (base *OpBase) setDirectParents(parents []Operation) {
+	base.parents = parents
+}
+
+// totalOrderIndex returns the index of the operation in the total order, see
+// Operation.totalOrderIndex.
+func (base *OpBase) totalOrderIndex() int {
+	return base.index
+}
+
+// setTotalOrderIndex sets the index in the total order, when reading, or by
+// LinkOperation.
+func (base *OpBase) setTotalOrderIndex(index int) {
+	base.index = index
 }
 
 // addExtraMetadataImmutable sets the given metadata that the operation doesn't
@@ -351,13 +436,41 @@ func withExtraMetadata(op Operation, metadata map[string]string) Operation {
 	return result
 }
 
-// withEditTime returns a copy of op with the given edit time, for an operation
-// just committed. op itself is left untouched, see withExtraMetadata: while
-// staged, it may be in snapshots handed out already.
-func withEditTime(op Operation, time lamport.Time) Operation {
-	result := shallowCopy(op)
-	result.setEditTime(time)
+// LinkOperation makes parents the direct parents of op, and places op right
+// after them in the total order. parents must include the last operation in
+// that order: the heads of a committed state (see Tracked.Heads), or the
+// operation staged last. op is modified, so it must not be shared yet.
+func LinkOperation(op Operation, parents []Operation) {
+	op.setDirectParents(parents)
+	op.setTotalOrderIndex(nextIndex(parents))
+}
+
+// Rebase returns copies of ops, operations not committed yet, linked as if
+// committed in that order on top of onto, the heads of the committed state (see
+// Tracked.Heads). ops are left untouched: they keep the ancestors they were
+// staged on top of, and whoever staged them may be reading them.
+func Rebase[OpT Operation](ops []OpT, onto []Operation) []OpT {
+	result := make([]OpT, len(ops))
+	parents := onto
+	for i, op := range ops {
+		cpy := shallowCopy(op)
+		LinkOperation(cpy, parents)
+		result[i] = cpy.(OpT)
+		parents = []Operation{cpy}
+	}
 	return result
+}
+
+// nextIndex returns the total order index right after heads, the operations
+// nothing was made on top of yet, see LinkOperation. The heads are enough to look
+// at: the last operation in the total order is always one of them, as anything
+// made on top of it would come after it.
+func nextIndex(heads []Operation) int {
+	next := 0
+	for _, head := range heads {
+		next = max(next, head.totalOrderIndex()+1)
+	}
+	return next
 }
 
 // shallowCopy returns a shallow copy of op, of the same concrete type, with the

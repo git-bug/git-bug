@@ -25,6 +25,8 @@ type sharedEntity[SnapT dag.Snapshot, OpT dag.Operation] struct {
 	// that the memo, LastCommit and the clocks always describe the same state.
 	mu   sync.RWMutex
 	snap *SnapT
+	// heads are the heads of the committed state the memo was built from
+	heads []dag.Operation
 	// dependency is the value of depends when the memo was built
 	dependency any
 	// generation counts the memos built, see state
@@ -34,14 +36,15 @@ type sharedEntity[SnapT dag.Snapshot, OpT dag.Operation] struct {
 // Compile returns the snapshot of the committed state. It is shared with every
 // caller, and must not be modified.
 func (s *sharedEntity[SnapT, OpT]) Compile() SnapT {
-	snap, _ := s.state()
+	snap, _, _ := s.state()
 	return snap
 }
 
-// state returns the snapshot of the committed state, along with the generation of
-// the memo, which changes whenever the snapshot is rebuilt: because the committed
+// state returns the snapshot of the committed state, its heads for staged
+// operations to be rebased onto (see dag.Rebase), and the generation of the memo.
+// The generation changes whenever the snapshot is rebuilt: because the committed
 // state moved, or what it depends on changed, see depends.
-func (s *sharedEntity[SnapT, OpT]) state() (SnapT, uint64) {
+func (s *sharedEntity[SnapT, OpT]) state() (SnapT, []dag.Operation, uint64) {
 	// read before compiling: should it change meanwhile, the next call compiles
 	// again, the memo being recorded with the earlier value
 	var dependency any
@@ -52,7 +55,7 @@ func (s *sharedEntity[SnapT, OpT]) state() (SnapT, uint64) {
 	s.mu.RLock()
 	if s.snap != nil && s.dependency == dependency {
 		defer s.mu.RUnlock()
-		return *s.snap, s.generation
+		return *s.snap, s.heads, s.generation
 	}
 	s.mu.RUnlock()
 
@@ -60,10 +63,10 @@ func (s *sharedEntity[SnapT, OpT]) state() (SnapT, uint64) {
 	defer s.mu.Unlock()
 	if s.snap == nil || s.dependency != dependency {
 		snap := s.Tracked.Compile()
-		s.snap, s.dependency = &snap, dependency
+		s.snap, s.heads, s.dependency = &snap, s.Tracked.Heads(), dependency
 		s.generation++
 	}
-	return *s.snap, s.generation
+	return *s.snap, s.heads, s.generation
 }
 
 // committed returns the id of the entity along with the commit of its committed

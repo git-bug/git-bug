@@ -346,6 +346,7 @@ func (s *refTracked[SnapT, OpT]) Id() entity.Id               { return s.followe
 func (s *refTracked[SnapT, OpT]) Validate() error             { return s.followed().Validate() }
 func (s *refTracked[SnapT, OpT]) Compile() SnapT              { return s.followed().Compile() }
 func (s *refTracked[SnapT, OpT]) LastCommit() repository.Hash { return s.followed().LastCommit() }
+func (s *refTracked[SnapT, OpT]) Heads() []dag.Operation      { return s.followed().Heads() }
 func (s *refTracked[SnapT, OpT]) CreateLamportTime() lamport.Time {
 	return s.followed().CreateLamportTime()
 }

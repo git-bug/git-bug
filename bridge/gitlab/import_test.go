@@ -72,8 +72,8 @@ func TestGitlabImport(t *testing.T) {
 				Operations: []dag.Operation{
 					bug.NewCreateOp(author, 0, "complex issue", "initial comment", nil),
 					bug.NewAddCommentOp(author, 0, "### header\n\n**bold**\n\n_italic_\n\n> with quote\n\n`inline code`\n\n```\nmultiline code\n```\n\n- bulleted\n- list\n\n1. numbered\n1. list\n\n- [ ] task\n- [x] list\n\n@git-bug mention\n\n#2 reference issue\n#3 auto-reference issue", nil),
-					bug.NewSetTitleOp(author, 0, "complex issue edited", "complex issue"),
-					bug.NewSetTitleOp(author, 0, "complex issue", "complex issue edited"),
+					bug.NewSetTitleOp(author, 0, "complex issue edited"),
+					bug.NewSetTitleOp(author, 0, "complex issue"),
 					bug.NewSetStatusOp(author, 0, common.ClosedStatus),
 					bug.NewSetStatusOp(author, 0, common.OpenStatus),
 					bug.NewLabelChangeOperation(author, 0, []common.Label{"bug"}, []common.Label{}),
@@ -146,7 +146,6 @@ func TestGitlabImport(t *testing.T) {
 				case *bug.SetStatusOperation:
 					require.Equal(t, op.Status, ops[i].(*bug.SetStatusOperation).Status)
 				case *bug.SetTitleOperation:
-					require.Equal(t, op.Was, ops[i].(*bug.SetTitleOperation).Was)
 					require.Equal(t, op.Title, ops[i].(*bug.SetTitleOperation).Title)
 				case *bug.LabelChangeOperation:
 					require.ElementsMatch(t, op.Added, ops[i].(*bug.LabelChangeOperation).Added)

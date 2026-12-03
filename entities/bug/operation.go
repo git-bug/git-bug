@@ -60,7 +60,7 @@ func operationUnmarshaler(_ context.Context, raw json.RawMessage, resolvers enti
 	case SetStatusOp:
 		op = &SetStatusOperation{}
 	case SetTitleOp:
-		op, required = &SetTitleOperation{}, []string{"was"}
+		op = &SetTitleOperation{}
 	default:
 		return dag.NewUnknownOp[*Snapshot](raw)
 	}
