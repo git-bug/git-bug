@@ -235,6 +235,11 @@ func (sc *SingletonCache[SnapT, OpT, ViewT]) requestSync(...entity.Id) {
 	sc.worker.request()
 }
 
+// syncAll brings the loaded copy up to date with the reference, now, see sync.
+func (sc *SingletonCache[SnapT, OpT, ViewT]) syncAll(func(BuildEvent)) error {
+	return sc.sync()
+}
+
 // startSyncWorker starts the worker, until Close, see syncWorker.start.
 func (sc *SingletonCache[SnapT, OpT, ViewT]) startSyncWorker() {
 	sc.worker.start()
