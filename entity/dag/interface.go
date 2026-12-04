@@ -44,6 +44,11 @@ type Tracked[SnapT Snapshot, OpT Operation] interface {
 	// It is empty if the Entity has never been committed.
 	LastCommit() repository.Hash
 
+	// Heads returns the operations of the committed state that nothing was made on
+	// top of yet: the parents of the next operation committed. It is empty if the
+	// Entity has never been committed.
+	Heads() []Operation
+
 	// CreateLamportTime return the Lamport time of creation
 	CreateLamportTime() lamport.Time
 

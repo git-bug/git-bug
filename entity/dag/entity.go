@@ -3,6 +3,7 @@
 package dag
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -26,8 +27,8 @@ type Entity struct {
 
 	Definition
 
-	// mu protects createTime, editTime, ops, staging and lastCommit. Writers hold
-	// it during the whole commit, as commits are rare and reads are frequent.
+	// mu protects createTime, editTime, ops, staging, lastCommit and heads. Writers
+	// hold it during the whole commit, as commits are rare and reads are frequent.
 	mu sync.RWMutex
 
 	// operations that are already stored in the repository
@@ -36,6 +37,8 @@ type Entity struct {
 	staging []Operation
 
 	lastCommit repository.Hash
+	// the heads of lastCommit, see Heads
+	heads []Operation
 }
 
 // New create an empty Entity
@@ -99,7 +102,7 @@ func read[EntityT entity.Interface](ctx context.Context, def Definition, wrapper
 
 // readEntity is read, without the wrapper, and with takeIn as in readSince.
 func readEntity(ctx context.Context, def Definition, repo repository.Repo, resolvers entity.Resolvers, expected entity.Id, lastCommit repository.Hash, takeIn bool) (*Entity, map[repository.Hash]repository.Commit, error) {
-	ops, createTime, editTime, commits, err := readSince(ctx, def, repo, resolvers, expected, lastCommit, "", 0, takeIn)
+	ops, heads, createTime, editTime, commits, err := readSince(ctx, def, repo, resolvers, expected, lastCommit, "", 0, nil, takeIn)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -108,6 +111,7 @@ func readEntity(ctx context.Context, def Definition, repo repository.Repo, resol
 		Definition: def,
 		ops:        ops,
 		lastCommit: lastCommit,
+		heads:      heads,
 		createTime: createTime,
 		editTime:   editTime,
 	}, commits, nil
@@ -163,21 +167,25 @@ func walkHistory(ctx context.Context, repo repository.RepoData, lastCommit repos
 
 // readSince fetch from git and decode the operations of an Entity from its last commit,
 // and make sure that it is the Entity with the expected id, if not empty.
-// If since is not empty, only the commits after it are read, and sinceEditTime must be
-// its edit time. Those commits must all descend from it, otherwise an error is returned.
+// If since is not empty, only the commits after it are read, and sinceEditTime and
+// sinceHeads must be its edit time and its heads, see Entity.Heads. Those commits must
+// all descend from it, otherwise an error is returned.
 // The times of the Entity are witnessed, unless takeIn: a merge is taking in an
 // Entity the clocks haven't witnessed. The times of the root and of the merge
 // commits must then be within reach of the local clocks, which must be usable: at
 // most maxClockJump above them, otherwise an error is returned, see dag-entity.md
 // §10 in the spec. The merge witnesses the times only once it accepts the Entity, as
 // a rejected one leaves the clocks unchanged, see §8.
-// It also returns the commits it read.
-func readSince(ctx context.Context, def Definition, repo repository.Repo, resolvers entity.Resolvers, expected entity.Id, lastCommit repository.Hash, since repository.Hash, sinceEditTime lamport.Time, takeIn bool) ([]Operation, lamport.Time, lamport.Time, map[repository.Hash]repository.Commit, error) {
+// It returns the operations in total order, linked to their parents, the heads of
+// lastCommit, and the commits it read.
+func readSince(ctx context.Context, def Definition, repo repository.Repo, resolvers entity.Resolvers, expected entity.Id,
+	lastCommit repository.Hash, since repository.Hash, sinceEditTime lamport.Time, sinceHeads []Operation, takeIn bool) (
+	[]Operation, []Operation, lamport.Time, lamport.Time, map[repository.Hash]repository.Commit, error) {
 	// Discover the commits of the DAG, then count the children of each commit.
 
 	commits, _, err := walkHistory(ctx, repo, lastCommit, since)
 	if err != nil {
-		return nil, 0, 0, nil, err
+		return nil, nil, 0, 0, nil, err
 	}
 
 	children := make(map[repository.Hash]int)
@@ -224,6 +232,31 @@ func readSince(ctx context.Context, def Definition, repo repository.Repo, resolv
 	oppMap := make(map[repository.Hash]*operationPack)
 	opIds := make(map[entity.Id]struct{})
 	var opsCount int
+
+	// the heads of each commit, see Entity.Heads
+	headsOf := make(map[repository.Hash][]Operation, len(commits)+1)
+	if since != "" {
+		headsOf[since] = sinceHeads
+	}
+
+	// parentHeads returns the direct parents of the first operation of a commit:
+	// the heads of its parent commits, already read.
+	parentHeads := func(commit repository.Commit) []Operation {
+		if len(commit.Parents) == 1 {
+			return headsOf[commit.Parents[0]]
+		}
+		var own, forwarded []Operation
+		for _, parent := range commit.Parents {
+			// since isn't read: its heads are treated as forwarded, which only
+			// costs a check
+			if pack := oppMap[parent]; pack != nil && len(pack.Operations) > 0 {
+				own = append(own, headsOf[parent]...)
+			} else {
+				forwarded = append(forwarded, headsOf[parent]...)
+			}
+		}
+		return mergeHeads(own, forwarded)
+	}
 
 	// editTimeOf returns the edit time of an already verified commit
 	editTimeOf := func(hash repository.Hash) lamport.Time {
@@ -272,7 +305,7 @@ func readSince(ctx context.Context, def Definition, repo repository.Repo, resolv
 	if takeIn {
 		localCreateTime, localEditTime, err = readLocalClocks(def, repo)
 		if err != nil {
-			return nil, 0, 0, nil, err
+			return nil, nil, 0, 0, nil, err
 		}
 	}
 
@@ -286,31 +319,31 @@ func readSince(ctx context.Context, def Definition, repo repository.Repo, resolv
 		// When reading from since, there should be no root at all: reaching one
 		// means that some commits don't descend from since.
 		if !isFirstCommit && len(commit.Parents) == 0 {
-			return nil, 0, 0, nil, fmt.Errorf("multiple leafs in the entity DAG")
+			return nil, nil, 0, 0, nil, fmt.Errorf("multiple leafs in the entity DAG")
 		}
 
 		if err := ctx.Err(); err != nil {
-			return nil, 0, 0, nil, err
+			return nil, nil, 0, 0, nil, err
 		}
 
 		opp, err := readOperationPack(ctx, def, repo, resolvers, commit)
 		if err != nil {
-			return nil, 0, 0, nil, err
+			return nil, nil, 0, 0, nil, err
 		}
 
 		err = opp.Validate()
 		if err != nil {
-			return nil, 0, 0, nil, err
+			return nil, nil, 0, 0, nil, err
 		}
 
 		if isMerge && len(opp.Operations) > 0 {
-			return nil, 0, 0, nil, fmt.Errorf("merge commit cannot have operations")
+			return nil, nil, 0, 0, nil, fmt.Errorf("merge commit cannot have operations")
 		}
 
 		// an operation can only be stored once
 		for _, op := range opp.Operations {
 			if _, ok := opIds[op.Id()]; ok {
-				return nil, 0, 0, nil, fmt.Errorf("duplicate operation %s", op.Id())
+				return nil, nil, 0, 0, nil, fmt.Errorf("duplicate operation %s", op.Id())
 			}
 			opIds[op.Id()] = struct{}{}
 		}
@@ -319,25 +352,25 @@ func readSince(ctx context.Context, def Definition, repo repository.Repo, resolv
 		// in the spec. Validate() can't check it, as a pack doesn't know its position.
 		switch {
 		case isFirstCommit && opp.CreateTime == 0:
-			return nil, 0, 0, nil, fmt.Errorf("creation lamport time not set")
+			return nil, nil, 0, 0, nil, fmt.Errorf("creation lamport time not set")
 		case isFirstCommit:
 			createTime = opp.CreateTime
 		case opp.CreateTime != 0:
-			return nil, 0, 0, nil, fmt.Errorf("creation lamport time on a non-root commit")
+			return nil, nil, 0, 0, nil, fmt.Errorf("creation lamport time on a non-root commit")
 		}
 
 		// The id of an Entity is the id of its first operation: make sure that
 		// the ref actually points to the expected Entity.
 		if isFirstCommit && len(opp.Operations) == 0 {
-			return nil, 0, 0, nil, fmt.Errorf("the %s has no first operation", def.Typename)
+			return nil, nil, 0, 0, nil, fmt.Errorf("the %s has no first operation", def.Typename)
 		}
 		if isFirstCommit && expected != "" && opp.Operations[0].Id() != expected {
-			return nil, 0, 0, nil, fmt.Errorf("the %s doesn't match its id %s", def.Typename, expected)
+			return nil, nil, 0, 0, nil, fmt.Errorf("the %s doesn't match its id %s", def.Typename, expected)
 		}
 		// Without a valid first operation, the Entity has no state to start from.
 		if isFirstCommit {
 			if err := opp.Operations[0].Invalid(); err != nil {
-				return nil, 0, 0, nil, fmt.Errorf("the first operation of the %s is invalid: %w", def.Typename, err)
+				return nil, nil, 0, 0, nil, fmt.Errorf("the first operation of the %s is invalid: %w", def.Typename, err)
 			}
 		}
 
@@ -346,7 +379,7 @@ func readSince(ctx context.Context, def Definition, repo repository.Repo, resolv
 			parentEditTime := editTimeOf(parentHash)
 
 			if parentEditTime >= opp.EditTime {
-				return nil, 0, 0, nil, fmt.Errorf("lamport clock ordering doesn't match the DAG")
+				return nil, nil, 0, 0, nil, fmt.Errorf("lamport clock ordering doesn't match the DAG")
 			}
 
 			// to avoid an attack where clocks are pushed toward their limit, make sure
@@ -354,7 +387,7 @@ func readSince(ctx context.Context, def Definition, repo repository.Repo, resolv
 			// we ignore merge commits here to allow merging after a loooong time without breaking anything,
 			// as long as there is one valid chain of small hops, it's fine.
 			if !isMerge && opp.EditTime-parentEditTime > maxClockJump {
-				return nil, 0, 0, nil, fmt.Errorf("lamport clock jumping too far in the future, likely an attack")
+				return nil, nil, 0, 0, nil, fmt.Errorf("lamport clock jumping too far in the future, likely an attack")
 			}
 		}
 
@@ -362,7 +395,7 @@ func readSince(ctx context.Context, def Definition, repo repository.Repo, resolv
 		// by the local clocks
 		if takeIn && (isFirstCommit || isMerge) &&
 			(opp.CreateTime > localCreateTime+maxClockJump || opp.EditTime > localEditTime+maxClockJump) {
-			return nil, 0, 0, nil, fmt.Errorf("lamport time out of reach of the local clocks")
+			return nil, nil, 0, 0, nil, fmt.Errorf("lamport time out of reach of the local clocks")
 		}
 
 		// A merge joins diverged branches: none of its parents can be an ancestor
@@ -371,11 +404,21 @@ func readSince(ctx context.Context, def Definition, repo repository.Repo, resolv
 			for i, parent := range commit.Parents {
 				for j, other := range commit.Parents {
 					if i != j && (parent == other || isAncestor(other, parent)) {
-						return nil, 0, 0, nil, fmt.Errorf("merge commit with a parent that is an ancestor of another")
+						return nil, nil, 0, 0, nil, fmt.Errorf("merge commit with a parent that is an ancestor of another")
 					}
 				}
 			}
 		}
+
+		// Each operation of a pack is made on top of the one before it, the first
+		// one on top of the heads of the parent commits. An empty pack passes those
+		// heads on.
+		parents := parentHeads(commit)
+		for _, op := range opp.Operations {
+			op.setDirectParents(parents)
+			parents = []Operation{op}
+		}
+		headsOf[commit.Hash] = parents
 
 		oppMap[commit.Hash] = opp
 		opsCount += len(opp.Operations)
@@ -401,12 +444,15 @@ func readSince(ctx context.Context, def Definition, repo repository.Repo, resolv
 		return oppSlice[i].Id() < oppSlice[j].Id()
 	})
 
-	// Now that we ordered the operationPacks, we have the order of the Operations
+	// Now that we ordered the operationPacks, we have the total order of the
+	// Operations, which continues the one of the operations read before
 
 	ops := make([]Operation, 0, opsCount)
+	next := nextIndex(sinceHeads)
 	var editTime lamport.Time
 	for _, pack := range oppSlice {
 		for _, operation := range pack.Operations {
+			operation.setTotalOrderIndex(next + len(ops))
 			ops = append(ops, operation)
 		}
 		if pack.EditTime > editTime {
@@ -419,11 +465,62 @@ func readSince(ctx context.Context, def Definition, repo repository.Repo, resolv
 	if !takeIn {
 		err = witnessEntityClocks(def, repo, createTime, editTime)
 		if err != nil {
-			return nil, 0, 0, nil, err
+			return nil, nil, 0, 0, nil, err
 		}
 	}
 
-	return ops, createTime, editTime, commits, nil
+	return ops, headsOf[lastCommit], createTime, editTime, commits, nil
+}
+
+// mergeHeads returns the heads after a merge commit: those of its parents, minus
+// any that another head descends from, sorted newest edit time first then by id,
+// whatever the order of the parents.
+//
+// own are the heads of the parents with operations: their last operation, which
+// no other head can descend from, as a parent of a merge can't be an ancestor of
+// another. forwarded are the heads passed on by parents without operations, such
+// as another merge: one of those can be an ancestor of another head, and is
+// checked.
+func mergeHeads(own, forwarded []Operation) []Operation {
+	result := own
+	for _, op := range forwarded {
+		descends := func(other Operation) bool {
+			return isOpAncestor(op, other)
+		}
+		if slices.Contains(result, op) || slices.ContainsFunc(own, descends) || slices.ContainsFunc(forwarded, descends) {
+			continue
+		}
+		result = append(result, op)
+	}
+	slices.SortFunc(result, func(a, b Operation) int {
+		return cmp.Or(cmp.Compare(b.EditTime(), a.EditTime()), cmp.Compare(a.Id(), b.Id()))
+	})
+	return result
+}
+
+// isOpAncestor tells if target, the last operation of its pack, is an ancestor of
+// from, both committed. Only operations with a higher edit time than target can
+// lead to it, so the walk stops at the others.
+func isOpAncestor(target, from Operation) bool {
+	stack := []Operation{from}
+	seen := map[Operation]struct{}{from: {}}
+	for len(stack) > 0 {
+		op := stack[len(stack)-1]
+		stack = stack[:len(stack)-1]
+		for _, parent := range op.directParents() {
+			if parent == target {
+				return true
+			}
+			if _, ok := seen[parent]; ok {
+				continue
+			}
+			seen[parent] = struct{}{}
+			if parent.EditTime() > target.EditTime() {
+				stack = append(stack, parent)
+			}
+		}
+	}
+	return false
 }
 
 // readClockNoCheck fetch from git the clocks of an Entity from its last commit: the creation time of its
@@ -577,7 +674,8 @@ func validateOperations(def Definition, held []Operation, added []Operation) err
 	return nil
 }
 
-// Operations return the ordered operations.
+// Operations returns the operations in total order. The pending ones come last, as
+// copies from Rebase.
 // The returned slice must not be modified.
 func (e *Entity) Operations() []Operation {
 	e.mu.RLock()
@@ -589,7 +687,7 @@ func (e *Entity) Operations() []Operation {
 	}
 	res := make([]Operation, 0, len(e.ops)+len(e.staging))
 	res = append(res, e.ops...)
-	return append(res, e.staging...)
+	return append(res, Rebase(e.staging, e.heads)...)
 }
 
 // FirstOp lookup for the very first operation of the Entity
@@ -622,10 +720,16 @@ func (e *Entity) LastOp() Operation {
 	return nil
 }
 
-// Append add a new Operation to the Entity
+// Append adds a new Operation to the Entity, made on top of the operation staged
+// last, or of the committed state.
 func (e *Entity) Append(op Operation) {
 	e.mu.Lock()
 	defer e.mu.Unlock()
+	parents := e.heads
+	if n := len(e.staging); n > 0 {
+		parents = []Operation{e.staging[n-1]}
+	}
+	LinkOperation(op, parents)
 	e.staging = append(e.staging, op)
 }
 
@@ -700,9 +804,10 @@ func (e *Entity) commitOperationsLocked(ctx context.Context, repo repository.Rep
 
 	// work on copies, the entity is only updated once the reference is
 	createTime, editTime, lastCommit := e.createTime, e.editTime, e.lastCommit
-	staging := ops
-	// the operations as committed, with the edit time of their pack
-	committed := make([]Operation, 0, len(ops))
+	// the operations as committed: copies on top of the heads, with the edit time
+	// of their pack
+	committed := Rebase(ops, e.heads)
+	staging := committed
 
 	for len(staging) > 0 {
 		var author identity.Interface
@@ -748,7 +853,7 @@ func (e *Entity) commitOperationsLocked(ctx context.Context, repo repository.Rep
 			return err
 		}
 		for _, op := range toCommit {
-			committed = append(committed, withEditTime(op, editTime))
+			op.setEditTime(editTime)
 		}
 	}
 
@@ -770,6 +875,7 @@ func (e *Entity) commitOperationsLocked(ctx context.Context, repo repository.Rep
 
 	e.createTime, e.editTime, e.lastCommit = createTime, editTime, lastCommit
 	e.ops = append(e.ops, committed...)
+	e.heads = committed[len(committed)-1:]
 
 	return nil
 }
@@ -813,7 +919,7 @@ func (e *Entity) Repair(ctx context.Context, repo repository.Repo, resolvers ent
 	// any real problem.
 	// Note: both read the clocks, so that the next commit get higher ones.
 	if e.lastCommit != "" {
-		ops, createTime, editTime, _, err := readSince(ctx, e.Definition, repo, resolvers, id, commit, e.lastCommit, e.editTime, false)
+		ops, heads, createTime, editTime, _, err := readSince(ctx, e.Definition, repo, resolvers, id, commit, e.lastCommit, e.editTime, e.heads, false)
 		if err == nil {
 			// readSince only sees the new operations, check them against the known ones
 			known := make(map[entity.Id]struct{}, len(e.ops))
@@ -830,7 +936,7 @@ func (e *Entity) Repair(ctx context.Context, repo repository.Repo, resolvers ent
 		if err == nil {
 			e.ops = append(e.ops, ops...)
 			e.createTime = max(e.createTime, createTime)
-			e.editTime, e.lastCommit = editTime, commit
+			e.editTime, e.lastCommit, e.heads = editTime, commit, heads
 			return nil
 		}
 		if ctxErr := ctx.Err(); ctxErr != nil {
@@ -844,7 +950,7 @@ func (e *Entity) Repair(ctx context.Context, repo repository.Repo, resolvers ent
 	if e.isSingleton() {
 		expected = ""
 	}
-	ops, createTime, editTime, _, err := readSince(ctx, e.Definition, repo, resolvers, expected, commit, "", 0, false)
+	ops, heads, createTime, editTime, _, err := readSince(ctx, e.Definition, repo, resolvers, expected, commit, "", 0, nil, false)
 	if err != nil {
 		return err
 	}
@@ -853,7 +959,7 @@ func (e *Entity) Repair(ctx context.Context, repo repository.Repo, resolvers ent
 	}
 
 	e.ops = ops
-	e.createTime, e.editTime, e.lastCommit = createTime, editTime, commit
+	e.createTime, e.editTime, e.lastCommit, e.heads = createTime, editTime, commit, heads
 
 	return nil
 }
@@ -865,6 +971,14 @@ func (e *Entity) LastCommit() repository.Hash {
 	e.mu.RLock()
 	defer e.mu.RUnlock()
 	return e.lastCommit
+}
+
+// Heads returns the heads of the committed state, see Tracked.Heads.
+// The returned slice must not be modified.
+func (e *Entity) Heads() []Operation {
+	e.mu.RLock()
+	defer e.mu.RUnlock()
+	return e.heads
 }
 
 // CreateLamportTime return the Lamport time of creation

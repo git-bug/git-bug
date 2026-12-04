@@ -1,6 +1,7 @@
 package bug
 
 import (
+	"fmt"
 	"testing"
 	"time"
 
@@ -45,7 +46,7 @@ func TestSnapshotClone(t *testing.T) {
 	more := []Operation{
 		NewEditCommentOp(isaac, unix, create.Id(), "create edited", nil),
 		NewAddCommentOp(isaac, unix, "another comment", nil),
-		NewSetTitleOp(isaac, unix, "edited title", "title"),
+		NewSetTitleOp(isaac, unix, "edited title"),
 		NewSetStatusOp(isaac, unix, common.ClosedStatus),
 		NewLabelChangeOperation(isaac, unix, []common.Label{"third"}, []common.Label{"first"}),
 	}
@@ -69,4 +70,29 @@ func TestSnapshotClone(t *testing.T) {
 	}
 	require.Equal(t, apply(append(base, more...)...), clone)
 	require.Equal(t, apply(append(base, more...)...), orig)
+}
+
+// BenchmarkCompile compiles a committed bug of 1000 operations, mostly comments,
+// with a title change every tenth.
+func BenchmarkCompile(b *testing.B) {
+	repo := repository.NewMockRepo()
+	rene, err := identity.NewIdentity(repo, "René Descartes", "rene@descartes.fr")
+	require.NoError(b, err)
+	require.NoError(b, rene.Commit(b.Context(), repo))
+	unix := time.Now().Unix()
+
+	bug, _, err := Create(rene, unix, "title 0", "message", nil, nil)
+	require.NoError(b, err)
+	for i := 1; i < 1000; i++ {
+		if i%10 == 0 {
+			bug.Append(NewSetTitleOp(rene, unix, fmt.Sprintf("title %d", i)))
+		} else {
+			bug.Append(NewAddCommentOp(rene, unix, fmt.Sprintf("comment %d", i), nil))
+		}
+	}
+	require.NoError(b, bug.Commit(b.Context(), repo))
+
+	for b.Loop() {
+		bug.Compile()
+	}
 }

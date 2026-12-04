@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"sync"
 	"testing"
 
@@ -718,6 +719,160 @@ func TestRepair(t *testing.T) {
 		wg.Wait()
 
 		assertEqualEntities(t, moved.Entity, stale.Entity)
+	})
+}
+
+func TestAncestors(t *testing.T) {
+	ancestors := func(op Operation) []entity.Id {
+		return opIds(slices.Collect(op.Ancestors()))
+	}
+	// the operations of an entity, pending ones included, are indexed 0, 1, 2… in order
+	requireIndexes := func(t *testing.T, ops []Operation) {
+		t.Helper()
+		for i, op := range ops {
+			require.Equal(t, i, op.totalOrderIndex(), "index of %s", op.Id())
+		}
+	}
+
+	// Two packs, root and a by one author, b by another, then c and d pending.
+	t.Run("linear", func(t *testing.T) {
+		repo, id1, id2, resolvers, def := makeTestContext()
+		root, a, b := newOp1(id1, "root"), newOp2(id1, "a"), newOp2(id2, "b")
+		e := wrapper(New(def))
+		e.Append(root)
+		e.Append(a)
+		e.Append(b)
+		require.NoError(t, e.Commit(t.Context(), repo))
+		c, d := newOp2(id1, "c"), newOp2(id1, "d")
+		e.Append(c)
+		e.Append(d)
+
+		want := [][]Operation{nil, {root}, {a, root}, {b, a, root}, {c, b, a, root}}
+		requireAncestors := func(ops []Operation) {
+			t.Helper()
+			for i, op := range ops {
+				require.Equal(t, opIds(want[i]), ancestors(op), "ancestors of %d", i)
+			}
+		}
+
+		// pending operations are linked when appended
+		requireAncestors(e.Operations())
+		requireIndexes(t, e.Operations())
+		requireAncestors([]Operation{root, a, b, c, d})
+
+		read, err := Read(t.Context(), def, wrapper, repo, resolvers, e.Id())
+		require.NoError(t, err)
+		requireAncestors(read.Operations())
+		requireIndexes(t, read.Operations())
+
+		require.NoError(t, e.Commit(t.Context(), repo))
+		requireAncestors(e.Operations())
+		requireIndexes(t, e.Operations())
+	})
+
+	// The root, then two sides: x then t and b, and y, with an empty merge A of x
+	// and y. Both sides are merged in F, then n follows:
+	//
+	//	root ── x ── t ── b ─────── F ── n
+	//	  │     └─────── A ────────┘
+	//	  └── y ───────┘
+	//
+	// A passes on x and y, but b descends from x: n is made on top of b and y only.
+	// The ancestors come in reverse total order, whatever their distance: x is
+	// further from n than root is, but comes after it.
+	t.Run("merge", func(t *testing.T) {
+		for _, tc := range []struct {
+			name   string
+			bFirst bool
+		}{
+			{"b side first", true},
+			{"b side last", false},
+		} {
+			t.Run(tc.name, func(t *testing.T) {
+				repo, id1, _, resolvers, def := makeTestContext()
+				root := newOp1(id1, "root")
+				e := wrapper(New(def))
+				e.Append(root)
+				require.NoError(t, e.Commit(t.Context(), repo))
+				base, rootCommit := e.EditLamportTime(), e.LastCommit()
+
+				write := func(editTime lamport.Time, ops []Operation, parents ...repository.Hash) repository.Hash {
+					t.Helper()
+					pack := &operationPack{Author: id1, Operations: ops, EditTime: editTime}
+					hash, err := pack.Write(t.Context(), def, repo, parents...)
+					require.NoError(t, err)
+					return hash
+				}
+				x, y, t1, b, n := newOp2(id1, "x"), newOp2(id1, "y"), newOp2(id1, "t"), newOp2(id1, "b"), newOp2(id1, "n")
+				xCommit := write(base+1, []Operation{x}, rootCommit)
+				yCommit := write(base+2, []Operation{y}, rootCommit)
+				aCommit := write(base+3, nil, xCommit, yCommit)
+				tCommit := write(base+2, []Operation{t1}, xCommit)
+				bCommit := write(base+3, []Operation{b}, tCommit)
+				merged := []repository.Hash{aCommit, bCommit}
+				if tc.bFirst {
+					slices.Reverse(merged)
+				}
+				fCommit := write(base+4, nil, merged...)
+				nCommit := write(base+5, []Operation{n}, fCommit)
+				require.NoError(t, repo.UpdateRef(t.Context(), def.Namespace, e.Id().String(), rootCommit, nCommit))
+
+				read, err := Read(t.Context(), def, wrapper, repo, resolvers, e.Id())
+				require.NoError(t, err)
+
+				// t and y, at the same edit time, come in the order of their packs
+				index := func(op Operation) int {
+					return slices.IndexFunc(read.Operations(), func(other Operation) bool { return other.Id() == op.Id() })
+				}
+				ty := []Operation{t1, y}
+				if index(t1) < index(y) {
+					ty = []Operation{y, t1}
+				}
+				want := map[entity.Id][]Operation{
+					root.Id(): nil,
+					x.Id():    {root},
+					y.Id():    {root},
+					t1.Id():   {x, root},
+					b.Id():    {t1, x, root},
+					n.Id():    slices.Concat([]Operation{b}, ty, []Operation{x, root}),
+				}
+				requireAncestors := func(ops []Operation) {
+					t.Helper()
+					require.Len(t, ops, len(want))
+					for _, op := range ops {
+						require.Equal(t, opIds(want[op.Id()]), ancestors(op), "ancestors of %s", op.Id())
+					}
+				}
+
+				requireAncestors(read.Operations())
+				requireIndexes(t, read.Operations())
+
+				// reading only the new commits, the pending operation is moved on
+				// top of them
+				pending := newOp2(id1, "pending")
+				e.Append(pending)
+				before := e.Operations()
+				require.NoError(t, e.Repair(t.Context(), repo, resolvers))
+				ops := e.Operations()
+				require.Same(t, before[0], ops[0])
+				requireIndexes(t, ops)
+				requireAncestors(ops[:len(ops)-1])
+				require.Equal(t, opIds(append([]Operation{n}, want[n.Id()]...)), ancestors(ops[len(ops)-1]))
+
+				// reading from t, which y doesn't descend from, everything is read
+				// again, and the pending operation moved on top of it
+				partial, _, err := readEntity(t.Context(), def, repo, resolvers, e.Id(), tCommit, false)
+				require.NoError(t, err)
+				partial.Append(newOp2(id1, "pending"))
+				before = partial.Operations()
+				require.NoError(t, partial.Repair(t.Context(), repo, resolvers))
+				ops = partial.Operations()
+				require.NotSame(t, before[0], ops[0])
+				requireIndexes(t, ops)
+				requireAncestors(ops[:len(ops)-1])
+				require.Equal(t, opIds(append([]Operation{n}, want[n.Id()]...)), ancestors(ops[len(ops)-1]))
+			})
+		}
 	})
 }
 

@@ -82,8 +82,8 @@ func (e *CachedEntityBase[SnapT, OpT]) Snapshot() SnapT {
 
 // Compile returns the state of the entity, staged operations included. With none,
 // it is the shared snapshot of the committed state, which must not be modified.
-// Otherwise, it is a copy of it with the staged operations applied, rebuilt when
-// the shared snapshot is.
+// Otherwise, it is a copy of it with the staged operations applied on top, see
+// dag.Rebase. It is rebuilt when the shared snapshot is.
 func (e *CachedEntityBase[SnapT, OpT]) Compile() SnapT {
 	e.mu.Lock()
 	defer e.mu.Unlock()
@@ -92,13 +92,13 @@ func (e *CachedEntityBase[SnapT, OpT]) Compile() SnapT {
 		return e.shared.Compile()
 	}
 
-	committed, base := e.shared.state()
+	committed, heads, base := e.shared.state()
 	if e.snap != nil && e.base == base {
 		return *e.snap
 	}
 
 	snap := committed.Clone()
-	for _, op := range e.staged {
+	for _, op := range dag.Rebase(e.staged, heads) {
 		op.Apply(snap)
 		snap.AppendOperation(op)
 	}
@@ -106,7 +106,8 @@ func (e *CachedEntityBase[SnapT, OpT]) Compile() SnapT {
 	return snap
 }
 
-// Append stages an operation, to be committed later.
+// Append stages an operation, to be committed later, made on top of the operation
+// staged last, or of the committed state.
 func (e *CachedEntityBase[SnapT, OpT]) Append(op OpT) {
 	// an operation's id is computed on first use: fix it while the operation is
 	// still the caller's alone
@@ -114,6 +115,11 @@ func (e *CachedEntityBase[SnapT, OpT]) Append(op OpT) {
 
 	e.mu.Lock()
 	defer e.mu.Unlock()
+	parents := e.shared.Heads()
+	if n := len(e.staged); n > 0 {
+		parents = []dag.Operation{e.staged[n-1]}
+	}
+	dag.LinkOperation(op, parents)
 	e.staged = append(e.staged, op)
 	// snapshots handed out are never modified: the next Compile builds a new one
 	e.snap = nil
