@@ -38,6 +38,14 @@ func Test_repairQuery(t *testing.T) {
 			[]string{"foo:bar boo", "baz"},
 			"foo:\"bar boo\" baz",
 		},
+		{
+			[]string{"title:two words"},
+			`title:"two words"`,
+		},
+		{
+			[]string{`title:"two words"`},
+			`title:"two words"`,
+		},
 	}
 
 	for _, tc := range cases {
