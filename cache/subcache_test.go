@@ -1550,11 +1550,18 @@ func TestSubCacheWorker(t *testing.T) {
 			require.NoError(t, c.Sync())
 			require.True(t, hasExcerpt(t, c, id))
 
-			changeOutside(t, repo, rene, id, "markeroutside")
-			require.NoError(t, c.Sync())
+			// loaded before the change, to see it brought up to date
 			b, err := c.Bugs().Resolve(t.Context(), id)
 			require.NoError(t, err)
-			require.Contains(t, b.Snapshot().Comments[len(b.Snapshot().Comments)-1].Message, "markeroutside")
+			changeOutside(t, repo, rene, id, "markeroutside")
+			require.Equal(t, 1, lenComments(t, c, id))
+			require.Empty(t, searchBugs(t, c, "markeroutside"))
+			require.Len(t, b.Snapshot().Comments, 1)
+
+			require.NoError(t, c.Sync())
+			require.Equal(t, 2, lenComments(t, c, id))
+			require.Equal(t, []entity.Id{id}, searchBugs(t, c, "markeroutside"))
+			require.Len(t, b.Snapshot().Comments, 2)
 		})
 	})
 
