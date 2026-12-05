@@ -11,6 +11,7 @@ import (
 	"github.com/go-git/go-billy/v5/util"
 	"github.com/stretchr/testify/require"
 
+	"github.com/git-bug/git-bug/entities/board"
 	"github.com/git-bug/git-bug/entities/bug"
 	"github.com/git-bug/git-bug/entities/config"
 	"github.com/git-bug/git-bug/entities/identity"
@@ -819,6 +820,7 @@ func TestCacheRebuildsUnusableClocks(t *testing.T) {
 
 	clocks := []string{
 		bug.Namespace + "-create", bug.Namespace + "-edit",
+		board.Namespace + "-create", board.Namespace + "-edit",
 		config.Namespace + "-create", config.Namespace + "-edit",
 	}
 
@@ -849,8 +851,13 @@ func TestCacheRebuildsUnusableClocks(t *testing.T) {
 				require.NoError(t, err)
 				require.NoError(t, created.Commit(t.Context()))
 			}
+			for i := 0; i < 2; i++ {
+				created, _, err := cache.Boards().New(t.Context(), "title", "")
+				require.NoError(t, err)
+				require.NoError(t, created.Commit(t.Context()))
+			}
 
-			// this version records the bug clocks: the next one can't hold less
+			// this version records the clocks: the next one can't hold less
 			require.NoError(t, iden.Mutate(repo, func(m *identity.Mutator) { m.Name = "Descartes" }))
 			require.NoError(t, iden.Commit(t.Context()))
 
@@ -861,7 +868,7 @@ func TestCacheRebuildsUnusableClocks(t *testing.T) {
 				damage(t, repo, name)
 			}
 
-			// opening the cache brings the clocks back from the bugs, exactly
+			// opening the cache brings the clocks back from the entities, exactly
 			// where they were since every time issued went into a commit
 			cache = openTestRepoCache(t, repo)
 			require.Equal(t, before, clockTimes(t, repo))

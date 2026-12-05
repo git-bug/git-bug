@@ -97,7 +97,7 @@ func (c *RepoCache) MergeAll(ctx context.Context, remote string) <-chan entity.M
 	dependency := [][]cacheMgmt{
 		{c.identities},
 		{c.projectConfig},
-		{c.bugs},
+		{c.bugs, c.boards},
 	}
 
 	// run MergeAll according to entities dependencies and merge the results
