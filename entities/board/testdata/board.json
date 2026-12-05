@@ -1,0 +1,563 @@
+{
+  "_comment": "Test vectors for the board entity format. IDs are computed by the reference implementation (Go encoding/json + crypto/sha256). Git object hashes are the ones of a SHA-1 repository.",
+
+  "operation_pack_examples": [
+    {
+      "description": "First pack: the CreateOperation, followed by an AddColumnOperation for each of the three columns of the board",
+      "tree_entries": [
+        {"name": "create-clock-1", "type": "blob", "hash": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"},
+        {"name": "edit-clock-1",   "type": "blob", "hash": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"},
+        {"name": "ops",            "type": "blob", "hash": "36be8cfaf78d3214c4de250b16eb712f08a41105"},
+        {"name": "version-1",      "type": "blob", "hash": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"}
+      ],
+      "ops_blob": {
+        "author": {"id": "b29b7b2e0acb0a91dcf3c6c9d8e5f4a3b2c1d0e9f8a7b6c5d4e3f2a1b0c9d8e7"},
+        "ops": [
+          {
+            "type": 1,
+            "timestamp": 1609459200,
+            "nonce": "AAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+            "title": "Roadmap",
+            "description": "What we work on, and in what order"
+          },
+          {
+            "type": 4,
+            "timestamp": 1609459200,
+            "nonce": "BBBBBBBBBBBBBBBBBBBBBBBBBBBB",
+            "name": "Backlog",
+            "position": "a0",
+            "priority_ordered": true
+          },
+          {
+            "type": 4,
+            "timestamp": 1609459200,
+            "nonce": "CCCCCCCCCCCCCCCCCCCCCCCCCCCC",
+            "name": "In progress",
+            "position": "a1",
+            "priority_ordered": false
+          },
+          {
+            "type": 4,
+            "timestamp": 1609459200,
+            "nonce": "DDDDDDDDDDDDDDDDDDDDDDDDDDDD",
+            "name": "Done",
+            "position": "a2",
+            "priority_ordered": false
+          }
+        ]
+      },
+      "ids": {
+        "board":                "21720892ee59e7a71479f744c7fde6dbabcf383d36203af5eb5c921fe9a34404",
+        "column 'Backlog'":     "de1085803e7aa8dc3ac45d21965c7257746beb990c2cfc6f4e78ea3fc94a1e04",
+        "column 'In progress'": "254801f7f44f75bead63e72315a2904dbf2ead35389e7c92e1a8b682b08bc426",
+        "column 'Done'":        "49f6bdecb31022d026ab84291a0b08cf72a3f33722bfec763b263f8ceae25479"
+      },
+      "note": "The board ID equals the ID of the CreateOperation, and the ID of each column the ID of its AddColumnOperation: hex(sha256(raw bytes of the operation))."
+    },
+    {
+      "description": "Second pack: a bug and a draft added to 'Backlog', and a draft added without a column: column is the empty string",
+      "tree_entries": [
+        {"name": "edit-clock-2", "type": "blob", "hash": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"},
+        {"name": "ops",          "type": "blob", "hash": "5b97dcde1b9c21fe31a55fc4eb95663a346607b5"},
+        {"name": "version-1",    "type": "blob", "hash": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"}
+      ],
+      "ops_blob": {
+        "author": {"id": "b29b7b2e0acb0a91dcf3c6c9d8e5f4a3b2c1d0e9f8a7b6c5d4e3f2a1b0c9d8e7"},
+        "ops": [
+          {
+            "type": 8,
+            "timestamp": 1609462800,
+            "nonce": "EEEEEEEEEEEEEEEEEEEEEEEEEEEE",
+            "namespace": "bugs",
+            "entity": "ad3fe2d371f680ae2b9d012631fe2602ebf99efedcb8fdca7a926d65ba85056e",
+            "column": "de1085803e7aa8dc3ac45d21965c7257746beb990c2cfc6f4e78ea3fc94a1e04",
+            "position": "a0"
+          },
+          {
+            "type": 7,
+            "timestamp": 1609462800,
+            "nonce": "FFFFFFFFFFFFFFFFFFFFFFFFFFFF",
+            "title": "Write the release notes",
+            "column": "de1085803e7aa8dc3ac45d21965c7257746beb990c2cfc6f4e78ea3fc94a1e04",
+            "position": "a1"
+          },
+          {
+            "type": 7,
+            "timestamp": 1609462800,
+            "nonce": "GGGGGGGGGGGGGGGGGGGGGGGGGGGG",
+            "title": "Try the new parser",
+            "column": "",
+            "position": "a2"
+          }
+        ]
+      },
+      "ids": {
+        "item of the bug":                       "71e8220dd1a57ed3890bdc535baed11b6c0ed7e470ad05b6c9badab36c3291e6",
+        "item 'Write the release notes'":        "c2fc7f4eb28bd8a7620da96f38dd86f9814497951dd2961cb47501e17160d0f0",
+        "item 'Try the new parser'":             "5ae3a0d4485ea31cf9cc43eaf207865d6df771ff7c72e033e5f396d038817a89"
+      },
+      "note": "The ID of each item is the ID of the operation that added it. The bug is the one of bug.json."
+    },
+    {
+      "description": "Third pack: 'Write the release notes' moved above the bug, within 'Backlog': column is absent, the item keeps its column",
+      "ops_blob": {
+        "author": {"id": "b29b7b2e0acb0a91dcf3c6c9d8e5f4a3b2c1d0e9f8a7b6c5d4e3f2a1b0c9d8e7"},
+        "ops": [
+          {
+            "type": 9,
+            "timestamp": 1609466400,
+            "nonce": "HHHHHHHHHHHHHHHHHHHHHHHHHHHH",
+            "item": "c2fc7f4eb28bd8a7620da96f38dd86f9814497951dd2961cb47501e17160d0f0",
+            "position": "Zz"
+          }
+        ]
+      }
+    },
+    {
+      "description": "Fourth pack: the bug moved to 'In progress'. The column has no other item, and the writer left the position as it was",
+      "ops_blob": {
+        "author": {"id": "b29b7b2e0acb0a91dcf3c6c9d8e5f4a3b2c1d0e9f8a7b6c5d4e3f2a1b0c9d8e7"},
+        "ops": [
+          {
+            "type": 9,
+            "timestamp": 1609470000,
+            "nonce": "IIIIIIIIIIIIIIIIIIIIIIIIIIII",
+            "item": "71e8220dd1a57ed3890bdc535baed11b6c0ed7e470ad05b6c9badab36c3291e6",
+            "column": "254801f7f44f75bead63e72315a2904dbf2ead35389e7c92e1a8b682b08bc426",
+            "position": "a0"
+          }
+        ]
+      }
+    },
+    {
+      "description": "Fifth pack: 'Try the new parser' moved to 'Backlog', below 'Write the release notes', which is then moved out of its column: column is the empty string",
+      "ops_blob": {
+        "author": {"id": "b29b7b2e0acb0a91dcf3c6c9d8e5f4a3b2c1d0e9f8a7b6c5d4e3f2a1b0c9d8e7"},
+        "ops": [
+          {
+            "type": 9,
+            "timestamp": 1609473600,
+            "nonce": "JJJJJJJJJJJJJJJJJJJJJJJJJJJJ",
+            "item": "5ae3a0d4485ea31cf9cc43eaf207865d6df771ff7c72e033e5f396d038817a89",
+            "column": "de1085803e7aa8dc3ac45d21965c7257746beb990c2cfc6f4e78ea3fc94a1e04",
+            "position": "ZzV"
+          },
+          {
+            "type": 9,
+            "timestamp": 1609473600,
+            "nonce": "KKKKKKKKKKKKKKKKKKKKKKKKKKKK",
+            "item": "c2fc7f4eb28bd8a7620da96f38dd86f9814497951dd2961cb47501e17160d0f0",
+            "column": "",
+            "position": "Zz"
+          }
+        ]
+      }
+    },
+    {
+      "description": "Sixth pack: 'In progress' renamed to 'Doing', and the title of a draft changed",
+      "ops_blob": {
+        "author": {"id": "b29b7b2e0acb0a91dcf3c6c9d8e5f4a3b2c1d0e9f8a7b6c5d4e3f2a1b0c9d8e7"},
+        "ops": [
+          {
+            "type": 5,
+            "timestamp": 1609477200,
+            "nonce": "LLLLLLLLLLLLLLLLLLLLLLLLLLLL",
+            "column": "254801f7f44f75bead63e72315a2904dbf2ead35389e7c92e1a8b682b08bc426",
+            "name": "Doing"
+          },
+          {
+            "type": 11,
+            "timestamp": 1609477200,
+            "nonce": "MMMMMMMMMMMMMMMMMMMMMMMMMMMM",
+            "item": "5ae3a0d4485ea31cf9cc43eaf207865d6df771ff7c72e033e5f396d038817a89",
+            "title": "Try the new parser on the test suite"
+          }
+        ]
+      }
+    },
+    {
+      "description": "Seventh pack: the draft 'Try the new parser on the test suite' converted into a bug, created separately under refs/bugs/",
+      "ops_blob": {
+        "author": {"id": "b29b7b2e0acb0a91dcf3c6c9d8e5f4a3b2c1d0e9f8a7b6c5d4e3f2a1b0c9d8e7"},
+        "ops": [
+          {
+            "type": 12,
+            "timestamp": 1609480800,
+            "nonce": "NNNNNNNNNNNNNNNNNNNNNNNNNNNN",
+            "item": "5ae3a0d4485ea31cf9cc43eaf207865d6df771ff7c72e033e5f396d038817a89",
+            "namespace": "bugs",
+            "entity": "ac3def8400785cfe8c07ffcfd1e92bd9134dc6ddb598ab5ef4f056b88b3c9dc0"
+          }
+        ]
+      }
+    },
+    {
+      "description": "Eighth pack: the column 'Doing' removed, and the item 'Write the release notes' removed",
+      "ops_blob": {
+        "author": {"id": "b29b7b2e0acb0a91dcf3c6c9d8e5f4a3b2c1d0e9f8a7b6c5d4e3f2a1b0c9d8e7"},
+        "ops": [
+          {
+            "type": 6,
+            "timestamp": 1609484400,
+            "nonce": "OOOOOOOOOOOOOOOOOOOOOOOOOOOO",
+            "column": "254801f7f44f75bead63e72315a2904dbf2ead35389e7c92e1a8b682b08bc426"
+          },
+          {
+            "type": 10,
+            "timestamp": 1609484400,
+            "nonce": "PPPPPPPPPPPPPPPPPPPPPPPPPPPP",
+            "item": "c2fc7f4eb28bd8a7620da96f38dd86f9814497951dd2961cb47501e17160d0f0"
+          }
+        ]
+      }
+    },
+    {
+      "description": "Ninth pack: the title changed, the description emptied, and the CreateOperation annotated with metadata",
+      "ops_blob": {
+        "author": {"id": "b29b7b2e0acb0a91dcf3c6c9d8e5f4a3b2c1d0e9f8a7b6c5d4e3f2a1b0c9d8e7"},
+        "ops": [
+          {
+            "type": 2,
+            "timestamp": 1609488000,
+            "nonce": "QQQQQQQQQQQQQQQQQQQQQQQQQQQQ",
+            "title": "Roadmap 2021"
+          },
+          {
+            "type": 3,
+            "timestamp": 1609488000,
+            "nonce": "RRRRRRRRRRRRRRRRRRRRRRRRRRRR",
+            "description": ""
+          },
+          {
+            "type": 13,
+            "timestamp": 1609488000,
+            "nonce": "SSSSSSSSSSSSSSSSSSSSSSSSSSSS",
+            "target": "21720892ee59e7a71479f744c7fde6dbabcf383d36203af5eb5c921fe9a34404",
+            "new_metadata": {
+              "origin": "github"
+            }
+          }
+        ]
+      }
+    }
+  ],
+
+  "validity_examples": {
+    "description": "Operations judged on their own (board.md §6, dag-entity.md §6, values.md). Each one is completed with the common members below, except those it sets itself. A member that is null reads as absent.",
+    "common": {"timestamp": 1609459200, "nonce": "AAAAAAAAAAAAAAAAAAAAAAAAAAAA"},
+    "valid": [
+      {"op": {"type": 1, "title": "Roadmap", "description": ""}, "note": "a description may be blank"},
+      {"op": {"type": 2, "title": "Roadmap 2021"}, "note": "only the new title"},
+      {"op": {"type": 3, "description": ""}, "note": "the description emptied"},
+      {"op": {"type": 4, "name": "ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé😀", "position": "a0", "priority_ordered": false}, "note": "a name of 64 characters: 63 é and one U+1F600, 130 bytes in UTF-8 and 65 units in UTF-16"},
+      {"op": {"type": 5, "column": "de1085803e7aa8dc3ac45d21965c7257746beb990c2cfc6f4e78ea3fc94a1e04", "priority_ordered": false}, "note": "a single property changed"},
+      {"op": {"type": 5, "column": "de1085803e7aa8dc3ac45d21965c7257746beb990c2cfc6f4e78ea3fc94a1e04", "color": "#f44336"}, "note": "only a member that the reader does not know: valid, and does nothing for that reader"},
+      {"op": {"type": 7, "title": "Write the release notes", "column": "", "position": "a1"}, "note": "the empty string: no column"},
+      {"op": {"type": 7, "title": "ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé😀", "column": "", "position": "a1"}, "note": "a title of 256 characters: 255 é and one U+1F600, 514 bytes in UTF-8 and 257 units in UTF-16"},
+      {"op": {"type": 9, "item": "71e8220dd1a57ed3890bdc535baed11b6c0ed7e470ad05b6c9badab36c3291e6", "position": "a1"}, "note": "column is omitted: the item keeps its column"},
+      {"op": {"type": 9, "item": "5ae3a0d4485ea31cf9cc43eaf207865d6df771ff7c72e033e5f396d038817a89", "position": "a1", "column": ""}, "note": "the empty string: the item has no column any more"},
+      {"op": {"type": 9, "item": "5ae3a0d4485ea31cf9cc43eaf207865d6df771ff7c72e033e5f396d038817a89", "position": "a1", "column": null}, "note": "null reads as absent: the item keeps its column"},
+      {"op": {"type": 11, "item": "5ae3a0d4485ea31cf9cc43eaf207865d6df771ff7c72e033e5f396d038817a89", "title": "Try the new parser on the test suite"}, "note": "only the new title"}
+    ],
+    "invalid": [
+      {"op": {"type": 1, "title": "Roadmap"}, "note": "without a description"},
+      {"op": {"type": 1, "title": " ", "description": ""}, "note": "a blank title"},
+      {"op": {"type": 1, "title": "ttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt", "description": ""}, "note": "a title of 257 characters"},
+      {"op": {"type": 1, "title": "Roadmap", "description": "ttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt"}, "note": "a description of 257 characters"},
+      {"op": {"type": 3, "description": "a\nb"}, "note": "a description is text: no line break"},
+      {"op": {"type": 4, "name": "Backlog", "priority_ordered": true}, "note": "without a position"},
+      {"op": {"type": 4, "name": "Backlog", "position": "a0"}, "note": "without priority_ordered"},
+      {"op": {"type": 4, "name": "\u3164", "position": "a0", "priority_ordered": true}, "note": "a blank name"},
+      {"op": {"type": 4, "name": "éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé😀", "position": "a0", "priority_ordered": true}, "note": "a name of 65 characters: 64 é and one U+1F600"},
+      {"op": {"type": 4, "name": "Backlog", "position": "a00", "priority_ordered": true}, "note": "an invalid position"},
+      {"op": {"type": 4, "name": "Backlog", "position": "a0", "priority_ordered": "true"}, "note": "priority_ordered is a boolean"},
+      {"op": {"type": 5, "column": "de1085803e7aa8dc3ac45d21965c7257746beb990c2cfc6f4e78ea3fc94a1e04"}, "note": "neither name, position nor priority_ordered"},
+      {"op": {"type": 5, "column": "de1085803e7aa8dc3ac45d21965c7257746beb990c2cfc6f4e78ea3fc94a1e04", "name": null}, "note": "a name that is null is absent: nothing is changed"},
+      {"op": {"type": 5, "column": "de1085803e7aa8dc3ac45d21965c7257746beb990c2cfc6f4e78ea3fc94a1e04", "color": null}, "note": "a member that is null is absent, even one that the reader does not know: nothing is changed"},
+      {"op": {"type": 5, "column": "de1085803e7aa8dc3ac45d21965c7257746beb990c2cfc6f4e78ea3fc94a1e04", "name": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"}, "note": "a name of 65 characters"},
+      {"op": {"type": 7, "title": "a\nb", "column": "", "position": "a1"}, "note": "a draft title is text: no line break"},
+      {"op": {"type": 7, "title": "ttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt", "column": "", "position": "a1"}, "note": "a title of 257 characters"},
+      {"op": {"type": 7, "title": "Write the release notes", "position": "a1"}, "note": "without a column: no column is the empty string"},
+      {"op": {"type": 7, "title": "Write the release notes", "column": null, "position": "a1"}, "note": "a column that is null is absent"},
+      {"op": {"type": 8, "namespace": "bugs", "entity": "AC3DEF8400785CFE8C07FFCFD1E92BD9134DC6DDB598AB5EF4F056B88B3C9DC0", "column": "", "position": "a0"}, "note": "an entity ID is in lowercase"},
+      {"op": {"type": 8, "namespace": "", "entity": "ac3def8400785cfe8c07ffcfd1e92bd9134dc6ddb598ab5ef4f056b88b3c9dc0", "column": "", "position": "a0"}, "note": "a blank namespace"},
+      {"op": {"type": 8, "namespace": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc", "entity": "ac3def8400785cfe8c07ffcfd1e92bd9134dc6ddb598ab5ef4f056b88b3c9dc0", "column": "", "position": "a0"}, "note": "a namespace of 65 characters"},
+      {"op": {"type": 8, "namespace": "bugs", "entity": "ac3def8400785cfe8c07ffcfd1e92bd9134dc6ddb598ab5ef4f056b88b3c9dc0", "position": "a0"}, "note": "without a column: no column is the empty string"},
+      {"op": {"type": 9, "entity": "ac3def8400785cfe8c07ffcfd1e92bd9134dc6ddb598ab5ef4f056b88b3c9dc0", "position": "a1"}, "note": "without an item: an item is designated by the ID of an operation, not of its entity"},
+      {"op": {"type": 9, "item": "5ae3a0d4485ea31cf9cc43eaf207865d6df771ff7c72e033e5f396d038817a89"}, "note": "without a position"},
+      {"op": {"type": 9, "item": "5ae3a0d4485ea31cf9cc43eaf207865d6df771ff7c72e033e5f396d038817a89", "position": "a1", "column": "Backlog"}, "note": "a column is an operation ID or the empty string"},
+      {"op": {"type": 10}, "note": "without an item"},
+      {"op": {"type": 12, "item": "5ae3a0d4485ea31cf9cc43eaf207865d6df771ff7c72e033e5f396d038817a89", "namespace": "bugs"}, "note": "without an entity"}
+    ]
+  },
+
+  "snapshot_examples": [
+    {
+      "description": "After the first two packs",
+      "after_packs": 2,
+      "title": "Roadmap",
+      "description_field": "What we work on, and in what order",
+      "columns": [
+        {"id": "de1085803e7aa8dc3ac45d21965c7257746beb990c2cfc6f4e78ea3fc94a1e04", "name": "Backlog",     "position": "a0", "priority_ordered": true},
+        {"id": "254801f7f44f75bead63e72315a2904dbf2ead35389e7c92e1a8b682b08bc426", "name": "In progress", "position": "a1", "priority_ordered": false},
+        {"id": "49f6bdecb31022d026ab84291a0b08cf72a3f33722bfec763b263f8ceae25479", "name": "Done",        "position": "a2", "priority_ordered": false}
+      ],
+      "items": [
+        {"id": "71e8220dd1a57ed3890bdc535baed11b6c0ed7e470ad05b6c9badab36c3291e6", "content": {"namespace": "bugs", "entity": "ad3fe2d371f680ae2b9d012631fe2602ebf99efedcb8fdca7a926d65ba85056e"}, "column": "Backlog", "position": "a0"},
+        {"id": "c2fc7f4eb28bd8a7620da96f38dd86f9814497951dd2961cb47501e17160d0f0", "content": {"draft": "Write the release notes"}, "column": "Backlog", "position": "a1"},
+        {"id": "5ae3a0d4485ea31cf9cc43eaf207865d6df771ff7c72e033e5f396d038817a89", "content": {"draft": "Try the new parser"}, "column": null, "position": "a2"}
+      ],
+      "note": "Columns and items are listed in their order. In this example and the next ones, the column of an item is given by its name instead of its ID, and null stands for no column."
+    },
+    {
+      "description": "After the first five packs",
+      "after_packs": 5,
+      "title": "Roadmap",
+      "description_field": "What we work on, and in what order",
+      "columns": [
+        {"id": "de1085803e7aa8dc3ac45d21965c7257746beb990c2cfc6f4e78ea3fc94a1e04", "name": "Backlog",     "position": "a0", "priority_ordered": true},
+        {"id": "254801f7f44f75bead63e72315a2904dbf2ead35389e7c92e1a8b682b08bc426", "name": "In progress", "position": "a1", "priority_ordered": false},
+        {"id": "49f6bdecb31022d026ab84291a0b08cf72a3f33722bfec763b263f8ceae25479", "name": "Done",        "position": "a2", "priority_ordered": false}
+      ],
+      "items": [
+        {"id": "c2fc7f4eb28bd8a7620da96f38dd86f9814497951dd2961cb47501e17160d0f0", "content": {"draft": "Write the release notes"}, "column": null, "position": "Zz"},
+        {"id": "5ae3a0d4485ea31cf9cc43eaf207865d6df771ff7c72e033e5f396d038817a89", "content": {"draft": "Try the new parser"}, "column": "Backlog", "position": "ZzV"},
+        {"id": "71e8220dd1a57ed3890bdc535baed11b6c0ed7e470ad05b6c9badab36c3291e6", "content": {"namespace": "bugs", "entity": "ad3fe2d371f680ae2b9d012631fe2602ebf99efedcb8fdca7a926d65ba85056e"}, "column": "In progress", "position": "a0"}
+      ],
+      "note": "The order of the items is the one of the board, whatever their column: Zz, ZzV, a0."
+    },
+    {
+      "description": "After the first seven packs",
+      "after_packs": 7,
+      "title": "Roadmap",
+      "description_field": "What we work on, and in what order",
+      "columns": [
+        {"id": "de1085803e7aa8dc3ac45d21965c7257746beb990c2cfc6f4e78ea3fc94a1e04", "name": "Backlog", "position": "a0", "priority_ordered": true},
+        {"id": "254801f7f44f75bead63e72315a2904dbf2ead35389e7c92e1a8b682b08bc426", "name": "Doing",   "position": "a1", "priority_ordered": false},
+        {"id": "49f6bdecb31022d026ab84291a0b08cf72a3f33722bfec763b263f8ceae25479", "name": "Done",    "position": "a2", "priority_ordered": false}
+      ],
+      "items": [
+        {"id": "c2fc7f4eb28bd8a7620da96f38dd86f9814497951dd2961cb47501e17160d0f0", "content": {"draft": "Write the release notes"}, "column": null, "position": "Zz"},
+        {"id": "5ae3a0d4485ea31cf9cc43eaf207865d6df771ff7c72e033e5f396d038817a89", "content": {"namespace": "bugs", "entity": "ac3def8400785cfe8c07ffcfd1e92bd9134dc6ddb598ab5ef4f056b88b3c9dc0"}, "column": "Backlog", "position": "ZzV"},
+        {"id": "71e8220dd1a57ed3890bdc535baed11b6c0ed7e470ad05b6c9badab36c3291e6", "content": {"namespace": "bugs", "entity": "ad3fe2d371f680ae2b9d012631fe2602ebf99efedcb8fdca7a926d65ba85056e"}, "column": "Doing", "position": "a0"}
+      ],
+      "note": "The converted item kept its ID, its column and its position. The column kept its ID under its new name."
+    },
+    {
+      "description": "After all nine packs",
+      "after_packs": 9,
+      "title": "Roadmap 2021",
+      "description_field": "",
+      "columns": [
+        {"id": "de1085803e7aa8dc3ac45d21965c7257746beb990c2cfc6f4e78ea3fc94a1e04", "name": "Backlog", "position": "a0", "priority_ordered": true},
+        {"id": "49f6bdecb31022d026ab84291a0b08cf72a3f33722bfec763b263f8ceae25479", "name": "Done",    "position": "a2", "priority_ordered": false}
+      ],
+      "items": [
+        {"id": "5ae3a0d4485ea31cf9cc43eaf207865d6df771ff7c72e033e5f396d038817a89", "content": {"namespace": "bugs", "entity": "ac3def8400785cfe8c07ffcfd1e92bd9134dc6ddb598ab5ef4f056b88b3c9dc0"}, "column": "Backlog", "position": "ZzV"},
+        {"id": "71e8220dd1a57ed3890bdc535baed11b6c0ed7e470ad05b6c9badab36c3291e6", "content": {"namespace": "bugs", "entity": "ad3fe2d371f680ae2b9d012631fe2602ebf99efedcb8fdca7a926d65ba85056e"}, "column": null, "position": "a0"}
+      ],
+      "note": "The bug that was in 'Doing' stays on the board, with no column, as its column was removed."
+    }
+  ],
+
+  "order_example": {
+    "description": "Items with the same position are listed by ID.",
+    "items": [
+      {"id": "c2fc7f4eb28bd8a7620da96f38dd86f9814497951dd2961cb47501e17160d0f0", "position": "a0V"},
+      {"id": "71e8220dd1a57ed3890bdc535baed11b6c0ed7e470ad05b6c9badab36c3291e6", "position": "a1"},
+      {"id": "5ae3a0d4485ea31cf9cc43eaf207865d6df771ff7c72e033e5f396d038817a89", "position": "a0V"}
+    ],
+    "order": [
+      "5ae3a0d4485ea31cf9cc43eaf207865d6df771ff7c72e033e5f396d038817a89",
+      "c2fc7f4eb28bd8a7620da96f38dd86f9814497951dd2961cb47501e17160d0f0",
+      "71e8220dd1a57ed3890bdc535baed11b6c0ed7e470ad05b6c9badab36c3291e6"
+    ]
+  },
+
+  "apply_examples": {
+    "description": "Operations applied in the order given, as the total operation order sorts them, on a board with the columns Backlog, Doing and Done. Operations are abbreviated, and columns, items and bugs are given by a name instead of their ID.",
+    "examples": [
+      {
+        "description": "An item moved to a column that was removed has no column",
+        "operations": [
+          {"op": "AddItemDraftOperation", "id": "X", "title": "Fix the build", "column": "Backlog", "position": "a0"},
+          {"op": "RemoveColumnOperation", "column": "Doing"},
+          {"op": "MoveItemOperation", "item": "X", "column": "Doing", "position": "a3"}
+        ],
+        "items": [{"id": "X", "column": null, "position": "a3"}]
+      },
+      {
+        "description": "A column removed after an item was moved to it: the same result",
+        "operations": [
+          {"op": "AddItemDraftOperation", "id": "X", "title": "Fix the build", "column": "Backlog", "position": "a0"},
+          {"op": "MoveItemOperation", "item": "X", "column": "Doing", "position": "a3"},
+          {"op": "RemoveColumnOperation", "column": "Doing"}
+        ],
+        "items": [{"id": "X", "column": null, "position": "a3"}]
+      },
+      {
+        "description": "A move of an item that was removed does nothing",
+        "operations": [
+          {"op": "AddItemDraftOperation", "id": "X", "title": "Fix the build", "column": "Backlog", "position": "a0"},
+          {"op": "RemoveItemOperation", "item": "X"},
+          {"op": "MoveItemOperation", "item": "X", "column": "Done", "position": "a3"}
+        ],
+        "items": []
+      },
+      {
+        "description": "A bug added twice is held once: the second operation adds no item, and its ID designates the item of the first, so the move that follows it applies to that item",
+        "operations": [
+          {"op": "AddItemEntityOperation", "id": "X", "namespace": "bugs", "entity": "P", "column": "Backlog", "position": "a0"},
+          {"op": "AddItemEntityOperation", "id": "Y", "namespace": "bugs", "entity": "P", "column": "Done", "position": "a5"},
+          {"op": "MoveItemOperation", "item": "Y", "column": "Doing", "position": "a6"}
+        ],
+        "items": [{"id": "X", "column": "Doing", "position": "a6"}]
+      },
+      {
+        "description": "A converted draft keeps its ID: a move made on the draft applies after the conversion",
+        "operations": [
+          {"op": "AddItemDraftOperation", "id": "X", "title": "Fix the build", "column": "Backlog", "position": "a0"},
+          {"op": "ConvertDraftOperation", "item": "X", "namespace": "bugs", "entity": "P"},
+          {"op": "MoveItemOperation", "item": "X", "column": "Doing", "position": "a3"}
+        ],
+        "items": [{"id": "X", "content": {"namespace": "bugs", "entity": "P"}, "column": "Doing", "position": "a3"}]
+      },
+      {
+        "description": "A bug removed and added again is a new item: a move of the removed item does nothing",
+        "operations": [
+          {"op": "AddItemEntityOperation", "id": "X", "namespace": "bugs", "entity": "P", "column": "Backlog", "position": "a0"},
+          {"op": "RemoveItemOperation", "item": "X"},
+          {"op": "AddItemEntityOperation", "id": "Y", "namespace": "bugs", "entity": "P", "column": "Done", "position": "a5"},
+          {"op": "MoveItemOperation", "item": "Y", "position": "a6"},
+          {"op": "MoveItemOperation", "item": "X", "position": "a7"}
+        ],
+        "items": [{"id": "Y", "column": "Done", "position": "a6"}]
+      },
+      {
+        "description": "A move within a column does not undo a move to another column: the last move gives the position, the last one that sets a column gives the column",
+        "operations": [
+          {"op": "AddItemDraftOperation", "id": "X", "title": "Fix the build", "column": "Backlog", "position": "a0"},
+          {"op": "MoveItemOperation", "item": "X", "column": "Done", "position": "a4"},
+          {"op": "MoveItemOperation", "item": "X", "position": "a1"}
+        ],
+        "items": [{"id": "X", "column": "Done", "position": "a1"}]
+      },
+      {
+        "description": "The edit of a draft that was converted does nothing, as does a second conversion",
+        "operations": [
+          {"op": "AddItemDraftOperation", "id": "X", "title": "Fix the build", "column": "Backlog", "position": "a0"},
+          {"op": "ConvertDraftOperation", "item": "X", "namespace": "bugs", "entity": "P"},
+          {"op": "EditDraftOperation", "item": "X", "title": "Fix the build on macOS"},
+          {"op": "ConvertDraftOperation", "item": "X", "namespace": "bugs", "entity": "Q"}
+        ],
+        "items": [{"id": "X", "content": {"namespace": "bugs", "entity": "P"}, "column": "Backlog", "position": "a0"}]
+      },
+      {
+        "description": "A draft converted into a bug that the board already holds is removed, and its ID designates the item of the bug: a move made on the draft applies to that item, and an edit of the draft does nothing, as the item is not a draft",
+        "operations": [
+          {"op": "AddItemEntityOperation", "id": "X", "namespace": "bugs", "entity": "P", "column": "Backlog", "position": "a0"},
+          {"op": "AddItemDraftOperation", "id": "Y", "title": "Fix the build", "column": "Backlog", "position": "a1"},
+          {"op": "ConvertDraftOperation", "item": "Y", "namespace": "bugs", "entity": "P"},
+          {"op": "MoveItemOperation", "item": "Y", "column": "Done", "position": "a4"},
+          {"op": "EditDraftOperation", "item": "Y", "title": "Fix the build on macOS"}
+        ],
+        "items": [{"id": "X", "content": {"namespace": "bugs", "entity": "P"}, "column": "Done", "position": "a4"}]
+      },
+      {
+        "description": "An ID that designates an item designates nothing once that item is removed, even when its entity is added again",
+        "operations": [
+          {"op": "AddItemEntityOperation", "id": "X", "namespace": "bugs", "entity": "P", "column": "Backlog", "position": "a0"},
+          {"op": "AddItemEntityOperation", "id": "Y", "namespace": "bugs", "entity": "P", "column": "Done", "position": "a5"},
+          {"op": "RemoveItemOperation", "item": "X"},
+          {"op": "AddItemEntityOperation", "id": "Z", "namespace": "bugs", "entity": "P", "column": "Doing", "position": "a3"},
+          {"op": "MoveItemOperation", "item": "Y", "column": "Done", "position": "a7"}
+        ],
+        "items": [{"id": "Z", "column": "Doing", "position": "a3"}]
+      },
+      {
+        "description": "A removal given the ID of an operation that added no item removes the item that this ID designates",
+        "operations": [
+          {"op": "AddItemEntityOperation", "id": "X", "namespace": "bugs", "entity": "P", "column": "Backlog", "position": "a0"},
+          {"op": "AddItemEntityOperation", "id": "Y", "namespace": "bugs", "entity": "P", "column": "Done", "position": "a5"},
+          {"op": "RemoveItemOperation", "item": "Y"}
+        ],
+        "items": []
+      },
+      {
+        "description": "An entity is held once by namespace and ID: the same ID under two namespaces gives two items",
+        "operations": [
+          {"op": "AddItemEntityOperation", "id": "X", "namespace": "prs", "entity": "P", "column": "Backlog", "position": "a0"},
+          {"op": "AddItemEntityOperation", "id": "Y", "namespace": "bugs", "entity": "P", "column": "Done", "position": "a5"},
+          {"op": "RemoveItemOperation", "item": "Y"}
+        ],
+        "items": [{"id": "X", "content": {"namespace": "prs", "entity": "P"}, "column": "Backlog", "position": "a0"}]
+      },
+      {
+        "description": "A draft converted into a bug while the item holding the bug is removed, the conversion sorting first: the draft is removed into the item of the bug, which the removal then removes",
+        "operations": [
+          {"op": "AddItemEntityOperation", "id": "X", "namespace": "bugs", "entity": "P", "column": "Backlog", "position": "a0"},
+          {"op": "AddItemDraftOperation", "id": "D", "title": "Fix the build", "column": "Doing", "position": "a1"},
+          {"op": "ConvertDraftOperation", "item": "D", "namespace": "bugs", "entity": "P"},
+          {"op": "RemoveItemOperation", "item": "X"}
+        ],
+        "items": []
+      },
+      {
+        "description": "The same two operations, the removal sorting first: the conversion puts the bug back on the board, as the converted draft",
+        "operations": [
+          {"op": "AddItemEntityOperation", "id": "X", "namespace": "bugs", "entity": "P", "column": "Backlog", "position": "a0"},
+          {"op": "AddItemDraftOperation", "id": "D", "title": "Fix the build", "column": "Doing", "position": "a1"},
+          {"op": "RemoveItemOperation", "item": "X"},
+          {"op": "ConvertDraftOperation", "item": "D", "namespace": "bugs", "entity": "P"}
+        ],
+        "items": [{"id": "D", "content": {"namespace": "bugs", "entity": "P"}, "column": "Doing", "position": "a1"}]
+      },
+      {
+        "description": "A draft converted into a bug that the board holds while the draft is removed, the conversion sorting first: the removal, given the ID of the draft, removes the item of the bug",
+        "operations": [
+          {"op": "AddItemEntityOperation", "id": "X", "namespace": "bugs", "entity": "P", "column": "Backlog", "position": "a0"},
+          {"op": "AddItemDraftOperation", "id": "D", "title": "Fix the build", "column": "Doing", "position": "a1"},
+          {"op": "ConvertDraftOperation", "item": "D", "namespace": "bugs", "entity": "P"},
+          {"op": "RemoveItemOperation", "item": "D"}
+        ],
+        "items": []
+      },
+      {
+        "description": "The same two operations, the removal sorting first: the draft is removed, and the conversion does nothing",
+        "operations": [
+          {"op": "AddItemEntityOperation", "id": "X", "namespace": "bugs", "entity": "P", "column": "Backlog", "position": "a0"},
+          {"op": "AddItemDraftOperation", "id": "D", "title": "Fix the build", "column": "Doing", "position": "a1"},
+          {"op": "RemoveItemOperation", "item": "D"},
+          {"op": "ConvertDraftOperation", "item": "D", "namespace": "bugs", "entity": "P"}
+        ],
+        "items": [{"id": "X", "content": {"namespace": "bugs", "entity": "P"}, "column": "Backlog", "position": "a0"}]
+      },
+      {
+        "description": "A column renamed and moved by two operations keeps both changes; its edit after its removal does nothing",
+        "operations": [
+          {"op": "EditColumnOperation", "column": "Doing", "name": "In review"},
+          {"op": "EditColumnOperation", "column": "Doing", "position": "a3"},
+          {"op": "RemoveColumnOperation", "column": "Backlog"},
+          {"op": "EditColumnOperation", "column": "Backlog", "name": "Later"}
+        ],
+        "columns": ["Done", "In review"],
+        "note": "Backlog was at a0, Doing at a1 and Done at a2."
+      }
+    ]
+  },
+
+  "id_derivation": [
+    {
+      "description": "Board ID equals the ID of its CreateOperation: hex(sha256(raw bytes of ops[0])) in the first pack.",
+      "raw": "{\"type\":1,\"timestamp\":1609459200,\"nonce\":\"AAAAAAAAAAAAAAAAAAAAAAAAAAAA\",\"title\":\"Roadmap\",\"description\":\"What we work on, and in what order\"}",
+      "note": "raw is ops[0] of the first pack as written in git: compact JSON, with the keys in this order. expected_id is the SHA-256 of raw.",
+      "expected_id": "21720892ee59e7a71479f744c7fde6dbabcf383d36203af5eb5c921fe9a34404"
+    },
+    {
+      "description": "Column ID equals the ID of its AddColumnOperation: hex(sha256(raw bytes of ops[1])) in the first pack.",
+      "raw": "{\"type\":4,\"timestamp\":1609459200,\"nonce\":\"BBBBBBBBBBBBBBBBBBBBBBBBBBBB\",\"name\":\"Backlog\",\"position\":\"a0\",\"priority_ordered\":true}",
+      "note": "expected_id is the 'column' of the operations that add an item to 'Backlog', or move one to it.",
+      "expected_id": "de1085803e7aa8dc3ac45d21965c7257746beb990c2cfc6f4e78ea3fc94a1e04"
+    }
+  ]
+}

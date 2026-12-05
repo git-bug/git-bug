@@ -254,4 +254,20 @@ func TestJsondoc(t *testing.T) {
 		})
 	})
 
+	t.Run("members", func(t *testing.T) {
+		t.Run("in order, without null", func(t *testing.T) {
+			members, err := Members([]byte(`{"type": 3, "message": "", "files": null, "meta": {"a": 1, "b": null}}`))
+			require.NoError(t, err)
+			require.Equal(t, []string{"type", "message", "meta"}, members)
+		})
+
+		t.Run("none", func(t *testing.T) {
+			for _, raw := range []string{`{}`, `{"a": null}`} {
+				members, err := Members([]byte(raw))
+				require.NoError(t, err, raw)
+				require.Empty(t, members, raw)
+			}
+		})
+	})
+
 }
