@@ -19,6 +19,7 @@ import (
 	"github.com/git-bug/gitconfig"
 	"github.com/stretchr/testify/require"
 
+	"github.com/git-bug/git-bug/entities/board"
 	"github.com/git-bug/git-bug/entities/bug"
 	"github.com/git-bug/git-bug/entities/identity"
 	"github.com/git-bug/git-bug/entity"
@@ -57,6 +58,11 @@ func requireDerivedBuiltFromRefs(t *testing.T, repo repository.Repo, c *RepoCach
 	bugsBuiltFrom, bugsExcerpts := maps.Clone(c.bugs.builtFrom), len(c.bugs.excerpts)
 	c.bugs.muMaps.RUnlock()
 	check(bug.Namespace, bugsBuiltFrom, bugsExcerpts)
+
+	c.boards.muMaps.RLock()
+	boardsBuiltFrom, boardsExcerpts := maps.Clone(c.boards.builtFrom), len(c.boards.excerpts)
+	c.boards.muMaps.RUnlock()
+	check(board.Namespace, boardsBuiltFrom, boardsExcerpts)
 
 	c.identities.muMaps.RLock()
 	identitiesBuiltFrom, identitiesExcerpts := maps.Clone(c.identities.builtFrom), len(c.identities.excerpts)

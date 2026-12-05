@@ -7,6 +7,7 @@ import (
 	"sync"
 	"sync/atomic"
 
+	"github.com/git-bug/git-bug/entities/board"
 	"github.com/git-bug/git-bug/entities/bug"
 	"github.com/git-bug/git-bug/entities/config"
 	"github.com/git-bug/git-bug/entities/identity"
@@ -71,6 +72,7 @@ type RepoCache struct {
 	resolvers entity.Resolvers
 
 	bugs          *RepoCacheBug
+	boards        *RepoCacheBoard
 	identities    *RepoCacheIdentity
 	projectConfig *RepoCacheConfig
 
@@ -114,6 +116,9 @@ func NewRepoCache(r repository.Repo, changes repository.ChangeSource) (*RepoCach
 	c.bugs = NewRepoCacheBug(r, c.getResolvers, c.GetUserIdentity, c.projectConfig.Snapshot)
 	c.subcaches = append(c.subcaches, c.bugs)
 
+	c.boards = NewRepoCacheBoard(r, c.getResolvers, c.GetUserIdentity)
+	c.subcaches = append(c.subcaches, c.boards)
+
 	c.resolvers = entity.Resolvers{
 		&IdentityCache{}: entity.ResolverFunc[*IdentityCache](c.identities.Resolve),
 		&IdentityExcerpt{}: entity.ResolverFunc[*IdentityExcerpt](func(_ context.Context, id entity.Id) (*IdentityExcerpt, error) {
@@ -122,6 +127,10 @@ func NewRepoCache(r repository.Repo, changes repository.ChangeSource) (*RepoCach
 		&BugCache{}: entity.ResolverFunc[*BugCache](c.bugs.Resolve),
 		&BugExcerpt{}: entity.ResolverFunc[*BugExcerpt](func(_ context.Context, id entity.Id) (*BugExcerpt, error) {
 			return c.bugs.ResolveExcerpt(id)
+		}),
+		&BoardCache{}: entity.ResolverFunc[*BoardCache](c.boards.Resolve),
+		&BoardExcerpt{}: entity.ResolverFunc[*BoardExcerpt](func(_ context.Context, id entity.Id) (*BoardExcerpt, error) {
+			return c.boards.ResolveExcerpt(id)
 		}),
 	}
 
@@ -175,6 +184,11 @@ func NewRepoCacheNoEvents(r repository.Repo, changes repository.ChangeSource) (*
 // Bugs gives access to the Bug entities
 func (c *RepoCache) Bugs() *RepoCacheBug {
 	return c.bugs
+}
+
+// Boards gives access to the Board entities
+func (c *RepoCache) Boards() *RepoCacheBoard {
+	return c.boards
 }
 
 // Identities gives access to the Identity entities
@@ -337,6 +351,8 @@ func (c *RepoCache) registerObserver(repoName string, typename string, observer 
 	switch typename {
 	case bug.Typename:
 		c.bugs.RegisterObserver(repoName, observer)
+	case board.Typename:
+		c.boards.RegisterObserver(repoName, observer)
 	case identity.Typename:
 		c.identities.RegisterObserver(repoName, observer)
 	case config.Typename:
