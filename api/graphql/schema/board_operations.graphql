@@ -1,0 +1,200 @@
+"""The creation of a board."""
+type BoardCreateOperation implements Operation & Authored
+@goModel(model: "github.com/git-bug/git-bug/entities/board.CreateOperation") {
+    """The identifier of the operation"""
+    id: ID!
+    """The author of this object."""
+    author: Identity!
+    """The datetime when this operation was issued."""
+    date: Time! @goField(name: "Time")
+
+    title: String!
+    description: String!
+}
+
+"""A change of the title of a board."""
+type BoardSetTitleOperation implements Operation & Authored
+@goModel(model: "github.com/git-bug/git-bug/entities/board.SetTitleOperation") {
+    """The identifier of the operation"""
+    id: ID!
+    """The author of this object."""
+    author: Identity!
+    """The datetime when this operation was issued."""
+    date: Time! @goField(name: "Time")
+
+    title: String!
+}
+
+"""A change of the description of a board."""
+type BoardSetDescriptionOperation implements Operation & Authored
+@goModel(model: "github.com/git-bug/git-bug/entities/board.SetDescriptionOperation") {
+    """The identifier of the operation"""
+    id: ID!
+    """The author of this object."""
+    author: Identity!
+    """The datetime when this operation was issued."""
+    date: Time! @goField(name: "Time")
+
+    description: String!
+}
+
+"""The addition of a column. Its identifier is the one of the operation."""
+type BoardAddColumnOperation implements Operation & Authored
+@goModel(model: "github.com/git-bug/git-bug/entities/board.AddColumnOperation") {
+    """The identifier of the operation"""
+    id: ID!
+    """The author of this object."""
+    author: Identity!
+    """The datetime when this operation was issued."""
+    date: Time! @goField(name: "Time")
+
+    name: String!
+    priorityOrdered: Boolean!
+}
+
+"""A change of a column: its name, its place, or whether it is priority-ordered."""
+type BoardEditColumnOperation implements Operation & Authored
+@goModel(model: "github.com/git-bug/git-bug/entities/board.EditColumnOperation") {
+    """The identifier of the operation"""
+    id: ID!
+    """The author of this object."""
+    author: Identity!
+    """The datetime when this operation was issued."""
+    date: Time! @goField(name: "Time")
+
+    """The identifier of the operation that added the column."""
+    column: ID!
+    """The new name, null when unchanged."""
+    name: String
+    """Whether the column is now priority-ordered, null when unchanged."""
+    priorityOrdered: Boolean
+}
+
+"""The removal of a column. Its items stay on the board, without a column."""
+type BoardRemoveColumnOperation implements Operation & Authored
+@goModel(model: "github.com/git-bug/git-bug/entities/board.RemoveColumnOperation") {
+    """The identifier of the operation"""
+    id: ID!
+    """The author of this object."""
+    author: Identity!
+    """The datetime when this operation was issued."""
+    date: Time! @goField(name: "Time")
+
+    """The identifier of the operation that added the column."""
+    column: ID!
+}
+
+"""The addition of a draft. The identifier of the item is the one of the operation."""
+type BoardAddItemDraftOperation implements Operation & Authored
+@goModel(model: "github.com/git-bug/git-bug/entities/board.AddItemDraftOperation") {
+    """The identifier of the operation"""
+    id: ID!
+    """The author of this object."""
+    author: Identity!
+    """The datetime when this operation was issued."""
+    date: Time! @goField(name: "Time")
+
+    title: String!
+}
+
+"""The addition of an entity, such as a bug. The identifier of the item is the one of the operation."""
+type BoardAddItemEntityOperation implements Operation & Authored
+@goModel(model: "github.com/git-bug/git-bug/entities/board.AddItemEntityOperation") {
+    """The identifier of the operation"""
+    id: ID!
+    """The author of this object."""
+    author: Identity!
+    """The datetime when this operation was issued."""
+    date: Time! @goField(name: "Time")
+
+    """The namespace of the entity, such as bugs."""
+    namespace: String!
+    """The identifier of the entity."""
+    entityId: ID!
+}
+
+"""A move of an item: to another column, to another place in the order of the board, or both."""
+type BoardMoveItemOperation implements Operation & Authored
+@goModel(model: "github.com/git-bug/git-bug/entities/board.MoveItemOperation") {
+    """The identifier of the operation"""
+    id: ID!
+    """The author of this object."""
+    author: Identity!
+    """The datetime when this operation was issued."""
+    date: Time! @goField(name: "Time")
+
+    """The identifier designating the item."""
+    item: ID!
+}
+
+"""The removal of an item."""
+type BoardRemoveItemOperation implements Operation & Authored
+@goModel(model: "github.com/git-bug/git-bug/entities/board.RemoveItemOperation") {
+    """The identifier of the operation"""
+    id: ID!
+    """The author of this object."""
+    author: Identity!
+    """The datetime when this operation was issued."""
+    date: Time! @goField(name: "Time")
+
+    """The identifier designating the item."""
+    item: ID!
+}
+
+"""A change of the title of a draft."""
+type BoardEditDraftOperation implements Operation & Authored
+@goModel(model: "github.com/git-bug/git-bug/entities/board.EditDraftOperation") {
+    """The identifier of the operation"""
+    id: ID!
+    """The author of this object."""
+    author: Identity!
+    """The datetime when this operation was issued."""
+    date: Time! @goField(name: "Time")
+
+    """The identifier designating the item."""
+    item: ID!
+    title: String!
+}
+
+"""The conversion of a draft into an entity, such as a bug."""
+type BoardConvertDraftOperation implements Operation & Authored
+@goModel(model: "github.com/git-bug/git-bug/entities/board.ConvertDraftOperation") {
+    """The identifier of the operation"""
+    id: ID!
+    """The author of this object."""
+    author: Identity!
+    """The datetime when this operation was issued."""
+    date: Time! @goField(name: "Time")
+
+    """The identifier designating the item."""
+    item: ID!
+    """The namespace of the entity, such as bugs."""
+    namespace: String!
+    """The identifier of the entity."""
+    entityId: ID!
+}
+
+"""An addition of metadata to another operation of the board."""
+type BoardSetMetadataOperation implements Operation & Authored
+@goModel(model: "github.com/git-bug/git-bug/entities/board.SetMetadataOperation") {
+    """The identifier of the operation"""
+    id: ID!
+    """The author of this object."""
+    author: Identity!
+    """The datetime when this operation was issued."""
+    date: Time! @goField(name: "Time")
+
+    """The identifier of the operation the metadata is added to."""
+    target: ID!
+}
+
+"""An operation of a type this server doesn't know, without an effect on the board."""
+type BoardUnknownOperation implements Operation & Authored
+@goModel(model: "github.com/git-bug/git-bug/entities/board.UnknownOperation") {
+    """The identifier of the operation"""
+    id: ID!
+    """The author of this object."""
+    author: Identity!
+    """The datetime when this operation was issued."""
+    date: Time! @goField(name: "Time")
+}

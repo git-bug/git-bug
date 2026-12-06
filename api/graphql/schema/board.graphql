@@ -1,0 +1,188 @@
+"""A board arranges bugs and drafts into columns."""
+type Board implements Entity {
+  """The identifier for this board"""
+  id: ID!
+  """The human version (truncated) identifier for this board"""
+  humanId: String!
+  title: String!
+  description: String!
+  createdAt: Time!
+  lastEdit: Time!
+
+  """The actors of the board. Actors are Identity that have interacted with the board."""
+  actors(
+    """Returns the elements in the list that come after the specified cursor."""
+    after: String
+    """Returns the elements in the list that come before the specified cursor."""
+    before: String
+    """Returns the first _n_ elements from the list."""
+    first: Int
+    """Returns the last _n_ elements from the list."""
+    last: Int
+  ): IdentityConnection!
+
+  """The columns of the board, in order."""
+  columns: [BoardColumn!]!
+
+  """The items of the board, in its order, whatever their column."""
+  items(
+    """Returns the elements in the list that come after the specified cursor."""
+    after: String
+    """Returns the elements in the list that come before the specified cursor."""
+    before: String
+    """Returns the first _n_ elements from the list."""
+    first: Int
+    """Returns the last _n_ elements from the list."""
+    last: Int
+  ): BoardItemConnection!
+
+  """The items without a column, in the order of the board: they are on the
+  board, but not placed in it."""
+  itemsWithoutColumn(
+    """Returns the elements in the list that come after the specified cursor."""
+    after: String
+    """Returns the elements in the list that come before the specified cursor."""
+    before: String
+    """Returns the first _n_ elements from the list."""
+    first: Int
+    """Returns the last _n_ elements from the list."""
+    last: Int
+  ): BoardItemConnection!
+
+  operations(
+    """Returns the elements in the list that come after the specified cursor."""
+    after: String
+    """Returns the elements in the list that come before the specified cursor."""
+    before: String
+    """Returns the first _n_ elements from the list."""
+    first: Int
+    """Returns the last _n_ elements from the list."""
+    last: Int
+  ): OperationConnection!
+}
+
+"""The connection type for Board."""
+type BoardConnection {
+  """A list of edges."""
+  edges: [BoardEdge!]!
+  nodes: [Board!]!
+  """Information to aid in pagination."""
+  pageInfo: PageInfo!
+  """Identifies the total count of items in the connection."""
+  totalCount: Int!
+}
+
+"""An edge in a connection."""
+type BoardEdge {
+  """A cursor for use in pagination."""
+  cursor: String!
+  """The item at the end of the edge."""
+  node: Board!
+}
+
+"""A column of a board, in which items sit."""
+type BoardColumn {
+  """The identifier of the column"""
+  id: CombinedId! @goField(name: "CombinedId")
+  """The name of the column. Two columns of a board may have the same."""
+  name: String!
+  """Whether the order of the items of the column is their priority, the first
+  one being the one to take first: typically a backlog."""
+  priorityOrdered: Boolean!
+
+  """The items of the column, in order."""
+  items(
+    """Returns the elements in the list that come after the specified cursor."""
+    after: String
+    """Returns the elements in the list that come before the specified cursor."""
+    before: String
+    """Returns the first _n_ elements from the list."""
+    first: Int
+    """Returns the last _n_ elements from the list."""
+    last: Int
+  ): BoardItemConnection!
+}
+
+"""An item of a board: a draft, or a reference to a bug."""
+interface BoardItem {
+  """The identifier of the item"""
+  id: CombinedId!
+  """The title of the draft, or of the bug. Null when the bug is not in the
+  repository, or for an entity of a type this server doesn't know."""
+  title: String
+  """The column of the item. Null when it has none: it is then on the board,
+  but not placed in it."""
+  column: BoardColumn
+  """Who added the item."""
+  author: Identity!
+  """When the item was added."""
+  addedAt: Time!
+}
+
+type BoardItemConnection {
+  edges: [BoardItemEdge!]!
+  nodes: [BoardItem!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+
+type BoardItemEdge {
+  cursor: String!
+  node: BoardItem!
+}
+
+"""A draft: a title, and nothing more. It can be converted into a bug."""
+type BoardDraftItem implements BoardItem & Authored {
+  """The identifier of the item"""
+  id: CombinedId!
+  """The title of the draft."""
+  title: String!
+  """The column of the item. Null when it has none: it is then on the board,
+  but not placed in it."""
+  column: BoardColumn
+  """Who added the item."""
+  author: Identity!
+  """When the item was added."""
+  addedAt: Time!
+}
+
+"""An item referring to a bug."""
+type BoardBugItem implements BoardItem & Authored {
+  """The identifier of the item"""
+  id: CombinedId!
+  """The title of the bug. Null when the bug is not in the repository."""
+  title: String
+  """The column of the item. Null when it has none: it is then on the board,
+  but not placed in it."""
+  column: BoardColumn
+  """Who added the item."""
+  author: Identity!
+  """When the item was added."""
+  addedAt: Time!
+
+  """The identifier of the bug."""
+  bugId: ID!
+  """The bug. Null when it is not in the repository: not fetched yet, or held by
+  another repository."""
+  bug: Bug
+}
+
+"""An item referring to an entity of a type this server doesn't know."""
+type BoardUnknownItem implements BoardItem & Authored {
+  """The identifier of the item"""
+  id: CombinedId!
+  """Always null: the entity is of a type this server doesn't know."""
+  title: String
+  """The column of the item. Null when it has none: it is then on the board,
+  but not placed in it."""
+  column: BoardColumn
+  """Who added the item."""
+  author: Identity!
+  """When the item was added."""
+  addedAt: Time!
+
+  """The namespace of the entity."""
+  namespace: String!
+  """The identifier of the entity."""
+  entityId: ID!
+}

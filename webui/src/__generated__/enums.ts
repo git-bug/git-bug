@@ -6,6 +6,7 @@ export const EntityEventType = {
 
 export type EntityEventType = typeof EntityEventType[keyof typeof EntityEventType];
 export const EntityType = {
+  Board: 'BOARD',
   Bug: 'BUG',
   Config: 'CONFIG',
   Identity: 'IDENTITY'

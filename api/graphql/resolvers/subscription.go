@@ -8,6 +8,7 @@ import (
 	"github.com/git-bug/git-bug/api/graphql/graph"
 	"github.com/git-bug/git-bug/api/graphql/models"
 	"github.com/git-bug/git-bug/cache"
+	"github.com/git-bug/git-bug/entities/board"
 	"github.com/git-bug/git-bug/entities/bug"
 	"github.com/git-bug/git-bug/entities/config"
 	"github.com/git-bug/git-bug/entities/identity"
@@ -25,6 +26,7 @@ var cacheTypenames = map[models.EntityType]string{
 	models.EntityTypeBug:      bug.Typename,
 	models.EntityTypeIdentity: identity.Typename,
 	models.EntityTypeConfig:   config.Typename,
+	models.EntityTypeBoard:    board.Typename,
 }
 
 type subscriptionResolver struct {

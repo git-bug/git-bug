@@ -13,6 +13,7 @@ import (
 
 	"github.com/99designs/gqlgen/graphql"
 	"github.com/git-bug/git-bug/api/graphql/models"
+	"github.com/git-bug/git-bug/entities/board"
 	"github.com/git-bug/git-bug/entities/bug"
 	"github.com/git-bug/git-bug/entity"
 	"github.com/git-bug/git-bug/entity/dag"
@@ -279,6 +280,97 @@ func (ec *executionContext) _Authored(ctx context.Context, sel ast.SelectionSet,
 			return graphql.Null
 		}
 		return ec._Bug(ctx, sel, obj)
+	case *dag.UnknownOperation[*board.Snapshot]:
+		if obj == nil {
+			return graphql.Null
+		}
+		return ec._BoardUnknownOperation(ctx, sel, obj)
+	case models.BoardUnknownItem:
+		return ec._BoardUnknownItem(ctx, sel, &obj)
+	case *models.BoardUnknownItem:
+		if obj == nil {
+			return graphql.Null
+		}
+		return ec._BoardUnknownItem(ctx, sel, obj)
+	case *board.SetTitleOperation:
+		if obj == nil {
+			return graphql.Null
+		}
+		return ec._BoardSetTitleOperation(ctx, sel, obj)
+	case *dag.SetMetadataOperation[*board.Snapshot]:
+		if obj == nil {
+			return graphql.Null
+		}
+		return ec._BoardSetMetadataOperation(ctx, sel, obj)
+	case *board.SetDescriptionOperation:
+		if obj == nil {
+			return graphql.Null
+		}
+		return ec._BoardSetDescriptionOperation(ctx, sel, obj)
+	case *board.RemoveItemOperation:
+		if obj == nil {
+			return graphql.Null
+		}
+		return ec._BoardRemoveItemOperation(ctx, sel, obj)
+	case *board.RemoveColumnOperation:
+		if obj == nil {
+			return graphql.Null
+		}
+		return ec._BoardRemoveColumnOperation(ctx, sel, obj)
+	case *board.MoveItemOperation:
+		if obj == nil {
+			return graphql.Null
+		}
+		return ec._BoardMoveItemOperation(ctx, sel, obj)
+	case *board.EditDraftOperation:
+		if obj == nil {
+			return graphql.Null
+		}
+		return ec._BoardEditDraftOperation(ctx, sel, obj)
+	case *board.EditColumnOperation:
+		if obj == nil {
+			return graphql.Null
+		}
+		return ec._BoardEditColumnOperation(ctx, sel, obj)
+	case models.BoardDraftItem:
+		return ec._BoardDraftItem(ctx, sel, &obj)
+	case *models.BoardDraftItem:
+		if obj == nil {
+			return graphql.Null
+		}
+		return ec._BoardDraftItem(ctx, sel, obj)
+	case *board.CreateOperation:
+		if obj == nil {
+			return graphql.Null
+		}
+		return ec._BoardCreateOperation(ctx, sel, obj)
+	case *board.ConvertDraftOperation:
+		if obj == nil {
+			return graphql.Null
+		}
+		return ec._BoardConvertDraftOperation(ctx, sel, obj)
+	case models.BoardBugItem:
+		return ec._BoardBugItem(ctx, sel, &obj)
+	case *models.BoardBugItem:
+		if obj == nil {
+			return graphql.Null
+		}
+		return ec._BoardBugItem(ctx, sel, obj)
+	case *board.AddItemEntityOperation:
+		if obj == nil {
+			return graphql.Null
+		}
+		return ec._BoardAddItemEntityOperation(ctx, sel, obj)
+	case *board.AddItemDraftOperation:
+		if obj == nil {
+			return graphql.Null
+		}
+		return ec._BoardAddItemDraftOperation(ctx, sel, obj)
+	case *board.AddColumnOperation:
+		if obj == nil {
+			return graphql.Null
+		}
+		return ec._BoardAddColumnOperation(ctx, sel, obj)
 	case bug.CommentHistoryStep:
 		return ec._BugCommentHistoryStep(ctx, sel, &obj)
 	case *bug.CommentHistoryStep:
@@ -316,6 +408,11 @@ func (ec *executionContext) _Entity(ctx context.Context, sel ast.SelectionSet, o
 			return graphql.Null
 		}
 		return ec._Identity(ctx, sel, obj)
+	case models.BoardWrapper:
+		if obj == nil {
+			return graphql.Null
+		}
+		return ec._Board(ctx, sel, obj)
 	default:
 		if typedObj, ok := obj.(graphql.Marshaler); ok {
 			return typedObj
@@ -445,6 +542,35 @@ func (ec *executionContext) marshalNCombinedId2githubᚗcomᚋgitᚑbugᚋgitᚑ
 	return v
 }
 
+func (ec *executionContext) unmarshalNCombinedId2ᚕgithubᚗcomᚋgitᚑbugᚋgitᚑbugᚋentityᚐCombinedIdᚄ(ctx context.Context, v any) ([]entity.CombinedId, error) {
+	vSlice := graphql.CoerceList(v)
+	var err error
+	res := make([]entity.CombinedId, len(vSlice))
+	for i := range vSlice {
+		ctx := graphql.WithPathContext(ctx, graphql.NewPathWithIndex(i))
+		res[i], err = ec.unmarshalNCombinedId2githubᚗcomᚋgitᚑbugᚋgitᚑbugᚋentityᚐCombinedId(ctx, vSlice[i])
+		if err != nil {
+			return nil, err
+		}
+	}
+	return res, nil
+}
+
+func (ec *executionContext) marshalNCombinedId2ᚕgithubᚗcomᚋgitᚑbugᚋgitᚑbugᚋentityᚐCombinedIdᚄ(ctx context.Context, sel ast.SelectionSet, v []entity.CombinedId) graphql.Marshaler {
+	ret := make(graphql.Array, len(v))
+	for i := range v {
+		ret[i] = ec.marshalNCombinedId2githubᚗcomᚋgitᚑbugᚋgitᚑbugᚋentityᚐCombinedId(ctx, sel, v[i])
+	}
+
+	for _, e := range ret {
+		if e == graphql.Null {
+			return graphql.Null
+		}
+	}
+
+	return ret
+}
+
 func (ec *executionContext) unmarshalNHash2githubᚗcomᚋgitᚑbugᚋgitᚑbugᚋrepositoryᚐHash(ctx context.Context, v any) (repository.Hash, error) {
 	var res repository.Hash
 	err := res.UnmarshalGQL(v)
@@ -522,6 +648,22 @@ func (ec *executionContext) marshalNTime2ᚖtimeᚐTime(ctx context.Context, sel
 		graphql.AddInvalidNullFromMarshaler(ctx, "Time!")
 	}
 	return res
+}
+
+func (ec *executionContext) unmarshalOCombinedId2ᚖgithubᚗcomᚋgitᚑbugᚋgitᚑbugᚋentityᚐCombinedId(ctx context.Context, v any) (*entity.CombinedId, error) {
+	if v == nil {
+		return nil, nil
+	}
+	var res = new(entity.CombinedId)
+	err := res.UnmarshalGQL(v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalOCombinedId2ᚖgithubᚗcomᚋgitᚑbugᚋgitᚑbugᚋentityᚐCombinedId(ctx context.Context, sel ast.SelectionSet, v *entity.CombinedId) graphql.Marshaler {
+	if v == nil {
+		return graphql.Null
+	}
+	return v
 }
 
 func (ec *executionContext) unmarshalOHash2ᚕgithubᚗcomᚋgitᚑbugᚋgitᚑbugᚋrepositoryᚐHashᚄ(ctx context.Context, v any) ([]repository.Hash, error) {

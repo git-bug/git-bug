@@ -40,6 +40,9 @@ const (
 // Operation define the interface to fulfill for an edit operation of a Board
 type Operation = dag.OperationWithApply[*Snapshot]
 
+type SetMetadataOperation = dag.SetMetadataOperation[*Snapshot]
+type UnknownOperation = dag.UnknownOperation[*Snapshot]
+
 // make sure that package external operations do conform to our interface
 var _ Operation = &dag.SetMetadataOperation[*Snapshot]{}
 var _ Operation = &dag.UnknownOperation[*Snapshot]{}

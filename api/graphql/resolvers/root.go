@@ -12,6 +12,7 @@ var _ graph.ResolverRoot = &RootResolver{}
 type RootResolver struct {
 	*cache.MultiRepoCache
 	bugRootSubResolver
+	boardRootSubResolver
 	broker *broker.Broker
 }
 
@@ -64,6 +65,10 @@ func (RootResolver) Repository() graph.RepositoryResolver {
 
 func (RootResolver) Bug() graph.BugResolver {
 	return &bugResolver{}
+}
+
+func (RootResolver) Board() graph.BoardResolver {
+	return &boardResolver{}
 }
 
 func (r RootResolver) GitRef() graph.GitRefResolver {

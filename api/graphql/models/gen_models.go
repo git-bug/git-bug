@@ -9,6 +9,7 @@ import (
 	"strconv"
 
 	"github.com/git-bug/git-bug/cache"
+	"github.com/git-bug/git-bug/entities/board"
 	"github.com/git-bug/git-bug/entities/bug"
 	"github.com/git-bug/git-bug/entities/common"
 	"github.com/git-bug/git-bug/entity"
@@ -24,6 +25,368 @@ type Authored interface {
 // An entity (identity, bug, ...).
 type Entity interface {
 	IsEntity()
+}
+
+type BoardAddBugInput struct {
+	// A unique identifier for the client performing the mutation.
+	ClientMutationID *string `json:"clientMutationId,omitempty"`
+	// The name of the repository. If not set, the default repository is used.
+	RepoRef *string `json:"repoRef,omitempty"`
+	// The board ID's prefix.
+	Prefix string `json:"prefix"`
+	// The bug ID's prefix.
+	BugPrefix string `json:"bugPrefix"`
+	// The column to put it in. Null for none: on the board, but not placed in it.
+	Column *entity.CombinedId `json:"column,omitempty"`
+	// The item of the column to put it after, as last seen. With both after and before
+	//     null, it goes at the bottom.
+	After *entity.CombinedId `json:"after,omitempty"`
+	// The item of the column to put it before, as last seen. With only one of after and
+	//     before given or still there, it goes right next to it. If they changed order, it
+	//     goes right after `after`.
+	Before *entity.CombinedId `json:"before,omitempty"`
+}
+
+type BoardAddBugPayload struct {
+	// A unique identifier for the client performing the mutation.
+	ClientMutationID *string `json:"clientMutationId,omitempty"`
+	// The affected board.
+	Board BoardWrapper `json:"board"`
+	// The item holding the bug: the added one, or the one that held it already.
+	Item BoardItem `json:"item"`
+	// The resulting operation. Null when the board held the bug already.
+	Operation *board.AddItemEntityOperation `json:"operation,omitempty"`
+}
+
+type BoardAddColumnInput struct {
+	// A unique identifier for the client performing the mutation.
+	ClientMutationID *string `json:"clientMutationId,omitempty"`
+	// The name of the repository. If not set, the default repository is used.
+	RepoRef *string `json:"repoRef,omitempty"`
+	// The board ID's prefix.
+	Prefix string `json:"prefix"`
+	// The name of the column.
+	Name string `json:"name"`
+	// Whether the order of the items of the column is their priority.
+	PriorityOrdered bool `json:"priorityOrdered"`
+	// The column to put it after, as last seen. With both after and before null, it
+	//     goes at the end.
+	After *entity.CombinedId `json:"after,omitempty"`
+	// The column to put it before, as last seen. With only one of after and before
+	//     given or still there, it goes right next to it. If they changed order, it goes
+	//     right after `after`.
+	Before *entity.CombinedId `json:"before,omitempty"`
+}
+
+type BoardAddColumnPayload struct {
+	// A unique identifier for the client performing the mutation.
+	ClientMutationID *string `json:"clientMutationId,omitempty"`
+	// The affected board.
+	Board BoardWrapper `json:"board"`
+	// The added column.
+	Column *BoardColumn `json:"column"`
+	// The resulting operation.
+	Operation *board.AddColumnOperation `json:"operation"`
+}
+
+type BoardAddDraftInput struct {
+	// A unique identifier for the client performing the mutation.
+	ClientMutationID *string `json:"clientMutationId,omitempty"`
+	// The name of the repository. If not set, the default repository is used.
+	RepoRef *string `json:"repoRef,omitempty"`
+	// The board ID's prefix.
+	Prefix string `json:"prefix"`
+	// The title of the draft.
+	Title string `json:"title"`
+	// The column to put it in. Null for none: on the board, but not placed in it.
+	Column *entity.CombinedId `json:"column,omitempty"`
+	// The item of the column to put it after, as last seen. With both after and before
+	//     null, it goes at the bottom.
+	After *entity.CombinedId `json:"after,omitempty"`
+	// The item of the column to put it before, as last seen. With only one of after and
+	//     before given or still there, it goes right next to it. If they changed order, it
+	//     goes right after `after`.
+	Before *entity.CombinedId `json:"before,omitempty"`
+}
+
+type BoardAddDraftPayload struct {
+	// A unique identifier for the client performing the mutation.
+	ClientMutationID *string `json:"clientMutationId,omitempty"`
+	// The affected board.
+	Board BoardWrapper `json:"board"`
+	// The added item.
+	Item BoardItem `json:"item"`
+	// The resulting operation.
+	Operation *board.AddItemDraftOperation `json:"operation"`
+}
+
+// A column of a new board.
+type BoardColumnInput struct {
+	// The name of the column.
+	Name string `json:"name"`
+	// Whether the order of the items of the column is their priority.
+	PriorityOrdered bool `json:"priorityOrdered"`
+}
+
+// The connection type for Board.
+type BoardConnection struct {
+	// A list of edges.
+	Edges []*BoardEdge   `json:"edges"`
+	Nodes []BoardWrapper `json:"nodes"`
+	// Information to aid in pagination.
+	PageInfo *PageInfo `json:"pageInfo"`
+	// Identifies the total count of items in the connection.
+	TotalCount int `json:"totalCount"`
+}
+
+type BoardConvertDraftInput struct {
+	// A unique identifier for the client performing the mutation.
+	ClientMutationID *string `json:"clientMutationId,omitempty"`
+	// The name of the repository. If not set, the default repository is used.
+	RepoRef *string `json:"repoRef,omitempty"`
+	// The board ID's prefix.
+	Prefix string `json:"prefix"`
+	// The draft to convert. Its title becomes the title of the bug.
+	Item entity.CombinedId `json:"item"`
+	// The first message of the bug.
+	Message *string `json:"message,omitempty"`
+}
+
+type BoardConvertDraftPayload struct {
+	// A unique identifier for the client performing the mutation.
+	ClientMutationID *string `json:"clientMutationId,omitempty"`
+	// The affected board.
+	Board BoardWrapper `json:"board"`
+	// The created bug.
+	Bug BugWrapper `json:"bug"`
+	// The operation creating the bug.
+	BugOperation *bug.CreateOperation `json:"bugOperation"`
+	// The resulting operation on the board.
+	Operation *board.ConvertDraftOperation `json:"operation"`
+}
+
+type BoardCreateInput struct {
+	// A unique identifier for the client performing the mutation.
+	ClientMutationID *string `json:"clientMutationId,omitempty"`
+	// The name of the repository. If not set, the default repository is used.
+	RepoRef *string `json:"repoRef,omitempty"`
+	// The title of the new board.
+	Title string `json:"title"`
+	// The description of the new board.
+	Description *string `json:"description,omitempty"`
+	// The columns of the new board, in order. Null for none.
+	Columns []*BoardColumnInput `json:"columns,omitempty"`
+}
+
+type BoardCreatePayload struct {
+	// A unique identifier for the client performing the mutation.
+	ClientMutationID *string `json:"clientMutationId,omitempty"`
+	// The created board.
+	Board BoardWrapper `json:"board"`
+	// The operation creating the board.
+	Operation *board.CreateOperation `json:"operation"`
+}
+
+// An edge in a connection.
+type BoardEdge struct {
+	// A cursor for use in pagination.
+	Cursor string `json:"cursor"`
+	// The item at the end of the edge.
+	Node BoardWrapper `json:"node"`
+}
+
+type BoardEditColumnInput struct {
+	// A unique identifier for the client performing the mutation.
+	ClientMutationID *string `json:"clientMutationId,omitempty"`
+	// The name of the repository. If not set, the default repository is used.
+	RepoRef *string `json:"repoRef,omitempty"`
+	// The board ID's prefix.
+	Prefix string `json:"prefix"`
+	// The column to change.
+	Column entity.CombinedId `json:"column"`
+	// The new name. Null to keep it.
+	Name *string `json:"name,omitempty"`
+	// Whether the order of the items of the column is their priority. Null to keep it.
+	PriorityOrdered *bool `json:"priorityOrdered,omitempty"`
+}
+
+type BoardEditColumnPayload struct {
+	// A unique identifier for the client performing the mutation.
+	ClientMutationID *string `json:"clientMutationId,omitempty"`
+	// The affected board.
+	Board BoardWrapper `json:"board"`
+	// The resulting operation.
+	Operation *board.EditColumnOperation `json:"operation"`
+}
+
+type BoardEditDraftInput struct {
+	// A unique identifier for the client performing the mutation.
+	ClientMutationID *string `json:"clientMutationId,omitempty"`
+	// The name of the repository. If not set, the default repository is used.
+	RepoRef *string `json:"repoRef,omitempty"`
+	// The board ID's prefix.
+	Prefix string `json:"prefix"`
+	// The draft to change.
+	Item entity.CombinedId `json:"item"`
+	// The new title.
+	Title string `json:"title"`
+}
+
+type BoardEditDraftPayload struct {
+	// A unique identifier for the client performing the mutation.
+	ClientMutationID *string `json:"clientMutationId,omitempty"`
+	// The affected board.
+	Board BoardWrapper `json:"board"`
+	// The resulting operation.
+	Operation *board.EditDraftOperation `json:"operation"`
+}
+
+type BoardItemConnection struct {
+	Edges      []*BoardItemEdge `json:"edges"`
+	Nodes      []BoardItem      `json:"nodes"`
+	PageInfo   *PageInfo        `json:"pageInfo"`
+	TotalCount int              `json:"totalCount"`
+}
+
+type BoardItemEdge struct {
+	Cursor string    `json:"cursor"`
+	Node   BoardItem `json:"node"`
+}
+
+type BoardMoveColumnInput struct {
+	// A unique identifier for the client performing the mutation.
+	ClientMutationID *string `json:"clientMutationId,omitempty"`
+	// The name of the repository. If not set, the default repository is used.
+	RepoRef *string `json:"repoRef,omitempty"`
+	// The board ID's prefix.
+	Prefix string `json:"prefix"`
+	// The column to move.
+	Column entity.CombinedId `json:"column"`
+	// The column to put it after, as last seen. With both after and before null, it
+	//     goes at the end.
+	After *entity.CombinedId `json:"after,omitempty"`
+	// The column to put it before, as last seen. With only one of after and before
+	//     given or still there, it goes right next to it. If they changed order, it goes
+	//     right after `after`.
+	Before *entity.CombinedId `json:"before,omitempty"`
+}
+
+type BoardMoveColumnPayload struct {
+	// A unique identifier for the client performing the mutation.
+	ClientMutationID *string `json:"clientMutationId,omitempty"`
+	// The affected board.
+	Board BoardWrapper `json:"board"`
+	// The resulting operation.
+	Operation *board.EditColumnOperation `json:"operation"`
+}
+
+type BoardMoveItemsInput struct {
+	// A unique identifier for the client performing the mutation.
+	ClientMutationID *string `json:"clientMutationId,omitempty"`
+	// The name of the repository. If not set, the default repository is used.
+	RepoRef *string `json:"repoRef,omitempty"`
+	// The board ID's prefix.
+	Prefix string `json:"prefix"`
+	// The items to move, in the order to put them in.
+	Items []entity.CombinedId `json:"items"`
+	// The column to move them to. Null for none: on the board, but not placed in it.
+	Column *entity.CombinedId `json:"column,omitempty"`
+	// The item of the column to put them after, as last seen. With both after and
+	//     before null, they go at the bottom.
+	After *entity.CombinedId `json:"after,omitempty"`
+	// The item of the column to put them before, as last seen. With only one of after
+	//     and before given or still there, they go right next to it. If they changed order,
+	//     they go right after `after`.
+	Before *entity.CombinedId `json:"before,omitempty"`
+}
+
+type BoardMoveItemsPayload struct {
+	// A unique identifier for the client performing the mutation.
+	ClientMutationID *string `json:"clientMutationId,omitempty"`
+	// The affected board.
+	Board BoardWrapper `json:"board"`
+	// The resulting operations, one per item, in the order of the items.
+	Operations []*board.MoveItemOperation `json:"operations"`
+}
+
+type BoardRemoveColumnInput struct {
+	// A unique identifier for the client performing the mutation.
+	ClientMutationID *string `json:"clientMutationId,omitempty"`
+	// The name of the repository. If not set, the default repository is used.
+	RepoRef *string `json:"repoRef,omitempty"`
+	// The board ID's prefix.
+	Prefix string `json:"prefix"`
+	// The column to remove.
+	Column entity.CombinedId `json:"column"`
+}
+
+type BoardRemoveColumnPayload struct {
+	// A unique identifier for the client performing the mutation.
+	ClientMutationID *string `json:"clientMutationId,omitempty"`
+	// The affected board.
+	Board BoardWrapper `json:"board"`
+	// The resulting operation.
+	Operation *board.RemoveColumnOperation `json:"operation"`
+}
+
+type BoardRemoveItemInput struct {
+	// A unique identifier for the client performing the mutation.
+	ClientMutationID *string `json:"clientMutationId,omitempty"`
+	// The name of the repository. If not set, the default repository is used.
+	RepoRef *string `json:"repoRef,omitempty"`
+	// The board ID's prefix.
+	Prefix string `json:"prefix"`
+	// The item to remove.
+	Item entity.CombinedId `json:"item"`
+}
+
+type BoardRemoveItemPayload struct {
+	// A unique identifier for the client performing the mutation.
+	ClientMutationID *string `json:"clientMutationId,omitempty"`
+	// The affected board.
+	Board BoardWrapper `json:"board"`
+	// The resulting operation.
+	Operation *board.RemoveItemOperation `json:"operation"`
+}
+
+type BoardSetDescriptionInput struct {
+	// A unique identifier for the client performing the mutation.
+	ClientMutationID *string `json:"clientMutationId,omitempty"`
+	// The name of the repository. If not set, the default repository is used.
+	RepoRef *string `json:"repoRef,omitempty"`
+	// The board ID's prefix.
+	Prefix string `json:"prefix"`
+	// The new description.
+	Description string `json:"description"`
+}
+
+type BoardSetDescriptionPayload struct {
+	// A unique identifier for the client performing the mutation.
+	ClientMutationID *string `json:"clientMutationId,omitempty"`
+	// The affected board.
+	Board BoardWrapper `json:"board"`
+	// The resulting operation.
+	Operation *board.SetDescriptionOperation `json:"operation"`
+}
+
+type BoardSetTitleInput struct {
+	// A unique identifier for the client performing the mutation.
+	ClientMutationID *string `json:"clientMutationId,omitempty"`
+	// The name of the repository. If not set, the default repository is used.
+	RepoRef *string `json:"repoRef,omitempty"`
+	// The board ID's prefix.
+	Prefix string `json:"prefix"`
+	// The new title.
+	Title string `json:"title"`
+}
+
+type BoardSetTitlePayload struct {
+	// A unique identifier for the client performing the mutation.
+	ClientMutationID *string `json:"clientMutationId,omitempty"`
+	// The affected board.
+	Board BoardWrapper `json:"board"`
+	// The resulting operation.
+	Operation *board.SetTitleOperation `json:"operation"`
 }
 
 type BugAddCommentAndCloseInput struct {
@@ -397,17 +760,19 @@ const (
 	EntityTypeBug      EntityType = "BUG"
 	EntityTypeIdentity EntityType = "IDENTITY"
 	EntityTypeConfig   EntityType = "CONFIG"
+	EntityTypeBoard    EntityType = "BOARD"
 )
 
 var AllEntityType = []EntityType{
 	EntityTypeBug,
 	EntityTypeIdentity,
 	EntityTypeConfig,
+	EntityTypeBoard,
 }
 
 func (e EntityType) IsValid() bool {
 	switch e {
-	case EntityTypeBug, EntityTypeIdentity, EntityTypeConfig:
+	case EntityTypeBug, EntityTypeIdentity, EntityTypeConfig, EntityTypeBoard:
 		return true
 	}
 	return false
