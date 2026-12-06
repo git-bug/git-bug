@@ -33,9 +33,9 @@ func TestFracindex(t *testing.T) {
 		}
 	})
 
-	t.Run("between", func(t *testing.T) {
+	t.Run("midpoint", func(t *testing.T) {
 		cases := []struct {
-			before, after, want string
+			low, high, want string
 		}{
 			// the table of Greenspan's implementation
 			{"", "", "a0"},
@@ -73,12 +73,13 @@ func TestFracindex(t *testing.T) {
 			{"", "A" + strings.Repeat("0", 25) + "1", smallestInteger + "V"},
 		}
 		for _, c := range cases {
-			position, err := Between(c.before, c.after)
-			require.NoError(t, err, "between %q and %q", c.before, c.after)
-			require.Equal(t, c.want, position, "between %q and %q", c.before, c.after)
+			position := midpoint(c.low, c.high)
+			require.Equal(t, c.want, position, "between %q and %q", c.low, c.high)
 			require.NoError(t, Validate(position))
 		}
+	})
 
+	t.Run("between invalid positions", func(t *testing.T) {
 		for _, c := range [][2]string{
 			{"a0", "a0"}, // no position between a position and itself
 			{"a1", "a0"},
@@ -92,6 +93,8 @@ func TestFracindex(t *testing.T) {
 			_, err := Between(c[0], c[1])
 			require.Error(t, err, "between %q and %q", c[0], c[1])
 		}
+
+		require.Panics(t, func() { _, _ = BetweenN("a0", "a1", -1) })
 	})
 
 	t.Run("at the ends, repeatedly", func(t *testing.T) {
@@ -101,13 +104,11 @@ func TestFracindex(t *testing.T) {
 			last := "a0"
 			for range 10_000 {
 				var position string
-				var err error
 				if atEnd {
-					position, err = Between(last, "")
+					position = midpoint(last, "")
 				} else {
-					position, err = Between("", last)
+					position = midpoint("", last)
 				}
-				require.NoError(t, err)
 				require.NoError(t, Validate(position))
 				integer, fraction := split(position)
 				require.Empty(t, fraction, position)
@@ -121,7 +122,7 @@ func TestFracindex(t *testing.T) {
 		}
 	})
 
-	t.Run("between any positions", func(t *testing.T) {
+	t.Run("midpoint of any positions", func(t *testing.T) {
 		// positions of every integer length, whose integer part is often only 0 or
 		// only z, where stepping it carries
 		random := rand.New(rand.NewPCG(3, 4))
@@ -167,21 +168,110 @@ func TestFracindex(t *testing.T) {
 			// a and b, either end, and a with a position just after it
 			nextToA := a + string(digits[1+random.IntN(len(digits)-1)])
 			for _, c := range [][2]string{{a, b}, {"", a}, {b, ""}, {a, nextToA}} {
-				before, after := c[0], c[1]
-				position, err := Between(before, after)
-				require.NoError(t, err, "between %q and %q", before, after)
-				require.NoError(t, Validate(position), "between %q and %q", before, after)
-				if before != "" {
-					require.Less(t, before, position)
+				low, high := c[0], c[1]
+				position := midpoint(low, high)
+				require.NoError(t, Validate(position), "between %q and %q", low, high)
+				if low != "" {
+					require.Less(t, low, position)
 				}
-				if after != "" {
-					require.Less(t, position, after)
+				if high != "" {
+					require.Less(t, position, high)
 				}
 			}
 		}
 	})
 
+	t.Run("between", func(t *testing.T) {
+		for _, c := range [][2]string{{"", ""}, {"", "a0"}, {"a0", ""}, {"a0", "a1"}, {"a0", "a0G"}, {"Zz", "a0"}} {
+			low, high := c[0], c[1]
+
+			position, err := Between(low, high)
+			require.NoError(t, err)
+			require.NoError(t, Validate(position))
+			require.Less(t, low, position)
+			if high != "" {
+				require.Less(t, position, high)
+			}
+
+			for _, n := range []int{0, 1, 2, 5} {
+				positions, err := BetweenN(low, high, n)
+				require.NoError(t, err)
+				require.Len(t, positions, n)
+				for i, position := range positions {
+					require.NoError(t, Validate(position))
+					if i > 0 {
+						require.Less(t, positions[i-1], position)
+					}
+				}
+				if n > 0 {
+					require.Less(t, low, positions[0])
+					if high != "" {
+						require.Less(t, positions[n-1], high)
+					}
+				}
+			}
+		}
+	})
+
+	t.Run("between, concurrently", func(t *testing.T) {
+		// writers placing at the same spot mostly pick different points, and the
+		// positions of one writer are then not among those of another
+		var groups [][]string
+		points := make(map[string]bool)
+		for range 100 {
+			positions, err := BetweenN("a0", "a1", 3)
+			require.NoError(t, err)
+			groups = append(groups, positions)
+			points[positions[1]] = true
+		}
+		require.Greater(t, len(points), 50)
+		for i, a := range groups {
+			for _, b := range groups[i+1:] {
+				if slices.Equal(a, b) {
+					continue // the same point
+				}
+				apart := b[2] < a[0] || a[2] < b[0]
+				require.True(t, apart, "%v and %v", a, b)
+			}
+		}
+	})
+
 	t.Run("between, repeatedly", func(t *testing.T) {
+		// insert at the start, at the end and in between, the same spot often
+		random := rand.New(rand.NewPCG(5, 6))
+		var positions []string
+		for range 2000 {
+			i := len(positions)
+			switch random.IntN(4) {
+			case 0:
+				i = 0
+			case 1:
+				i = min(len(positions), 5)
+			case 2:
+				i = random.IntN(len(positions) + 1)
+			}
+
+			var low, high string
+			if i > 0 {
+				low = positions[i-1]
+			}
+			if i < len(positions) {
+				high = positions[i]
+			}
+			placed, err := BetweenN(low, high, 1+random.IntN(3))
+			require.NoError(t, err)
+			positions = slices.Insert(positions, i, placed...)
+		}
+		require.True(t, slices.IsSorted(positions))
+		for i, position := range positions {
+			require.NoError(t, Validate(position))
+			if i > 0 {
+				require.NotEqual(t, positions[i-1], position)
+			}
+		}
+	})
+
+	t.Run("midpoint, repeatedly", func(t *testing.T) {
 		// insert at the start, at the end and in between, the same spot often, and
 		// check every position is valid and in between its neighbours
 		random := rand.New(rand.NewPCG(1, 2))
@@ -197,19 +287,18 @@ func TestFracindex(t *testing.T) {
 				i = random.IntN(len(positions) + 1)
 			}
 
-			var before, after string
+			var low, high string
 			if i > 0 {
-				before = positions[i-1]
+				low = positions[i-1]
 			}
 			if i < len(positions) {
-				after = positions[i]
+				high = positions[i]
 			}
-			position, err := Between(before, after)
-			require.NoError(t, err)
+			position := midpoint(low, high)
 			require.NoError(t, Validate(position))
-			require.Less(t, before, position)
-			if after != "" {
-				require.Less(t, position, after)
+			require.Less(t, low, position)
+			if high != "" {
+				require.Less(t, position, high)
 			}
 			positions = slices.Insert(positions, i, position)
 		}
