@@ -30,12 +30,12 @@ func (ci CombinedId) HasPrefix(prefix string) bool {
 
 // UnmarshalGQL implement the Unmarshaler interface for gqlgen
 func (ci *CombinedId) UnmarshalGQL(v any) error {
-	_, ok := v.(string)
+	s, ok := v.(string)
 	if !ok {
 		return fmt.Errorf("CombinedIds must be strings")
 	}
 
-	*ci = v.(CombinedId)
+	*ci = CombinedId(s)
 
 	if err := ci.Validate(); err != nil {
 		return fmt.Errorf("invalid CombinedId: %w", err)

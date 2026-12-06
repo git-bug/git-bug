@@ -34,3 +34,14 @@ func TestInterleaved(t *testing.T) {
 	require.Equal(t, string(primary[:11]), splitPrimary)
 	require.Equal(t, string(secondary[:5]), splitSecondary)
 }
+
+func TestCombinedIdUnmarshalGQL(t *testing.T) {
+	id := CombineIds(DeriveId([]byte("primary")), DeriveId([]byte("secondary")))
+
+	var got CombinedId
+	require.NoError(t, got.UnmarshalGQL(id.String()))
+	require.Equal(t, id, got)
+
+	require.Error(t, got.UnmarshalGQL("abc"))
+	require.Error(t, got.UnmarshalGQL(42))
+}
