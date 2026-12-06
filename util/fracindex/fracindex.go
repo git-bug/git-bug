@@ -16,12 +16,15 @@
 //
 // The smallest integer part, A followed by 26 0, is not a position on its own, so
 // that there is always a position before another, after another, and between two
-// different ones. Positions added one after another at either end step the
-// integer part, and so stay short: a0, a1, a2.
+// different ones.
+//
+// Positions are specified in positions.md of https://github.com/git-bug/spec.
 package fracindex
 
 import (
 	"fmt"
+	"math/rand/v2"
+	"slices"
 	"strings"
 )
 
@@ -61,60 +64,117 @@ func Validate(position string) error {
 	return nil
 }
 
-// Between returns a position between two positions, before sorting before after.
-// An empty before stands for the start of the order, an empty after for its end.
-func Between(before, after string) (string, error) {
-	for _, position := range []string{before, after} {
+// Between returns a position p with low < p < high, picked at random among
+// them, as positions.md §4 asks of a list that several people edit at the same
+// time: two of them inserting at the same place rarely pick the same position. An
+// empty low stands for the start of the list, an empty high for its end.
+func Between(low, high string) (string, error) {
+	positions, err := BetweenN(low, high, 1)
+	if err != nil {
+		return "", err
+	}
+	return positions[0], nil
+}
+
+// BetweenN returns n positions in increasing order, between low and high as
+// Between returns one. They are close to each other, around a single point picked
+// at random: the positions that someone else picks at the same place, at the same
+// time, then fall before or after them, not among them. It panics if n is
+// negative.
+func BetweenN(low, high string, n int) ([]string, error) {
+	if n < 0 {
+		panic("fracindex: negative number of positions")
+	}
+	for _, position := range []string{low, high} {
 		if position == "" {
 			continue
 		}
 		if err := Validate(position); err != nil {
-			return "", err
+			return nil, err
 		}
 	}
-	if before != "" && after != "" && before >= after {
-		return "", fmt.Errorf("no position between %q and %q", before, after)
+	if low != "" && high != "" && low >= high {
+		return nil, fmt.Errorf("no position between %q and %q", low, high)
 	}
 
-	switch {
-	case before == "" && after == "":
-		return "a0", nil
+	// halve the gap randomDepth times, keeping a half picked at random: one of
+	// 2^randomDepth places
+	for range randomDepth {
+		middle := midpoint(low, high)
+		if rand.IntN(2) == 0 {
+			low = middle
+		} else {
+			high = middle
+		}
+	}
+	return spread(low, high, n), nil
+}
 
-	case before == "":
-		// the integer part of after alone if it has a fractional part, otherwise
-		// the integer before it
-		integer, fraction := split(after)
+// randomDepth is how many times BetweenN halves the gap. Two writers inserting at
+// the same place then pick the same point one time in 256, which costs positions
+// about a character and a half.
+const randomDepth = 8
+
+// spread returns n positions in increasing order between low and high: their
+// midpoint, and the others on either side of it.
+func spread(low, high string, n int) []string {
+	if n == 0 {
+		return nil
+	}
+	middle := midpoint(low, high)
+	return slices.Concat(
+		spread(low, middle, (n-1)/2),
+		[]string{middle},
+		spread(middle, high, n-1-(n-1)/2),
+	)
+}
+
+// midpoint returns the position that Greenspan's implementation gives between low
+// and high, valid positions with low < high, either empty for an end of the list.
+// It keeps positions short: at an end, the integer part next to the other bound,
+// so that positions added one after another go a0, a1, a2; in between, an integer
+// part between the two if there is one, otherwise the middle of their fractional
+// parts.
+func midpoint(low, high string) string {
+	switch {
+	case low == "" && high == "":
+		return "a0"
+
+	case low == "":
+		// the integer part of high alone if it has a fractional part, otherwise
+		// the integer below it
+		integer, fraction := split(high)
 		switch {
 		case integer == smallestInteger:
-			return integer + mid("", fraction), nil
+			return integer + mid("", fraction)
 		case fraction != "":
-			return integer, nil
+			return integer
 		}
 		lower := decrement(integer)
 		if lower == smallestInteger {
-			return lower + mid("", ""), nil
+			return lower + mid("", "")
 		}
-		return lower, nil
+		return lower
 
-	case after == "":
-		// the integer after the one of before, if there is one
-		integer, fraction := split(before)
+	case high == "":
+		// the integer above the one of low, if there is one
+		integer, fraction := split(low)
 		if higher, ok := increment(integer); ok {
-			return higher, nil
+			return higher
 		}
-		return integer + mid(fraction, ""), nil
+		return integer + mid(fraction, "")
 
 	default:
-		integerBefore, fractionBefore := split(before)
-		integerAfter, fractionAfter := split(after)
-		if integerBefore == integerAfter {
-			return integerBefore + mid(fractionBefore, fractionAfter), nil
+		integerLow, fractionLow := split(low)
+		integerHigh, fractionHigh := split(high)
+		if integerLow == integerHigh {
+			return integerLow + mid(fractionLow, fractionHigh)
 		}
-		// the integer after the one of before, if it is still before after
-		if higher, ok := increment(integerBefore); ok && higher < after {
-			return higher, nil
+		// the integer above the one of low, if it is still below high
+		if higher, ok := increment(integerLow); ok && higher < high {
+			return higher
 		}
-		return integerBefore + mid(fractionBefore, ""), nil
+		return integerLow + mid(fractionLow, "")
 	}
 }
 
