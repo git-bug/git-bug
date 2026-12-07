@@ -1955,6 +1955,11 @@ func (ec *executionContext) marshalNBugAddCommentPayload2ᚖgithubᚗcomᚋgit�
 	return ec._BugAddCommentPayload(ctx, sel, v)
 }
 
+func (ec *executionContext) unmarshalNBugChangeLabelInput2githubᚗcomᚋgitᚑbugᚋgitᚑbugᚋapiᚋgraphqlᚋmodelsᚐBugChangeLabelInput(ctx context.Context, v any) (models.BugChangeLabelInput, error) {
+	res, err := ec.unmarshalInputBugChangeLabelInput(ctx, v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
 func (ec *executionContext) marshalNBugChangeLabelPayload2ᚖgithubᚗcomᚋgitᚑbugᚋgitᚑbugᚋapiᚋgraphqlᚋmodelsᚐBugChangeLabelPayload(ctx context.Context, sel ast.SelectionSet, v *models.BugChangeLabelPayload) graphql.Marshaler {
 	if v == nil {
 		graphql.AddInvalidNullError(ctx, "BugChangeLabelPayload!")
@@ -2026,14 +2031,6 @@ func (ec *executionContext) marshalNBugStatusOpenPayload2ᚖgithubᚗcomᚋgit�
 		return graphql.Null
 	}
 	return ec._BugStatusOpenPayload(ctx, sel, v)
-}
-
-func (ec *executionContext) unmarshalOBugChangeLabelInput2ᚖgithubᚗcomᚋgitᚑbugᚋgitᚑbugᚋapiᚋgraphqlᚋmodelsᚐBugChangeLabelInput(ctx context.Context, v any) (*models.BugChangeLabelInput, error) {
-	if v == nil {
-		return nil, nil
-	}
-	res, err := ec.unmarshalInputBugChangeLabelInput(ctx, v)
-	return &res, graphql.ErrorOnPath(ctx, err)
 }
 
 // endregion ***************************** type.gotpl *****************************

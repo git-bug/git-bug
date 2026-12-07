@@ -22,7 +22,7 @@ type MutationResolver interface {
 	BugAddCommentAndClose(ctx context.Context, input models.BugAddCommentAndCloseInput) (*models.BugAddCommentAndClosePayload, error)
 	BugAddCommentAndReopen(ctx context.Context, input models.BugAddCommentAndReopenInput) (*models.BugAddCommentAndReopenPayload, error)
 	BugEditComment(ctx context.Context, input models.BugEditCommentInput) (*models.BugEditCommentPayload, error)
-	BugChangeLabels(ctx context.Context, input *models.BugChangeLabelInput) (*models.BugChangeLabelPayload, error)
+	BugChangeLabels(ctx context.Context, input models.BugChangeLabelInput) (*models.BugChangeLabelPayload, error)
 	BugStatusOpen(ctx context.Context, input models.BugStatusOpenInput) (*models.BugStatusOpenPayload, error)
 	BugStatusClose(ctx context.Context, input models.BugStatusCloseInput) (*models.BugStatusClosePayload, error)
 	BugSetTitle(ctx context.Context, input models.BugSetTitleInput) (*models.BugSetTitlePayload, error)
@@ -82,8 +82,8 @@ func (ec *executionContext) field_Mutation_bugChangeLabels_args(ctx context.Cont
 	var err error
 	args := map[string]any{}
 	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "input",
-		func(ctx context.Context, v any) (*models.BugChangeLabelInput, error) {
-			return ec.unmarshalOBugChangeLabelInput2ᚖgithubᚗcomᚋgitᚑbugᚋgitᚑbugᚋapiᚋgraphqlᚋmodelsᚐBugChangeLabelInput(ctx, v)
+		func(ctx context.Context, v any) (models.BugChangeLabelInput, error) {
+			return ec.unmarshalNBugChangeLabelInput2githubᚗcomᚋgitᚑbugᚋgitᚑbugᚋapiᚋgraphqlᚋmodelsᚐBugChangeLabelInput(ctx, v)
 		})
 	if err != nil {
 		return nil, err
@@ -462,7 +462,7 @@ func (ec *executionContext) _Mutation_bugChangeLabels(ctx context.Context, field
 		},
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
-			return ec.Resolvers.Mutation().BugChangeLabels(ctx, fc.Args["input"].(*models.BugChangeLabelInput))
+			return ec.Resolvers.Mutation().BugChangeLabels(ctx, fc.Args["input"].(models.BugChangeLabelInput))
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *models.BugChangeLabelPayload) graphql.Marshaler {

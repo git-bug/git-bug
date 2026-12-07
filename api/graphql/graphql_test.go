@@ -406,6 +406,14 @@ func TestMutations(t *testing.T) {
 		require.Equal(t, before, b.LastCommit())
 		require.ElementsMatch(t, bugs, rc.Bugs().AllIds())
 	})
+
+	t.Run("refused without an input", func(t *testing.T) {
+		for _, name := range mutations() {
+			var data map[string]any
+			err := c.Post(fmt.Sprintf(`mutation { %s { __typename } }`, name), &data)
+			require.ErrorContains(t, err, "GRAPHQL_VALIDATION_FAILED", name)
+		}
+	})
 }
 
 func TestRequestErrors(t *testing.T) {

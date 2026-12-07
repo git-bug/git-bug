@@ -197,7 +197,7 @@ func (r mutationResolver) BugEditComment(ctx context.Context, input models.BugEd
 	}, nil
 }
 
-func (r mutationResolver) BugChangeLabels(ctx context.Context, input *models.BugChangeLabelInput) (*models.BugChangeLabelPayload, error) {
+func (r mutationResolver) BugChangeLabels(ctx context.Context, input models.BugChangeLabelInput) (*models.BugChangeLabelPayload, error) {
 	repo, b, err := r.getBug(ctx, input.RepoRef, input.Prefix)
 	if err != nil {
 		return nil, err

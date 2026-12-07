@@ -25,7 +25,7 @@ import { toastManager } from "@/components/ui/toast";
 import { useAuth } from "@/lib/auth";
 
 const BUG_CHANGE_LABELS_MUTATION = graphql(`
-  mutation BugChangeLabels($input: BugChangeLabelInput) {
+  mutation BugChangeLabels($input: BugChangeLabelInput!) {
     bugChangeLabels(input: $input) {
       bug {
         id
