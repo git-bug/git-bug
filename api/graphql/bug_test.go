@@ -2,6 +2,8 @@ package graphql
 
 import (
 	"fmt"
+	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -225,7 +227,7 @@ func TestBugs(t *testing.T) {
 	assert.NoError(t, err)
 }
 
-func TestBugOperations(t *testing.T) {
+func TestBugHistory(t *testing.T) {
 	repo := repotest.NewGoGitRepo(t, false)
 
 	mrc := cache.NewMultiRepoCache()
@@ -240,8 +242,27 @@ func TestBugOperations(t *testing.T) {
 
 	c := client.New(auth.Middleware(rene.Id())(NewHandler(mrc, nil, false)))
 
-	// the operations that dag defines for any entity are listed like the others
-	b, _, err := rc.Bugs().New(t.Context(), "title", "body")
+	// a bug created an hour ago, then with every type of operation: those of the
+	// mutations first
+	hourAgo := time.Now().Add(-time.Hour).Unix()
+	b, _, err := rc.Bugs().NewRaw(rene, hourAgo, "title", "message", nil, nil)
+	require.NoError(t, err)
+	require.NoError(t, b.Commit(t.Context()))
+	bugId := b.Id().String()
+	var data map[string]any
+	c.MustPost(fmt.Sprintf(`mutation {
+		bugSetTitle(input: {prefix: %[1]q, title: "new title"}) { __typename }
+		bugAddComment(input: {prefix: %[1]q, message: "comment"}) { __typename }
+		bugEditComment(input: {targetPrefix: %[2]q, message: "edited"}) { __typename }
+		bugChangeLabels(input: {prefix: %[1]q, added: ["label"]}) { __typename }
+		bugAddCommentAndClose(input: {prefix: %[1]q, message: "closing"}) { __typename }
+		bugAddCommentAndReopen(input: {prefix: %[1]q, message: "reopening"}) { __typename }
+		bugStatusClose(input: {prefix: %[1]q}) { __typename }
+		bugStatusOpen(input: {prefix: %[1]q}) { __typename }
+	}`, bugId, b.Snapshot().Comments[0].CombinedId()), &data)
+
+	// then the ones that dag defines for any entity
+	b, err = rc.Bugs().ResolvePrefix(t.Context(), bugId)
 	require.NoError(t, err)
 	_, err = b.SetMetadata(t.Context(), b.Id(), map[string]string{"key": "value"})
 	require.NoError(t, err)
@@ -251,29 +272,149 @@ func TestBugOperations(t *testing.T) {
 	})
 	require.NoError(t, b.Commit(t.Context()))
 
-	type operation struct {
-		Typename string `json:"__typename"`
-		Id       string
-		Author   struct{ Name string }
-		Target   string
-	}
-	var data struct {
-		Repository struct {
-			Bug struct {
-				Operations struct{ Nodes []operation }
+	type object = map[string]any
+
+	// requireNodes checks nodes against the expected ones, which leave out the ids and
+	// the author. They must be of all the types of the schema implementing the interface
+	// for a bug, so that a new type has to be added here.
+	requireNodes := func(t *testing.T, iface string, expected []object, nodes []object) {
+		for _, node := range nodes {
+			require.NotEmpty(t, node["id"])
+			require.Equal(t, object{"name": "René Descartes"}, node["author"])
+			delete(node, "id")
+			delete(node, "author")
+		}
+		require.Equal(t, expected, nodes)
+
+		var data struct {
+			Type struct {
+				PossibleTypes []struct{ Name string }
+			} `json:"__type"`
+		}
+		c.MustPost(fmt.Sprintf(`query { __type(name: %q) { possibleTypes { name } } }`, iface), &data)
+		for _, possible := range data.Type.PossibleTypes {
+			if strings.HasPrefix(possible.Name, "Bug") {
+				require.True(t, slices.ContainsFunc(nodes, func(node object) bool {
+					return node["__typename"] == possible.Name
+				}), "no %s", possible.Name)
 			}
 		}
 	}
-	c.MustPost(fmt.Sprintf(`query { repository { bug(prefix: %q) { operations { nodes {
-		__typename id author { name } ... on BugSetMetadataOperation { target }
-	} } } } }`, b.Id()), &data)
 
-	var expected []operation
-	for i, typename := range []string{"BugCreateOperation", "BugSetMetadataOperation", "BugUnknownOperation"} {
-		op := operation{Typename: typename, Id: b.Snapshot().Operations[i].Id().String()}
-		op.Author.Name = "René Descartes"
-		expected = append(expected, op)
-	}
-	expected[1].Target = b.Id().String()
-	require.Equal(t, expected, data.Repository.Bug.Operations.Nodes)
+	t.Run("operations", func(t *testing.T) {
+		var data struct {
+			Repository struct {
+				Bug struct {
+					Operations struct{ Nodes []object }
+				}
+			}
+		}
+		c.MustPost(fmt.Sprintf(`query { repository { bug(prefix: %q) { operations { nodes {
+			__typename id author { name }
+			... on BugCreateOperation { title message }
+			... on BugSetTitleOperation { title was }
+			... on BugAddCommentOperation { message }
+			... on BugEditCommentOperation { comment: target message }
+			... on BugLabelChangeOperation { added { name } removed { name } }
+			... on BugSetStatusOperation { status }
+			... on BugSetMetadataOperation { target }
+		} } } } }`, bugId), &data)
+
+		requireNodes(t, "Operation", []object{
+			{"__typename": "BugCreateOperation", "title": "title", "message": "message"},
+			{"__typename": "BugSetTitleOperation", "title": "new title", "was": "title"},
+			{"__typename": "BugAddCommentOperation", "message": "comment"},
+			{"__typename": "BugEditCommentOperation", "comment": bugId, "message": "edited"},
+			{"__typename": "BugLabelChangeOperation", "added": []any{object{"name": "label"}}, "removed": []any{}},
+			{"__typename": "BugAddCommentOperation", "message": "closing"},
+			{"__typename": "BugSetStatusOperation", "status": "CLOSED"},
+			{"__typename": "BugAddCommentOperation", "message": "reopening"},
+			{"__typename": "BugSetStatusOperation", "status": "OPEN"},
+			{"__typename": "BugSetStatusOperation", "status": "CLOSED"},
+			{"__typename": "BugSetStatusOperation", "status": "OPEN"},
+			{"__typename": "BugSetMetadataOperation", "target": bugId},
+			{"__typename": "BugUnknownOperation"},
+		}, data.Repository.Bug.Operations.Nodes)
+	})
+
+	t.Run("timeline", func(t *testing.T) {
+		var data struct {
+			Repository struct {
+				Bug struct {
+					Timeline struct{ Nodes []object }
+				}
+			}
+		}
+		c.MustPost(fmt.Sprintf(`query { repository { bug(prefix: %q) { timeline { nodes {
+			__typename id ... on Authored { author { name } }
+			... on BugCreateTimelineItem { message edited history { message } }
+			... on BugAddCommentTimelineItem { message edited history { message } }
+			... on BugLabelChangeTimelineItem { added { name } removed { name } }
+			... on BugSetStatusTimelineItem { status }
+			... on BugSetTitleTimelineItem { title was }
+		} } } } }`, bugId), &data)
+
+		// an edition is in the history of its comment
+		comment := func(typename string, messages ...string) object {
+			var history []any
+			for _, message := range messages {
+				history = append(history, object{"message": message})
+			}
+			return object{
+				"__typename": typename,
+				"message":    messages[len(messages)-1],
+				"edited":     len(messages) > 1,
+				"history":    history,
+			}
+		}
+		requireNodes(t, "BugTimelineItem", []object{
+			comment("BugCreateTimelineItem", "message", "edited"),
+			{"__typename": "BugSetTitleTimelineItem", "title": "new title", "was": "title"},
+			comment("BugAddCommentTimelineItem", "comment"),
+			{"__typename": "BugLabelChangeTimelineItem", "added": []any{object{"name": "label"}}, "removed": []any{}},
+			comment("BugAddCommentTimelineItem", "closing"),
+			{"__typename": "BugSetStatusTimelineItem", "status": "CLOSED"},
+			comment("BugAddCommentTimelineItem", "reopening"),
+			{"__typename": "BugSetStatusTimelineItem", "status": "OPEN"},
+			{"__typename": "BugSetStatusTimelineItem", "status": "CLOSED"},
+			{"__typename": "BugSetStatusTimelineItem", "status": "OPEN"},
+		}, data.Repository.Bug.Timeline.Nodes)
+	})
+
+	// the bug of a payload and the one of a query are resolved by two implementations
+	// of models.BugWrapper
+	t.Run("a payload shows the same bug as a query", func(t *testing.T) {
+		// an actor of the bug, not a participant
+		blaise, err := rc.Identities().New(t.Context(), "Blaise Pascal", "blaise@pascal.fr")
+		require.NoError(t, err)
+		b, err := rc.Bugs().ResolvePrefix(t.Context(), bugId)
+		require.NoError(t, err)
+		_, err = b.CloseRaw(blaise, time.Now().Unix(), nil)
+		require.NoError(t, err)
+		require.NoError(t, b.Commit(t.Context()))
+
+		const fields = `
+			id humanId status title createdAt lastEdit
+			labels { name color { R G B } }
+			author { id name }
+			actors { totalCount nodes { id name } }
+			participants { totalCount nodes { id name } }
+			comments { totalCount nodes { id message author { id } } }
+			timeline { totalCount nodes { __typename id } }
+			operations { totalCount nodes { __typename id date } }`
+
+		var mutated struct {
+			BugSetTitle struct{ Bug object }
+		}
+		c.MustPost(fmt.Sprintf(`mutation {
+			bugSetTitle(input: {prefix: %q, title: "last title"}) { bug { %s } }
+		}`, bugId, fields), &mutated)
+		var queried struct {
+			Repository struct{ Bug object }
+		}
+		c.MustPost(fmt.Sprintf(`query { repository { bug(prefix: %q) { %s } } }`, bugId, fields), &queried)
+
+		require.Equal(t, "last title", queried.Repository.Bug["title"])
+		require.Equal(t, queried.Repository.Bug, mutated.BugSetTitle.Bug)
+	})
 }

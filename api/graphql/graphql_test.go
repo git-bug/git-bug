@@ -2,8 +2,10 @@ package graphql
 
 import (
 	"fmt"
+	"maps"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -353,6 +355,56 @@ func TestMutations(t *testing.T) {
 		refs, err := repo.ListRefs(t.Context(), bug.Namespace)
 		require.NoError(t, err)
 		require.Len(t, refs, len(before))
+	})
+
+	// mutations lists the mutations of the schema
+	mutations := func() []string {
+		var data struct {
+			Schema struct {
+				MutationType struct{ Fields []struct{ Name string } }
+			} `json:"__schema"`
+		}
+		c.MustPost(`query { __schema { mutationType { fields { name } } } }`, &data)
+		var names []string
+		for _, field := range data.Schema.MutationType.Fields {
+			names = append(names, field.Name)
+		}
+		return names
+	}
+
+	t.Run("refused without a user", func(t *testing.T) {
+		b, _, err := rc.Bugs().New(t.Context(), "title", "body")
+		require.NoError(t, err)
+		require.NoError(t, b.Commit(t.Context()))
+		before := b.LastCommit()
+		bugs := rc.Bugs().AllIds()
+
+		// a valid input for each mutation, that only the lack of a user can refuse
+		inputs := map[string]string{
+			"bugCreate":              `title: "title", message: "message"`,
+			"bugAddComment":          fmt.Sprintf(`prefix: %q, message: "message"`, b.Id()),
+			"bugAddCommentAndClose":  fmt.Sprintf(`prefix: %q, message: "message"`, b.Id()),
+			"bugAddCommentAndReopen": fmt.Sprintf(`prefix: %q, message: "message"`, b.Id()),
+			"bugEditComment":         fmt.Sprintf(`targetPrefix: %q, message: "message"`, b.Snapshot().Comments[0].CombinedId()),
+			"bugChangeLabels":        fmt.Sprintf(`prefix: %q, added: ["label"]`, b.Id()),
+			"bugStatusOpen":          fmt.Sprintf(`prefix: %q`, b.Id()),
+			"bugStatusClose":         fmt.Sprintf(`prefix: %q`, b.Id()),
+			"bugSetTitle":            fmt.Sprintf(`prefix: %q, title: "new title"`, b.Id()),
+		}
+		// a new mutation has to be added above
+		require.ElementsMatch(t, mutations(), slices.Collect(maps.Keys(inputs)))
+
+		withoutUser := client.New(NewHandler(mrc, nil, false))
+		for name, input := range inputs {
+			var data map[string]any
+			err := withoutUser.Post(fmt.Sprintf(`mutation { %s(input: {%s}) { __typename } }`, name, input), &data)
+			require.ErrorContains(t, err, auth.ErrNotAuthenticated.Error(), name)
+		}
+
+		b, err = rc.Bugs().Resolve(t.Context(), b.Id())
+		require.NoError(t, err)
+		require.Equal(t, before, b.LastCommit())
+		require.ElementsMatch(t, bugs, rc.Bugs().AllIds())
 	})
 }
 
