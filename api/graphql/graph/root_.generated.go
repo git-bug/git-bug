@@ -438,7 +438,7 @@ type ComplexityRoot struct {
 		BugAddComment          func(childComplexity int, input models.BugAddCommentInput) int
 		BugAddCommentAndClose  func(childComplexity int, input models.BugAddCommentAndCloseInput) int
 		BugAddCommentAndReopen func(childComplexity int, input models.BugAddCommentAndReopenInput) int
-		BugChangeLabels        func(childComplexity int, input *models.BugChangeLabelInput) int
+		BugChangeLabels        func(childComplexity int, input models.BugChangeLabelInput) int
 		BugCreate              func(childComplexity int, input models.BugCreateInput) int
 		BugEditComment         func(childComplexity int, input models.BugEditCommentInput) int
 		BugSetTitle            func(childComplexity int, input models.BugSetTitleInput) int
@@ -1975,7 +1975,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 			return 0, false
 		}
 
-		return e.ComplexityRoot.Mutation.BugChangeLabels(childComplexity, args["input"].(*models.BugChangeLabelInput)), true
+		return e.ComplexityRoot.Mutation.BugChangeLabels(childComplexity, args["input"].(models.BugChangeLabelInput)), true
 	case "Mutation.bugCreate":
 		if e.ComplexityRoot.Mutation.BugCreate == nil {
 			break
@@ -2559,7 +2559,7 @@ type BugCommentEdge {
     """Change a comment of a bug"""
     bugEditComment(input: BugEditCommentInput!): BugEditCommentPayload!
     """Add or remove a set of label on a bug"""
-    bugChangeLabels(input: BugChangeLabelInput): BugChangeLabelPayload!
+    bugChangeLabels(input: BugChangeLabelInput!): BugChangeLabelPayload!
     """Change a bug's status to open"""
     bugStatusOpen(input: BugStatusOpenInput!): BugStatusOpenPayload!
     """Change a bug's status to closed"""

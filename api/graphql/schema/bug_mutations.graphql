@@ -10,7 +10,7 @@ extend type Mutation {
     """Change a comment of a bug"""
     bugEditComment(input: BugEditCommentInput!): BugEditCommentPayload!
     """Add or remove a set of label on a bug"""
-    bugChangeLabels(input: BugChangeLabelInput): BugChangeLabelPayload!
+    bugChangeLabels(input: BugChangeLabelInput!): BugChangeLabelPayload!
     """Change a bug's status to open"""
     bugStatusOpen(input: BugStatusOpenInput!): BugStatusOpenPayload!
     """Change a bug's status to closed"""

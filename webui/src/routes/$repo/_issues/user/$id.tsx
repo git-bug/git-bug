@@ -132,7 +132,8 @@ function RouteComponent() {
   const closedCount = data?.repository?.closedCount.totalCount ?? 0;
 
   const bugs = data?.repository?.bugs;
-  const totalPages = Math.max(1, Math.ceil((bugs?.totalCount ?? 0) / PAGE_SIZE));
+  // at least the current page, which the list may have become too short for
+  const totalPages = Math.max(page, Math.ceil((bugs?.totalCount ?? 0) / PAGE_SIZE));
   const hasNext = bugs?.pageInfo.hasNextPage ?? false;
   const hasPrev = page > 1;
   const prevCursors = prev ? prev.split(",") : [];
