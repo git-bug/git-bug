@@ -1,4 +1,4 @@
-// /$repo index — redirects to the tree view with the default ref.
+// /$repo index — opens the default ref, or issues when HEAD is unborn.
 // The refs are already being preloaded by $repo.tsx beforeLoad, so we
 // use client.query() which will hit the Apollo cache.
 
@@ -13,6 +13,14 @@ export const Route = createFileRoute("/$repo/")({
       query: REFS_QUERY,
       variables: { repo: ref },
     });
+    if (data?.repository?.head === null) {
+      throw redirect({
+        to: "/$repo/issues",
+        params: { repo },
+        search: { q: "status:open", after: "" },
+      });
+    }
+
     const refName = data?.repository?.head?.shortName ?? "master";
 
     throw redirect({
