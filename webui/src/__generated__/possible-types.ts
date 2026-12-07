@@ -12,10 +12,12 @@
       "BugEditCommentOperation",
       "BugLabelChangeOperation",
       "BugLabelChangeTimelineItem",
+      "BugSetMetadataOperation",
       "BugSetStatusOperation",
       "BugSetStatusTimelineItem",
       "BugSetTitleOperation",
-      "BugSetTitleTimelineItem"
+      "BugSetTitleTimelineItem",
+      "BugUnknownOperation"
     ],
     "BugTimelineItem": [
       "BugAddCommentTimelineItem",
@@ -33,8 +35,10 @@
       "BugCreateOperation",
       "BugEditCommentOperation",
       "BugLabelChangeOperation",
+      "BugSetMetadataOperation",
       "BugSetStatusOperation",
-      "BugSetTitleOperation"
+      "BugSetTitleOperation",
+      "BugUnknownOperation"
     ]
   }
 };
@@ -51,10 +55,12 @@
       "BugEditCommentOperation",
       "BugLabelChangeOperation",
       "BugLabelChangeTimelineItem",
+      "BugSetMetadataOperation",
       "BugSetStatusOperation",
       "BugSetStatusTimelineItem",
       "BugSetTitleOperation",
-      "BugSetTitleTimelineItem"
+      "BugSetTitleTimelineItem",
+      "BugUnknownOperation"
     ],
     "BugTimelineItem": [
       "BugAddCommentTimelineItem",
@@ -72,8 +78,10 @@
       "BugCreateOperation",
       "BugEditCommentOperation",
       "BugLabelChangeOperation",
+      "BugSetMetadataOperation",
       "BugSetStatusOperation",
-      "BugSetTitleOperation"
+      "BugSetTitleOperation",
+      "BugUnknownOperation"
     ]
   }
 };

@@ -15,6 +15,7 @@ import (
 	"github.com/git-bug/git-bug/api/graphql/models"
 	"github.com/git-bug/git-bug/entities/bug"
 	"github.com/git-bug/git-bug/entity"
+	"github.com/git-bug/git-bug/entity/dag"
 	"github.com/git-bug/git-bug/repository"
 	"github.com/vektah/gqlparser/v2/ast"
 )
@@ -208,6 +209,11 @@ func (ec *executionContext) _Authored(ctx context.Context, sel ast.SelectionSet,
 	switch obj := (obj).(type) {
 	case nil:
 		return graphql.Null
+	case *dag.UnknownOperation[*bug.Snapshot]:
+		if obj == nil {
+			return graphql.Null
+		}
+		return ec._BugUnknownOperation(ctx, sel, obj)
 	case *bug.SetTitleTimelineItem:
 		if obj == nil {
 			return graphql.Null
@@ -228,6 +234,11 @@ func (ec *executionContext) _Authored(ctx context.Context, sel ast.SelectionSet,
 			return graphql.Null
 		}
 		return ec._BugSetStatusOperation(ctx, sel, obj)
+	case *dag.SetMetadataOperation[*bug.Snapshot]:
+		if obj == nil {
+			return graphql.Null
+		}
+		return ec._BugSetMetadataOperation(ctx, sel, obj)
 	case *bug.LabelChangeTimelineItem:
 		if obj == nil {
 			return graphql.Null

@@ -37,11 +37,11 @@ func TestSetMetadata(t *testing.T) {
 
 	unix := time.Now().Unix()
 
-	target1 := NewNoOpOp[*snapshotMock](1, rene, unix)
+	target1 := newOp1(rene, "target")
 	target1.SetMetadata("key", "value")
 	snap.ops = append(snap.ops, target1)
 
-	target2 := NewNoOpOp[*snapshotMock](1, rene, unix)
+	target2 := newOp1(rene, "target")
 	target2.SetMetadata("key2", "value2")
 	snap.ops = append(snap.ops, target2)
 
