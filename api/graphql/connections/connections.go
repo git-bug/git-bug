@@ -25,21 +25,23 @@ func OffsetToCursor(offset int) string {
 
 // CursorToOffset re-derives the offset from the cursor string.
 func CursorToOffset(cursor string) (int, error) {
-	str := ""
-	b, err := base64.StdEncoding.DecodeString(cursor)
-	if err == nil {
-		str = string(b)
-	}
-	str = strings.Replace(str, cursorPrefix, "", -1)
-	offset, err := strconv.Atoi(str)
+	decoded, err := base64.StdEncoding.DecodeString(cursor)
 	if err != nil {
-		return 0, fmt.Errorf("Invalid cursor")
+		return 0, fmt.Errorf("invalid cursor %q", cursor)
+	}
+	str, ok := strings.CutPrefix(string(decoded), cursorPrefix)
+	if !ok {
+		return 0, fmt.Errorf("invalid cursor %q", cursor)
+	}
+	offset, err := strconv.Atoi(str)
+	if err != nil || offset < 0 {
+		return 0, fmt.Errorf("invalid cursor %q", cursor)
 	}
 	return offset, nil
 }
 
 // EdgeMaker defines a function that takes a NodeType and an offset and
-// create an Edge.
+// create an Edge. Its cursor must be the one of OffsetToCursor.
 type EdgeMaker[NodeType any] func(value NodeType, offset int) Edge
 
 // ConMaker defines a function that creates a ConnectionType
@@ -49,97 +51,69 @@ type ConMaker[NodeType any, EdgeType Edge, ConType any] func(
 	info *models.PageInfo,
 	totalCount int) (*ConType, error)
 
-// Connection will paginate a source according to the input of a relay connection
+// Connection will paginate a source according to the input of a relay connection.
+//
+// A cursor can be past the end of the source, which may have become shorter since
+// the client got it: nothing comes after it, and everything before.
 func Connection[NodeType any, EdgeType Edge, ConType any](
 	source []NodeType,
 	edgeMaker EdgeMaker[NodeType],
 	conMaker ConMaker[NodeType, EdgeType, ConType],
 	input models.ConnectionInput) (*ConType, error) {
 
-	var nodes []NodeType
-	var edges []*EdgeType
-	var cursors []string
-	var pageInfo = &models.PageInfo{}
-	var totalCount = len(source)
+	emptyCon, _ := conMaker(nil, nil, &models.PageInfo{}, 0)
 
-	emptyCon, _ := conMaker(edges, nodes, pageInfo, 0)
-
-	offset := 0
+	// the page is source[start:end]
+	start, end := 0, len(source)
 
 	if input.After != nil {
-		for i, value := range source {
-			edge := edgeMaker(value, i)
-			if edge.GetCursor() == *input.After {
-				// remove all previous element including the "after" one
-				source = source[i+1:]
-				offset = i + 1
-				pageInfo.HasPreviousPage = true
-				break
-			}
+		offset, err := CursorToOffset(*input.After)
+		if err != nil {
+			return emptyCon, err
 		}
+		start = min(offset, len(source)-1) + 1
 	}
 
 	if input.Before != nil {
-		for i, value := range source {
-			edge := edgeMaker(value, i+offset)
-
-			if edge.GetCursor() == *input.Before {
-				// remove all after element including the "before" one
-				pageInfo.HasNextPage = true
-				break
-			}
-
-			e := edge.(EdgeType)
-			edges = append(edges, &e)
-			cursors = append(cursors, edge.GetCursor())
-			nodes = append(nodes, value)
+		offset, err := CursorToOffset(*input.Before)
+		if err != nil {
+			return emptyCon, err
 		}
-	} else {
-		edges = make([]*EdgeType, len(source))
-		cursors = make([]string, len(source))
-		nodes = source
-
-		for i, value := range source {
-			edge := edgeMaker(value, i+offset)
-			e := edge.(EdgeType)
-			edges[i] = &e
-			cursors[i] = edge.GetCursor()
-		}
+		end = min(offset, len(source))
+		// nothing is between the two when before comes first
+		start = min(start, end)
 	}
 
 	if input.First != nil {
 		if *input.First < 0 {
 			return emptyCon, fmt.Errorf("first less than zero")
 		}
-
-		if len(edges) > *input.First {
-			// Slice result to be of length first by removing edges from the end
-			edges = edges[:*input.First]
-			cursors = cursors[:*input.First]
-			nodes = nodes[:*input.First]
-			pageInfo.HasNextPage = true
-		}
+		// remove elements from the end
+		end = start + min(*input.First, end-start)
 	}
 
 	if input.Last != nil {
 		if *input.Last < 0 {
 			return emptyCon, fmt.Errorf("last less than zero")
 		}
-
-		if len(edges) > *input.Last {
-			// Slice result to be of length last by removing edges from the start
-			edges = edges[len(edges)-*input.Last:]
-			cursors = cursors[len(cursors)-*input.Last:]
-			nodes = nodes[len(nodes)-*input.Last:]
-			pageInfo.HasPreviousPage = true
-		}
+		// remove elements from the start
+		start = end - min(*input.Last, end-start)
 	}
 
-	// Fill up pageInfo cursors
-	if len(cursors) > 0 {
-		pageInfo.StartCursor = cursors[0]
-		pageInfo.EndCursor = cursors[len(cursors)-1]
+	nodes := source[start:end]
+	edges := make([]*EdgeType, len(nodes))
+	pageInfo := &models.PageInfo{
+		HasPreviousPage: start > 0,
+		HasNextPage:     end < len(source),
+	}
+	for i, value := range nodes {
+		edge := edgeMaker(value, start+i).(EdgeType)
+		edges[i] = &edge
+	}
+	if len(edges) > 0 {
+		pageInfo.StartCursor = (*edges[0]).GetCursor()
+		pageInfo.EndCursor = (*edges[len(edges)-1]).GetCursor()
 	}
 
-	return conMaker(edges, nodes, pageInfo, totalCount)
+	return conMaker(edges, nodes, pageInfo, len(source))
 }
