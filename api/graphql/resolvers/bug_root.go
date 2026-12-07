@@ -57,3 +57,11 @@ func (r bugRootSubResolver) BugSetTitleOperation() graph.BugSetTitleOperationRes
 func (r bugRootSubResolver) BugSetTitleTimelineItem() graph.BugSetTitleTimelineItemResolver {
 	return &bugSetTitleTimelineItem{}
 }
+
+func (r bugRootSubResolver) BugSetMetadataOperation() graph.BugSetMetadataOperationResolver {
+	return &bugSetMetadataOperationResolver{}
+}
+
+func (r bugRootSubResolver) BugUnknownOperation() graph.BugUnknownOperationResolver {
+	return &bugUnknownOperationResolver{}
+}

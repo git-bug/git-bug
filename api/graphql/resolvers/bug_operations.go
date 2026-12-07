@@ -59,3 +59,19 @@ type bugSetTitleOperationResolver struct{}
 func (bugSetTitleOperationResolver) Author(_ context.Context, obj *bug.SetTitleOperation) (models.IdentityWrapper, error) {
 	return models.NewLoadedIdentity(obj.Author()), nil
 }
+
+var _ graph.BugSetMetadataOperationResolver = bugSetMetadataOperationResolver{}
+
+type bugSetMetadataOperationResolver struct{}
+
+func (bugSetMetadataOperationResolver) Author(_ context.Context, obj *bug.SetMetadataOperation) (models.IdentityWrapper, error) {
+	return models.NewLoadedIdentity(obj.Author()), nil
+}
+
+var _ graph.BugUnknownOperationResolver = bugUnknownOperationResolver{}
+
+type bugUnknownOperationResolver struct{}
+
+func (bugUnknownOperationResolver) Author(_ context.Context, obj *bug.UnknownOperation) (models.IdentityWrapper, error) {
+	return models.NewLoadedIdentity(obj.Author()), nil
+}

@@ -35,10 +35,12 @@ type ResolverRoot interface {
 	BugEditCommentOperation() BugEditCommentOperationResolver
 	BugLabelChangeOperation() BugLabelChangeOperationResolver
 	BugLabelChangeTimelineItem() BugLabelChangeTimelineItemResolver
+	BugSetMetadataOperation() BugSetMetadataOperationResolver
 	BugSetStatusOperation() BugSetStatusOperationResolver
 	BugSetStatusTimelineItem() BugSetStatusTimelineItemResolver
 	BugSetTitleOperation() BugSetTitleOperationResolver
 	BugSetTitleTimelineItem() BugSetTitleTimelineItemResolver
+	BugUnknownOperation() BugUnknownOperationResolver
 	Color() ColorResolver
 	GitCommit() GitCommitResolver
 	GitRef() GitRefResolver
@@ -213,6 +215,13 @@ type ComplexityRoot struct {
 		Removed    func(childComplexity int) int
 	}
 
+	BugSetMetadataOperation struct {
+		Author func(childComplexity int) int
+		Id     func(childComplexity int) int
+		Target func(childComplexity int) int
+		Time   func(childComplexity int) int
+	}
+
 	BugSetStatusOperation struct {
 		Author func(childComplexity int) int
 		Id     func(childComplexity int) int
@@ -271,6 +280,12 @@ type ComplexityRoot struct {
 	BugTimelineItemEdge struct {
 		Cursor func(childComplexity int) int
 		Node   func(childComplexity int) int
+	}
+
+	BugUnknownOperation struct {
+		Author func(childComplexity int) int
+		Id     func(childComplexity int) int
+		Time   func(childComplexity int) int
 	}
 
 	Color struct {
@@ -1137,6 +1152,31 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 
 		return e.ComplexityRoot.BugLabelChangeTimelineItem.Removed(childComplexity), true
 
+	case "BugSetMetadataOperation.author":
+		if e.ComplexityRoot.BugSetMetadataOperation.Author == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BugSetMetadataOperation.Author(childComplexity), true
+	case "BugSetMetadataOperation.id":
+		if e.ComplexityRoot.BugSetMetadataOperation.Id == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BugSetMetadataOperation.Id(childComplexity), true
+	case "BugSetMetadataOperation.target":
+		if e.ComplexityRoot.BugSetMetadataOperation.Target == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BugSetMetadataOperation.Target(childComplexity), true
+	case "BugSetMetadataOperation.date":
+		if e.ComplexityRoot.BugSetMetadataOperation.Time == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BugSetMetadataOperation.Time(childComplexity), true
+
 	case "BugSetStatusOperation.author":
 		if e.ComplexityRoot.BugSetStatusOperation.Author == nil {
 			break
@@ -1343,6 +1383,25 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.BugTimelineItemEdge.Node(childComplexity), true
+
+	case "BugUnknownOperation.author":
+		if e.ComplexityRoot.BugUnknownOperation.Author == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BugUnknownOperation.Author(childComplexity), true
+	case "BugUnknownOperation.id":
+		if e.ComplexityRoot.BugUnknownOperation.Id == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BugUnknownOperation.Id(childComplexity), true
+	case "BugUnknownOperation.date":
+		if e.ComplexityRoot.BugUnknownOperation.Time == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BugUnknownOperation.Time(childComplexity), true
 
 	case "Color.B":
 		if e.ComplexityRoot.Color.B == nil {
@@ -2780,6 +2839,31 @@ type BugLabelChangeOperation implements Operation & Authored
 
     added: [Label!]!
     removed: [Label!]!
+}
+
+"""An addition of metadata to another operation of the bug."""
+type BugSetMetadataOperation implements Operation & Authored
+@goModel(model: "github.com/git-bug/git-bug/entities/bug.SetMetadataOperation") {
+    """The identifier of the operation"""
+    id: ID!
+    """The author of this object."""
+    author: Identity!
+    """The datetime when this operation was issued."""
+    date: Time! @goField(name: "Time")
+
+    """The identifier of the operation the metadata is added to."""
+    target: ID!
+}
+
+"""An operation of a type this server doesn't know, without an effect on the bug."""
+type BugUnknownOperation implements Operation & Authored
+@goModel(model: "github.com/git-bug/git-bug/entities/bug.UnknownOperation") {
+    """The identifier of the operation"""
+    id: ID!
+    """The author of this object."""
+    author: Identity!
+    """The datetime when this operation was issued."""
+    date: Time! @goField(name: "Time")
 }
 `, BuiltIn: false},
 	{Name: "../schema/bug_timeline.graphql", Input: `"""An item in the timeline of bug events"""

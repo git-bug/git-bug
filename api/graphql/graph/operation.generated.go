@@ -213,6 +213,11 @@ func (ec *executionContext) _Operation(ctx context.Context, sel ast.SelectionSet
 	switch obj := (obj).(type) {
 	case nil:
 		return graphql.Null
+	case *dag.UnknownOperation[*bug.Snapshot]:
+		if obj == nil {
+			return graphql.Null
+		}
+		return ec._BugUnknownOperation(ctx, sel, obj)
 	case *bug.SetTitleOperation:
 		if obj == nil {
 			return graphql.Null
@@ -223,6 +228,11 @@ func (ec *executionContext) _Operation(ctx context.Context, sel ast.SelectionSet
 			return graphql.Null
 		}
 		return ec._BugSetStatusOperation(ctx, sel, obj)
+	case *dag.SetMetadataOperation[*bug.Snapshot]:
+		if obj == nil {
+			return graphql.Null
+		}
+		return ec._BugSetMetadataOperation(ctx, sel, obj)
 	case *bug.LabelChangeOperation:
 		if obj == nil {
 			return graphql.Null

@@ -17,15 +17,17 @@ const (
 	SetStatusOp
 	LabelChangeOp
 	EditCommentOp
-	NoOpOp
+	_ // reserved: existing bugs may hold operations of this type
 	SetMetadataOp
 )
 
 // Operation define the interface to fulfill for an edit operation of a Bug
 type Operation = dag.OperationWithApply[*Snapshot]
 
+type SetMetadataOperation = dag.SetMetadataOperation[*Snapshot]
+type UnknownOperation = dag.UnknownOperation[*Snapshot]
+
 // make sure that package external operations do conform to our interface
-var _ Operation = &dag.NoOpOperation[*Snapshot]{}
 var _ Operation = &dag.SetMetadataOperation[*Snapshot]{}
 var _ Operation = &dag.UnknownOperation[*Snapshot]{}
 var _ Operation = &dag.InvalidOperation[*Snapshot]{}
@@ -53,8 +55,6 @@ func operationUnmarshaler(_ context.Context, raw json.RawMessage, resolvers enti
 		op, required = &EditCommentOperation{}, []string{"message"}
 	case LabelChangeOp:
 		op = &LabelChangeOperation{}
-	case NoOpOp:
-		op = &dag.NoOpOperation[*Snapshot]{}
 	case SetMetadataOp:
 		op = &dag.SetMetadataOperation[*Snapshot]{}
 	case SetStatusOp:
