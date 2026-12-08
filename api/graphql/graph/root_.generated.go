@@ -28,6 +28,8 @@ type ResolverRoot interface {
 	Bug() BugResolver
 	BugAddCommentOperation() BugAddCommentOperationResolver
 	BugAddCommentTimelineItem() BugAddCommentTimelineItemResolver
+	BugAddDependencyOperation() BugAddDependencyOperationResolver
+	BugAddDependencyTimelineItem() BugAddDependencyTimelineItemResolver
 	BugComment() BugCommentResolver
 	BugCommentHistoryStep() BugCommentHistoryStepResolver
 	BugCreateOperation() BugCreateOperationResolver
@@ -35,6 +37,8 @@ type ResolverRoot interface {
 	BugEditCommentOperation() BugEditCommentOperationResolver
 	BugLabelChangeOperation() BugLabelChangeOperationResolver
 	BugLabelChangeTimelineItem() BugLabelChangeTimelineItemResolver
+	BugRemoveDependencyOperation() BugRemoveDependencyOperationResolver
+	BugRemoveDependencyTimelineItem() BugRemoveDependencyTimelineItemResolver
 	BugSetMetadataOperation() BugSetMetadataOperationResolver
 	BugSetStatusOperation() BugSetStatusOperationResolver
 	BugSetStatusTimelineItem() BugSetStatusTimelineItemResolver
@@ -111,6 +115,20 @@ type ComplexityRoot struct {
 		LastEdit       func(childComplexity int) int
 		Message        func(childComplexity int) int
 		MessageIsEmpty func(childComplexity int) int
+	}
+
+	BugAddDependencyOperation struct {
+		Author     func(childComplexity int) int
+		Dependency func(childComplexity int) int
+		Id         func(childComplexity int) int
+		Time       func(childComplexity int) int
+	}
+
+	BugAddDependencyTimelineItem struct {
+		Author     func(childComplexity int) int
+		CombinedId func(childComplexity int) int
+		Date       func(childComplexity int) int
+		Dependency func(childComplexity int) int
 	}
 
 	BugChangeLabelPayload struct {
@@ -213,6 +231,20 @@ type ComplexityRoot struct {
 		CombinedId func(childComplexity int) int
 		Date       func(childComplexity int) int
 		Removed    func(childComplexity int) int
+	}
+
+	BugRemoveDependencyOperation struct {
+		Author     func(childComplexity int) int
+		Dependency func(childComplexity int) int
+		Id         func(childComplexity int) int
+		Time       func(childComplexity int) int
+	}
+
+	BugRemoveDependencyTimelineItem struct {
+		Author     func(childComplexity int) int
+		CombinedId func(childComplexity int) int
+		Date       func(childComplexity int) int
+		Dependency func(childComplexity int) int
 	}
 
 	BugSetMetadataOperation struct {
@@ -778,6 +810,56 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 
 		return e.ComplexityRoot.BugAddCommentTimelineItem.MessageIsEmpty(childComplexity), true
 
+	case "BugAddDependencyOperation.author":
+		if e.ComplexityRoot.BugAddDependencyOperation.Author == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BugAddDependencyOperation.Author(childComplexity), true
+	case "BugAddDependencyOperation.dependencyId":
+		if e.ComplexityRoot.BugAddDependencyOperation.Dependency == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BugAddDependencyOperation.Dependency(childComplexity), true
+	case "BugAddDependencyOperation.id":
+		if e.ComplexityRoot.BugAddDependencyOperation.Id == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BugAddDependencyOperation.Id(childComplexity), true
+	case "BugAddDependencyOperation.date":
+		if e.ComplexityRoot.BugAddDependencyOperation.Time == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BugAddDependencyOperation.Time(childComplexity), true
+
+	case "BugAddDependencyTimelineItem.author":
+		if e.ComplexityRoot.BugAddDependencyTimelineItem.Author == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BugAddDependencyTimelineItem.Author(childComplexity), true
+	case "BugAddDependencyTimelineItem.id":
+		if e.ComplexityRoot.BugAddDependencyTimelineItem.CombinedId == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BugAddDependencyTimelineItem.CombinedId(childComplexity), true
+	case "BugAddDependencyTimelineItem.date":
+		if e.ComplexityRoot.BugAddDependencyTimelineItem.Date == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BugAddDependencyTimelineItem.Date(childComplexity), true
+	case "BugAddDependencyTimelineItem.dependencyId":
+		if e.ComplexityRoot.BugAddDependencyTimelineItem.Dependency == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BugAddDependencyTimelineItem.Dependency(childComplexity), true
+
 	case "BugChangeLabelPayload.bug":
 		if e.ComplexityRoot.BugChangeLabelPayload.Bug == nil {
 			break
@@ -1151,6 +1233,56 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.BugLabelChangeTimelineItem.Removed(childComplexity), true
+
+	case "BugRemoveDependencyOperation.author":
+		if e.ComplexityRoot.BugRemoveDependencyOperation.Author == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BugRemoveDependencyOperation.Author(childComplexity), true
+	case "BugRemoveDependencyOperation.dependencyId":
+		if e.ComplexityRoot.BugRemoveDependencyOperation.Dependency == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BugRemoveDependencyOperation.Dependency(childComplexity), true
+	case "BugRemoveDependencyOperation.id":
+		if e.ComplexityRoot.BugRemoveDependencyOperation.Id == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BugRemoveDependencyOperation.Id(childComplexity), true
+	case "BugRemoveDependencyOperation.date":
+		if e.ComplexityRoot.BugRemoveDependencyOperation.Time == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BugRemoveDependencyOperation.Time(childComplexity), true
+
+	case "BugRemoveDependencyTimelineItem.author":
+		if e.ComplexityRoot.BugRemoveDependencyTimelineItem.Author == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BugRemoveDependencyTimelineItem.Author(childComplexity), true
+	case "BugRemoveDependencyTimelineItem.id":
+		if e.ComplexityRoot.BugRemoveDependencyTimelineItem.CombinedId == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BugRemoveDependencyTimelineItem.CombinedId(childComplexity), true
+	case "BugRemoveDependencyTimelineItem.date":
+		if e.ComplexityRoot.BugRemoveDependencyTimelineItem.Date == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BugRemoveDependencyTimelineItem.Date(childComplexity), true
+	case "BugRemoveDependencyTimelineItem.dependencyId":
+		if e.ComplexityRoot.BugRemoveDependencyTimelineItem.Dependency == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BugRemoveDependencyTimelineItem.Dependency(childComplexity), true
 
 	case "BugSetMetadataOperation.author":
 		if e.ComplexityRoot.BugSetMetadataOperation.Author == nil {
@@ -2841,6 +2973,34 @@ type BugLabelChangeOperation implements Operation & Authored
     removed: [Label!]!
 }
 
+"""An addition of a dependency: another bug that must be finished before this one can proceed."""
+type BugAddDependencyOperation implements Operation & Authored
+@goModel(model: "github.com/git-bug/git-bug/entities/bug.AddDependencyOperation") {
+    """The identifier of the operation"""
+    id: ID!
+    """The author of this object."""
+    author: Identity!
+    """The datetime when this operation was issued."""
+    date: Time! @goField(name: "Time")
+
+    """The identifier of the bug this one depends on. It may be absent from the repository."""
+    dependencyId: ID! @goField(name: "Dependency")
+}
+
+"""A removal of a dependency."""
+type BugRemoveDependencyOperation implements Operation & Authored
+@goModel(model: "github.com/git-bug/git-bug/entities/bug.RemoveDependencyOperation") {
+    """The identifier of the operation"""
+    id: ID!
+    """The author of this object."""
+    author: Identity!
+    """The datetime when this operation was issued."""
+    date: Time! @goField(name: "Time")
+
+    """The identifier of the bug this one no longer depends on. It may be absent from the repository."""
+    dependencyId: ID! @goField(name: "Dependency")
+}
+
 """An addition of metadata to another operation of the bug."""
 type BugSetMetadataOperation implements Operation & Authored
 @goModel(model: "github.com/git-bug/git-bug/entities/bug.SetMetadataOperation") {
@@ -2960,6 +3120,28 @@ type BugSetTitleTimelineItem implements BugTimelineItem & Authored
     date: Time!
     title: String!
     was: String!
+}
+
+"""BugAddDependencyTimelineItem is a BugTimelineItem that represent a dependency added to a bug"""
+type BugAddDependencyTimelineItem implements BugTimelineItem & Authored
+@goModel(model: "github.com/git-bug/git-bug/entities/bug.AddDependencyTimelineItem") {
+    """The identifier of the source operation"""
+    id: CombinedId! @goField(name: "CombinedId")
+    author: Identity!
+    date: Time!
+    """The identifier of the bug this one depends on. It may be absent from the repository."""
+    dependencyId: ID! @goField(name: "Dependency")
+}
+
+"""BugRemoveDependencyTimelineItem is a BugTimelineItem that represent a dependency removed from a bug"""
+type BugRemoveDependencyTimelineItem implements BugTimelineItem & Authored
+@goModel(model: "github.com/git-bug/git-bug/entities/bug.RemoveDependencyTimelineItem") {
+    """The identifier of the source operation"""
+    id: CombinedId! @goField(name: "CombinedId")
+    author: Identity!
+    date: Time!
+    """The identifier of the bug this one no longer depends on. It may be absent from the repository."""
+    dependencyId: ID! @goField(name: "Dependency")
 }
 `, BuiltIn: false},
 	{Name: "../schema/directives.graphql", Input: `# Below are directives defined by gqlgen, see https://gqlgen.com/config/

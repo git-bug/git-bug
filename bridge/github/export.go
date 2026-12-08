@@ -408,6 +408,10 @@ func (ge *githubExporter) exportBug(ctx context.Context, b *cache.BugCache, out 
 			id = bugGithubID
 			url = bugGithubURL
 
+		case *bug.AddDependencyOperation, *bug.RemoveDependencyOperation:
+			// not supported yet: not marked as exported, so that it can be later
+			continue
+
 		default:
 			panic("unhandled operation type case")
 		}

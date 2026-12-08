@@ -96,3 +96,29 @@ func (bugSetTitleTimelineItem) Date(_ context.Context, obj *bug.SetTitleTimeline
 	t := obj.UnixTime.Time()
 	return &t, nil
 }
+
+var _ graph.BugAddDependencyTimelineItemResolver = bugAddDependencyTimelineItem{}
+
+type bugAddDependencyTimelineItem struct{}
+
+func (bugAddDependencyTimelineItem) Author(_ context.Context, obj *bug.AddDependencyTimelineItem) (models.IdentityWrapper, error) {
+	return models.NewLoadedIdentity(obj.Author), nil
+}
+
+func (bugAddDependencyTimelineItem) Date(_ context.Context, obj *bug.AddDependencyTimelineItem) (*time.Time, error) {
+	t := obj.UnixTime.Time()
+	return &t, nil
+}
+
+var _ graph.BugRemoveDependencyTimelineItemResolver = bugRemoveDependencyTimelineItem{}
+
+type bugRemoveDependencyTimelineItem struct{}
+
+func (bugRemoveDependencyTimelineItem) Author(_ context.Context, obj *bug.RemoveDependencyTimelineItem) (models.IdentityWrapper, error) {
+	return models.NewLoadedIdentity(obj.Author), nil
+}
+
+func (bugRemoveDependencyTimelineItem) Date(_ context.Context, obj *bug.RemoveDependencyTimelineItem) (*time.Time, error) {
+	t := obj.UnixTime.Time()
+	return &t, nil
+}

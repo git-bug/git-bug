@@ -44,6 +44,22 @@ func (bugLabelChangeOperationResolver) Author(_ context.Context, obj *bug.LabelC
 	return models.NewLoadedIdentity(obj.Author()), nil
 }
 
+var _ graph.BugAddDependencyOperationResolver = bugAddDependencyOperationResolver{}
+
+type bugAddDependencyOperationResolver struct{}
+
+func (bugAddDependencyOperationResolver) Author(_ context.Context, obj *bug.AddDependencyOperation) (models.IdentityWrapper, error) {
+	return models.NewLoadedIdentity(obj.Author()), nil
+}
+
+var _ graph.BugRemoveDependencyOperationResolver = bugRemoveDependencyOperationResolver{}
+
+type bugRemoveDependencyOperationResolver struct{}
+
+func (bugRemoveDependencyOperationResolver) Author(_ context.Context, obj *bug.RemoveDependencyOperation) (models.IdentityWrapper, error) {
+	return models.NewLoadedIdentity(obj.Author()), nil
+}
+
 var _ graph.BugSetStatusOperationResolver = bugSetStatusOperationResolver{}
 
 type bugSetStatusOperationResolver struct{}

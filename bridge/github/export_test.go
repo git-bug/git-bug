@@ -144,6 +144,51 @@ func testCases(t *testing.T, repo *cache.RepoCache) []*testCase {
 	}
 }
 
+// The dependencies of a bug are not exported, nor marked as such.
+func TestExportDependencies(t *testing.T) {
+	backend, err := cache.NewRepoCacheNoEvents(repotest.NewGoGitRepo(t, false), nil)
+	require.NoError(t, err)
+	t.Cleanup(func() { require.NoError(t, backend.Close()) })
+	author, err := backend.Identities().New(t.Context(), "test identity", "test@test.org")
+	require.NoError(t, err)
+
+	// a bug already exported, changed since
+	unix := time.Now().Unix()
+	b, _, err := backend.Bugs().NewRaw(author, unix, "title", "message", nil, map[string]string{
+		metaKeyGithubId:  "1",
+		metaKeyGithubUrl: "https://github.com/owner/project/issues/1",
+	})
+	require.NoError(t, err)
+	dependency := entity.DeriveId([]byte("dependency"))
+	added, err := bug.AddDependency(b, author, unix, dependency, nil)
+	require.NoError(t, err)
+	removed, err := bug.RemoveDependency(b, author, unix, dependency, nil)
+	require.NoError(t, err)
+	require.NoError(t, b.Commit(t.Context()))
+
+	exporter := &githubExporter{
+		conf: core.Configuration{confKeyOwner: "owner", confKeyProject: "project"},
+		// nothing is sent: no client is needed
+		identityClient:     map[entity.Id]*rateLimitHandlerClient{author.Id(): nil},
+		cachedOperationIDs: make(map[entity.Id]string),
+	}
+	out := make(chan core.ExportResult, 10)
+	exporter.exportBug(t.Context(), b, out)
+	close(out)
+	for result := range out {
+		require.Equal(t, core.ExportEventNothing, result.Event, result)
+	}
+
+	ops := b.Snapshot().Operations
+	require.Len(t, ops, 3)
+	require.Equal(t, added.Id(), ops[1].Id())
+	require.Equal(t, removed.Id(), ops[2].Id())
+	for _, op := range ops[1:] {
+		_, exported := op.GetMetadata(metaKeyGithubId)
+		require.False(t, exported)
+	}
+}
+
 func TestGithubPushPull(t *testing.T) {
 	// repo owner
 	envUser := os.Getenv("GITHUB_USER")

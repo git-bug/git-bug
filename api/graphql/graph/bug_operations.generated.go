@@ -24,6 +24,9 @@ import (
 type BugAddCommentOperationResolver interface {
 	Author(ctx context.Context, obj *bug.AddCommentOperation) (models.IdentityWrapper, error)
 }
+type BugAddDependencyOperationResolver interface {
+	Author(ctx context.Context, obj *bug.AddDependencyOperation) (models.IdentityWrapper, error)
+}
 type BugCreateOperationResolver interface {
 	Author(ctx context.Context, obj *bug.CreateOperation) (models.IdentityWrapper, error)
 }
@@ -32,6 +35,9 @@ type BugEditCommentOperationResolver interface {
 }
 type BugLabelChangeOperationResolver interface {
 	Author(ctx context.Context, obj *bug.LabelChangeOperation) (models.IdentityWrapper, error)
+}
+type BugRemoveDependencyOperationResolver interface {
+	Author(ctx context.Context, obj *bug.RemoveDependencyOperation) (models.IdentityWrapper, error)
 }
 type BugSetMetadataOperationResolver interface {
 	Author(ctx context.Context, obj *dag.SetMetadataOperation[*bug.Snapshot]) (models.IdentityWrapper, error)
@@ -176,6 +182,107 @@ func (ec *executionContext) _BugAddCommentOperation_files(ctx context.Context, f
 }
 func (ec *executionContext) fieldContext_BugAddCommentOperation_files(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
 	return graphql.NewScalarFieldContext("BugAddCommentOperation", field, false, false, "Hash")
+}
+
+func (ec *executionContext) _BugAddDependencyOperation_id(ctx context.Context, field graphql.CollectedField, obj *bug.AddDependencyOperation) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_BugAddDependencyOperation_id(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Id(), nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v entity.Id) graphql.Marshaler {
+			return ec.marshalNID2githubᚗcomᚋgitᚑbugᚋgitᚑbugᚋentityᚐId(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_BugAddDependencyOperation_id(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("BugAddDependencyOperation", field, true, false, "ID")
+}
+
+func (ec *executionContext) _BugAddDependencyOperation_author(ctx context.Context, field graphql.CollectedField, obj *bug.AddDependencyOperation) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_BugAddDependencyOperation_author(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return ec.Resolvers.BugAddDependencyOperation().Author(ctx, obj)
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v models.IdentityWrapper) graphql.Marshaler {
+			return ec.marshalNIdentity2githubᚗcomᚋgitᚑbugᚋgitᚑbugᚋapiᚋgraphqlᚋmodelsᚐIdentityWrapper(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_BugAddDependencyOperation_author(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "BugAddDependencyOperation",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_Identity(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _BugAddDependencyOperation_date(ctx context.Context, field graphql.CollectedField, obj *bug.AddDependencyOperation) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_BugAddDependencyOperation_date(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Time(), nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v time.Time) graphql.Marshaler {
+			return ec.marshalNTime2timeᚐTime(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_BugAddDependencyOperation_date(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("BugAddDependencyOperation", field, true, false, "Time")
+}
+
+func (ec *executionContext) _BugAddDependencyOperation_dependencyId(ctx context.Context, field graphql.CollectedField, obj *bug.AddDependencyOperation) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_BugAddDependencyOperation_dependencyId(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Dependency, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v entity.Id) graphql.Marshaler {
+			return ec.marshalNID2githubᚗcomᚋgitᚑbugᚋgitᚑbugᚋentityᚐId(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_BugAddDependencyOperation_dependencyId(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("BugAddDependencyOperation", field, false, false, "ID")
 }
 
 func (ec *executionContext) _BugCreateOperation_id(ctx context.Context, field graphql.CollectedField, obj *bug.CreateOperation) (ret graphql.Marshaler) {
@@ -612,6 +719,107 @@ func (ec *executionContext) fieldContext_BugLabelChangeOperation_removed(_ conte
 		},
 	}
 	return fc, nil
+}
+
+func (ec *executionContext) _BugRemoveDependencyOperation_id(ctx context.Context, field graphql.CollectedField, obj *bug.RemoveDependencyOperation) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_BugRemoveDependencyOperation_id(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Id(), nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v entity.Id) graphql.Marshaler {
+			return ec.marshalNID2githubᚗcomᚋgitᚑbugᚋgitᚑbugᚋentityᚐId(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_BugRemoveDependencyOperation_id(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("BugRemoveDependencyOperation", field, true, false, "ID")
+}
+
+func (ec *executionContext) _BugRemoveDependencyOperation_author(ctx context.Context, field graphql.CollectedField, obj *bug.RemoveDependencyOperation) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_BugRemoveDependencyOperation_author(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return ec.Resolvers.BugRemoveDependencyOperation().Author(ctx, obj)
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v models.IdentityWrapper) graphql.Marshaler {
+			return ec.marshalNIdentity2githubᚗcomᚋgitᚑbugᚋgitᚑbugᚋapiᚋgraphqlᚋmodelsᚐIdentityWrapper(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_BugRemoveDependencyOperation_author(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "BugRemoveDependencyOperation",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_Identity(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _BugRemoveDependencyOperation_date(ctx context.Context, field graphql.CollectedField, obj *bug.RemoveDependencyOperation) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_BugRemoveDependencyOperation_date(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Time(), nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v time.Time) graphql.Marshaler {
+			return ec.marshalNTime2timeᚐTime(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_BugRemoveDependencyOperation_date(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("BugRemoveDependencyOperation", field, true, false, "Time")
+}
+
+func (ec *executionContext) _BugRemoveDependencyOperation_dependencyId(ctx context.Context, field graphql.CollectedField, obj *bug.RemoveDependencyOperation) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_BugRemoveDependencyOperation_dependencyId(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Dependency, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v entity.Id) graphql.Marshaler {
+			return ec.marshalNID2githubᚗcomᚋgitᚑbugᚋgitᚑbugᚋentityᚐId(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_BugRemoveDependencyOperation_dependencyId(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("BugRemoveDependencyOperation", field, false, false, "ID")
 }
 
 func (ec *executionContext) _BugSetMetadataOperation_id(ctx context.Context, field graphql.CollectedField, obj *dag.SetMetadataOperation[*bug.Snapshot]) (ret graphql.Marshaler) {
@@ -1084,6 +1292,55 @@ func (ec *executionContext) _BugAddCommentOperation(ctx context.Context, sel ast
 	return out
 }
 
+var bugAddDependencyOperationImplementors = []string{"BugAddDependencyOperation", "Operation", "Authored"}
+
+func (ec *executionContext) _BugAddDependencyOperation(ctx context.Context, sel ast.SelectionSet, obj *bug.AddDependencyOperation) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, bugAddDependencyOperationImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := graphql.NewDeferredGroup(ctx)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("BugAddDependencyOperation")
+		case "id":
+			out.Values[i] = ec._BugAddDependencyOperation_id(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				atomic.AddUint32(&out.Invalids, 1)
+			}
+		case "author":
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._BugAddDependencyOperation_author(ctx, field, obj)
+				})
+		case "date":
+			out.Values[i] = ec._BugAddDependencyOperation_date(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				atomic.AddUint32(&out.Invalids, 1)
+			}
+		case "dependencyId":
+			out.Values[i] = ec._BugAddDependencyOperation_dependencyId(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				atomic.AddUint32(&out.Invalids, 1)
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
+	}
+
+	return out
+}
+
 var bugCreateOperationImplementors = []string{"BugCreateOperation", "Operation", "Authored"}
 
 func (ec *executionContext) _BugCreateOperation(ctx context.Context, sel ast.SelectionSet, obj *bug.CreateOperation) graphql.Marshaler {
@@ -1236,6 +1493,55 @@ func (ec *executionContext) _BugLabelChangeOperation(ctx context.Context, sel as
 			}
 		case "removed":
 			out.Values[i] = ec._BugLabelChangeOperation_removed(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				atomic.AddUint32(&out.Invalids, 1)
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
+	}
+
+	return out
+}
+
+var bugRemoveDependencyOperationImplementors = []string{"BugRemoveDependencyOperation", "Operation", "Authored"}
+
+func (ec *executionContext) _BugRemoveDependencyOperation(ctx context.Context, sel ast.SelectionSet, obj *bug.RemoveDependencyOperation) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, bugRemoveDependencyOperationImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := graphql.NewDeferredGroup(ctx)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("BugRemoveDependencyOperation")
+		case "id":
+			out.Values[i] = ec._BugRemoveDependencyOperation_id(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				atomic.AddUint32(&out.Invalids, 1)
+			}
+		case "author":
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._BugRemoveDependencyOperation_author(ctx, field, obj)
+				})
+		case "date":
+			out.Values[i] = ec._BugRemoveDependencyOperation_date(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				atomic.AddUint32(&out.Invalids, 1)
+			}
+		case "dependencyId":
+			out.Values[i] = ec._BugRemoveDependencyOperation_dependencyId(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
 				atomic.AddUint32(&out.Invalids, 1)
 			}

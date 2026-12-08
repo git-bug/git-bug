@@ -93,3 +93,25 @@ type BugSetTitleTimelineItem implements BugTimelineItem & Authored
     title: String!
     was: String!
 }
+
+"""BugAddDependencyTimelineItem is a BugTimelineItem that represent a dependency added to a bug"""
+type BugAddDependencyTimelineItem implements BugTimelineItem & Authored
+@goModel(model: "github.com/git-bug/git-bug/entities/bug.AddDependencyTimelineItem") {
+    """The identifier of the source operation"""
+    id: CombinedId! @goField(name: "CombinedId")
+    author: Identity!
+    date: Time!
+    """The identifier of the bug this one depends on. It may be absent from the repository."""
+    dependencyId: ID! @goField(name: "Dependency")
+}
+
+"""BugRemoveDependencyTimelineItem is a BugTimelineItem that represent a dependency removed from a bug"""
+type BugRemoveDependencyTimelineItem implements BugTimelineItem & Authored
+@goModel(model: "github.com/git-bug/git-bug/entities/bug.RemoveDependencyTimelineItem") {
+    """The identifier of the source operation"""
+    id: CombinedId! @goField(name: "CombinedId")
+    author: Identity!
+    date: Time!
+    """The identifier of the bug this one no longer depends on. It may be absent from the repository."""
+    dependencyId: ID! @goField(name: "Dependency")
+}

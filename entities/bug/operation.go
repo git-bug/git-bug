@@ -19,6 +19,9 @@ const (
 	EditCommentOp
 	_ // reserved: existing bugs may hold operations of this type
 	SetMetadataOp
+	_ // reserved: setting the parent of a bug, not implemented yet
+	AddDependencyOp
+	RemoveDependencyOp
 )
 
 // Operation define the interface to fulfill for an edit operation of a Bug
@@ -49,12 +52,16 @@ func operationUnmarshaler(_ context.Context, raw json.RawMessage, resolvers enti
 	switch t.OperationType {
 	case AddCommentOp:
 		op, required = &AddCommentOperation{}, []string{"message"}
+	case AddDependencyOp:
+		op = &AddDependencyOperation{}
 	case CreateOp:
 		op, required = &CreateOperation{}, []string{"message"}
 	case EditCommentOp:
 		op, required = &EditCommentOperation{}, []string{"message"}
 	case LabelChangeOp:
 		op = &LabelChangeOperation{}
+	case RemoveDependencyOp:
+		op = &RemoveDependencyOperation{}
 	case SetMetadataOp:
 		op = &dag.SetMetadataOperation[*Snapshot]{}
 	case SetStatusOp:

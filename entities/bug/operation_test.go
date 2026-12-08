@@ -10,6 +10,7 @@ import (
 
 	"github.com/git-bug/git-bug/entities/common"
 	"github.com/git-bug/git-bug/entities/identity"
+	"github.com/git-bug/git-bug/entity"
 	"github.com/git-bug/git-bug/entity/dag"
 	"github.com/git-bug/git-bug/repository"
 	"github.com/git-bug/git-bug/repository/repotest"
@@ -36,6 +37,8 @@ func TestValidate(t *testing.T) {
 		NewAddCommentOp(rene, unix, "message2", nil),
 		NewSetStatusOp(rene, unix, common.ClosedStatus),
 		NewLabelChangeOperation(rene, unix, []common.Label{"added"}, []common.Label{"removed"}),
+		NewAddDependencyOp(rene, unix, entity.DeriveId([]byte("dependency"))),
+		NewRemoveDependencyOp(rene, unix, entity.DeriveId([]byte("dependency"))),
 
 		// an author whose identity is invalid: the identity is judged on its own
 		NewSetStatusOp(makeIdentity(t, "", "rene@descartes.fr"), unix, common.ClosedStatus),
@@ -78,6 +81,10 @@ func TestValidate(t *testing.T) {
 		NewSetStatusOp(rene, unix, 0),
 		NewLabelChangeOperation(rene, unix, []common.Label{}, []common.Label{}),
 		NewLabelChangeOperation(rene, unix, []common.Label{"multi\nline"}, []common.Label{}),
+		NewAddDependencyOp(rene, unix, ""),
+		NewAddDependencyOp(rene, unix, "invalid"),
+		NewRemoveDependencyOp(rene, unix, ""),
+		NewRemoveDependencyOp(rene, unix, "invalid"),
 	}
 
 	for i, op := range bad {
@@ -246,6 +253,8 @@ func TestValidityExamples(t *testing.T) {
 		{"a metadata key is text: no line break", `{"type":1,"title":"crash","message":"","metadata":{"a\nb":"x"}}`, false},
 		{"a metadata value holds no NUL", `{"type":8,"target":"ad3fe2d371f680ae2b9d012631fe2602ebf99efedcb8fdca7a926d65ba85056e","new_metadata":{"k":"a\u0000b"}}`, false},
 		{"a value that is null in a map", `{"type":8,"target":"ad3fe2d371f680ae2b9d012631fe2602ebf99efedcb8fdca7a926d65ba85056e","new_metadata":{"github-id":null}}`, false},
+		{"without a dependency", `{"type":10}`, false},
+		{"a dependency that is null is absent", `{"type":11,"dependency":null}`, false},
 		// not in the spec
 		{"a value that is null in metadata", `{"type":3,"message":"","metadata":{"github-id":null}}`, false},
 	}
