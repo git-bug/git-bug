@@ -23,6 +23,13 @@ const versionEntryPrefix = "version-"
 const createClockEntryPrefix = "create-clock-"
 const editClockEntryPrefix = "edit-clock-"
 
+// The hash of the empty blob in a SHA-1 and in a SHA-256 repository: it only
+// depends on the hash function.
+const (
+	emptyBlobSHA1   repository.Hash = "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+	emptyBlobSHA256 repository.Hash = "473a0f4c3be8a93681a267e3b1e9a7dcda1185436fe141f7749120a303721813"
+)
+
 // operationPack is a wrapper structure to store multiple operations in a single git blob.
 // Additionally, it holds and stores the metadata for those operations.
 type operationPack struct {
@@ -227,7 +234,13 @@ func readOperationPack(ctx context.Context, def Definition, repo repository.Repo
 	var version uint
 	for _, entry := range entries {
 		if after, ok := strings.CutPrefix(entry.Name, versionEntryPrefix); ok {
-			v, err := strconv.ParseUint(after, 10, 64)
+			if version != 0 {
+				return nil, fmt.Errorf("multiple format versions")
+			}
+			if !isEmptyBlob(entry) {
+				return nil, fmt.Errorf("format version: not a regular file pointing to the empty blob")
+			}
+			v, err := parseEntryNumber(after)
 			if err != nil {
 				return nil, fmt.Errorf("can't read format version: %w", err)
 			}
@@ -235,7 +248,6 @@ func readOperationPack(ctx context.Context, def Definition, repo repository.Repo
 				return nil, fmt.Errorf("format version too big")
 			}
 			version = uint(v)
-			break
 		}
 	}
 	if version == 0 {
@@ -254,6 +266,9 @@ func readOperationPack(ctx context.Context, def Definition, repo repository.Repo
 	for _, entry := range entries {
 		switch {
 		case entry.Name == opsEntryName:
+			if author != nil {
+				return nil, fmt.Errorf("multiple ops entries")
+			}
 			r, err := repo.ReadData(ctx, entry.Hash)
 			if err != nil {
 				return nil, fmt.Errorf("failed to read git blob data: %w", err)
@@ -270,17 +285,34 @@ func readOperationPack(ctx context.Context, def Definition, repo repository.Repo
 			id = entity.DeriveId(data)
 
 		case strings.HasPrefix(entry.Name, createClockEntryPrefix):
+			if createTime != 0 {
+				return nil, fmt.Errorf("multiple creation lamport times")
+			}
+			if !isEmptyBlob(entry) {
+				return nil, fmt.Errorf("creation lamport time: not a regular file pointing to the empty blob")
+			}
 			createTime, err = parseClock(strings.TrimPrefix(entry.Name, createClockEntryPrefix))
 			if err != nil {
 				return nil, fmt.Errorf("can't read creation lamport time: %w", err)
 			}
 
 		case strings.HasPrefix(entry.Name, editClockEntryPrefix):
+			if editTime != 0 {
+				return nil, fmt.Errorf("multiple edit lamport times")
+			}
+			if !isEmptyBlob(entry) {
+				return nil, fmt.Errorf("edit lamport time: not a regular file pointing to the empty blob")
+			}
 			editTime, err = parseClock(strings.TrimPrefix(entry.Name, editClockEntryPrefix))
 			if err != nil {
 				return nil, fmt.Errorf("can't read edit lamport time: %w", err)
 			}
 		}
+	}
+
+	// the ops entry gives the author: without one, there is no pack
+	if author == nil {
+		return nil, fmt.Errorf("no ops entry")
 	}
 
 	for _, op := range ops {
@@ -356,12 +388,12 @@ func readOperationPackClock(ctx context.Context, repo repository.RepoData, commi
 	return createTime, editTime, nil
 }
 
-// parseClock reads the Lamport time of a clock entry, after its prefix: a decimal
-// integer up to jsondoc.MaxInt, see dag-entity.md §4 in the spec. A clock read is
+// parseClock reads the Lamport time of a clock entry, after its prefix: a number
+// up to jsondoc.MaxInt, see dag-entity.md §4 in the spec. A clock read is
 // witnessed, then recorded in JSON, as by the versions of an identity: a larger
 // one would make those unreadable.
 func parseClock(s string) (lamport.Time, error) {
-	v, err := strconv.ParseUint(s, 10, 64)
+	v, err := parseEntryNumber(s)
 	if err != nil {
 		return 0, err
 	}
@@ -369,6 +401,23 @@ func parseClock(s string) (lamport.Time, error) {
 		return 0, fmt.Errorf("%d out of range", v)
 	}
 	return lamport.Time(v), nil
+}
+
+// parseEntryNumber reads the number of a version or clock entry, after its
+// prefix: a positive integer written [1-9][0-9]*, see dag-entity.md §3 in the spec.
+func parseEntryNumber(s string) (uint64, error) {
+	if s == "" || s[0] < '1' || s[0] > '9' {
+		return 0, fmt.Errorf("%q is not written [1-9][0-9]*", s)
+	}
+	// after a first digit, ParseUint in base 10 only accepts digits
+	return strconv.ParseUint(s, 10, 64)
+}
+
+// isEmptyBlob tells if a tree entry is a regular file pointing to the empty blob,
+// as the version and clock entries are, see dag-entity.md §4 in the spec.
+func isEmptyBlob(entry repository.TreeEntry) bool {
+	return entry.ObjectType == repository.Blob &&
+		(entry.Hash == emptyBlobSHA1 || entry.Hash == emptyBlobSHA256)
 }
 
 // unmarshallPack checks data by the pack rules of dag-entity.md §5 in the spec:
