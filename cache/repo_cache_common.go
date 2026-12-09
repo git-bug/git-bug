@@ -213,11 +213,11 @@ func (c *RepoCache) GetUserIdentity(ctx context.Context) (*IdentityCache, error)
 	return c.identities.Resolve(ctx, i)
 }
 
-func (c *RepoCache) GetUserIdentityExcerpt() (*IdentityExcerpt, error) {
+func (c *RepoCache) GetUserIdentityExcerpt(ctx context.Context) (*IdentityExcerpt, error) {
 	c.muUserIdentity.RLock()
 	if c.userIdentityId != "" {
 		defer c.muUserIdentity.RUnlock()
-		return c.identities.ResolveExcerpt(c.userIdentityId)
+		return c.identities.ResolveExcerpt(ctx, c.userIdentityId)
 	}
 	c.muUserIdentity.RUnlock()
 
@@ -231,7 +231,7 @@ func (c *RepoCache) GetUserIdentityExcerpt() (*IdentityExcerpt, error) {
 
 	c.userIdentityId = i
 
-	return c.identities.ResolveExcerpt(i)
+	return c.identities.ResolveExcerpt(ctx, i)
 }
 
 func (c *RepoCache) IsUserIdentitySet() (bool, error) {

@@ -102,7 +102,7 @@ func TestBoardCache(t *testing.T) {
 		require.Empty(t, commit.Parents)
 		require.Equal(t, layoutOf(created.Snapshot()), layoutInGit(t, repo, created.Id()))
 
-		excerpt, err := c.Boards().ResolveExcerpt(created.Id())
+		excerpt, err := c.Boards().ResolveExcerpt(t.Context(), created.Id())
 		require.NoError(t, err)
 		require.Equal(t, "Roadmap", excerpt.Title)
 		require.Equal(t, "what comes next", excerpt.Description)
@@ -179,7 +179,7 @@ func TestBoardCache(t *testing.T) {
 		require.Equal(t, staged, layoutInGit(t, repo, created.Id()))
 		_, err = b.ResolveOperationWithMetadata("key", "value")
 		require.NoError(t, err)
-		excerpt, err := c.Boards().ResolveExcerpt(created.Id())
+		excerpt, err := c.Boards().ResolveExcerpt(t.Context(), created.Id())
 		require.NoError(t, err)
 		require.Equal(t, "Plan", excerpt.Title)
 		require.Equal(t, "what comes next", excerpt.Description)
@@ -188,7 +188,7 @@ func TestBoardCache(t *testing.T) {
 		// and read back from the disk
 		require.NoError(t, c.Close())
 		c = createTestRepoCacheNoEvents(t, repo)
-		excerpt, err = c.Boards().ResolveExcerpt(created.Id())
+		excerpt, err = c.Boards().ResolveExcerpt(t.Context(), created.Id())
 		require.NoError(t, err)
 		require.Equal(t, "Plan", excerpt.Title)
 		b, err = c.Boards().ResolvePrefix(t.Context(), created.Id().String()[:10])

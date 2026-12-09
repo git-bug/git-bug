@@ -125,14 +125,14 @@ func TestCache(t *testing.T) {
 	// Resolving
 	_, err = cache.Identities().Resolve(t.Context(), iden1.Id())
 	require.NoError(t, err)
-	_, err = cache.Identities().ResolveExcerpt(iden1.Id())
+	_, err = cache.Identities().ResolveExcerpt(t.Context(), iden1.Id())
 	require.NoError(t, err)
 	_, err = cache.Identities().ResolvePrefix(t.Context(), iden1.Id().String()[:10])
 	require.NoError(t, err)
 
 	_, err = cache.Bugs().Resolve(t.Context(), bug1.Id())
 	require.NoError(t, err)
-	_, err = cache.Bugs().ResolveExcerpt(bug1.Id())
+	_, err = cache.Bugs().ResolveExcerpt(t.Context(), bug1.Id())
 	require.NoError(t, err)
 	_, err = cache.Bugs().ResolvePrefix(t.Context(), bug1.Id().String()[:10])
 	require.NoError(t, err)
@@ -183,14 +183,14 @@ func TestCache(t *testing.T) {
 	// Resolving load from the disk
 	_, err = cache.Identities().Resolve(t.Context(), iden1.Id())
 	require.NoError(t, err)
-	_, err = cache.Identities().ResolveExcerpt(iden1.Id())
+	_, err = cache.Identities().ResolveExcerpt(t.Context(), iden1.Id())
 	require.NoError(t, err)
 	_, err = cache.Identities().ResolvePrefix(t.Context(), iden1.Id().String()[:10])
 	require.NoError(t, err)
 
 	_, err = cache.Bugs().Resolve(t.Context(), bug1.Id())
 	require.NoError(t, err)
-	_, err = cache.Bugs().ResolveExcerpt(bug1.Id())
+	_, err = cache.Bugs().ResolveExcerpt(t.Context(), bug1.Id())
 	require.NoError(t, err)
 	_, err = cache.Bugs().ResolvePrefix(t.Context(), bug1.Id().String()[:10])
 	require.NoError(t, err)
@@ -222,7 +222,7 @@ func TestCache(t *testing.T) {
 	require.NoError(t, err)
 	assertOberserverEvent(obsIdentity, 3, 0, 1)
 	assertOberserverEvent(obsBug, 2, 1, 1)
-	created, _, err := cache.Bugs().NewRaw(iden2, time.Now().Unix(), "title", "message", nil, nil)
+	created, _, err := cache.Bugs().NewRaw(t.Context(), iden2, time.Now().Unix(), "title", "message", nil, nil)
 	require.NoError(t, err)
 	require.NoError(t, created.Commit(t.Context()))
 	assertOberserverEvent(obsIdentity, 3, 0, 1)
@@ -714,7 +714,7 @@ func TestLongDescription(t *testing.T) {
 	i, err := backend.Identities().New(t.Context(), "René Descartes", "rene@descartes.fr")
 	require.NoError(t, err)
 
-	created, _, err := backend.Bugs().NewRaw(i, time.Now().Unix(), text, text, nil, nil)
+	created, _, err := backend.Bugs().NewRaw(t.Context(), i, time.Now().Unix(), text, text, nil, nil)
 	require.NoError(t, err)
 	require.NoError(t, created.Commit(t.Context()))
 }

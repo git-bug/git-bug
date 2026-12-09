@@ -29,10 +29,12 @@ type cloneable[SnapT any] interface {
 // of its own staged on top of it. It is what creating an operation works on, see
 // dag.Mutable.
 //
-// Each caller gets its own view, see SubCache.Resolve. What a view stages is
+// Each caller gets its own view, see SubCache.Resolve, unless they share a unit of
+// work, which holds one view per entity, see UnitOfWork. What a view stages is
 // invisible to the others until Commit writes it through the shared copy, in a
 // single pass. A failed Commit leaves them staged, to be committed again; dropping
-// the view is how they are discarded.
+// the view is how they are discarded. Within a unit of work, the views are
+// committed by it: Commit and CommitAsNeeded panic when ctx carries one.
 //
 // A view is safe for concurrent use: its methods can be called from any
 // goroutine, and a snapshot it handed out is never modified afterwards. It is
@@ -167,6 +169,10 @@ func (e *CachedEntityBase[SnapT, OpT]) CommitAsNeeded(ctx context.Context) error
 
 // commit is Commit, with nothing staged being an error only if required.
 func (e *CachedEntityBase[SnapT, OpT]) commit(ctx context.Context, required bool) error {
+	if unitOfWorkOf(ctx) != nil {
+		panic("a commit within a unit of work: UnitOfWork.Commit commits its views")
+	}
+
 	e.mu.Lock()
 	if len(e.staged) == 0 {
 		e.mu.Unlock()

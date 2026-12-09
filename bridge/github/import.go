@@ -213,7 +213,7 @@ func (gi *githubImporter) ensureIssue(ctx context.Context, repo *cache.RepoCache
 
 	// create bug
 	b, _, err = repo.Bugs().NewRaw(
-		author,
+		ctx, author,
 		issue.CreatedAt.Unix(),
 		text.CleanupOneLine(title), // TODO: this is the *current* title, not the original one
 		text.Cleanup(textInput),

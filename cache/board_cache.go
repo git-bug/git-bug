@@ -31,13 +31,11 @@ type BoardCache struct {
 
 func newBoardCache(shared *sharedBoard, repo repository.Repo, resolvers func() entity.Resolvers, getUserIdentity getUserIdentityFunc, onCommit func()) *BoardCache {
 	return &BoardCache{
-		CachedEntityBase: CachedEntityBase[*board.Snapshot, board.Operation]{
-			repo:            repo,
-			resolvers:       resolvers,
-			onCommit:        onCommit,
-			getUserIdentity: getUserIdentity,
-			shared:          shared,
-		},
+		repo:            repo,
+		resolvers:       resolvers,
+		onCommit:        onCommit,
+		getUserIdentity: getUserIdentity,
+		shared:          shared,
 	}
 }
 

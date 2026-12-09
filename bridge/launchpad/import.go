@@ -31,12 +31,7 @@ func (li *launchpadImporter) ensurePerson(ctx context.Context, repo *cache.RepoC
 	}
 
 	return repo.Identities().NewRaw(
-		ctx,
-		owner.Name,
-		"",
-		owner.Login,
-		"",
-		nil,
+		ctx, owner.Name, "", owner.Login, "", nil,
 		map[string]string{
 			metaKeyLaunchpadLogin: owner.Login,
 		},
@@ -83,7 +78,7 @@ func (li *launchpadImporter) ImportAll(ctx context.Context, repo *cache.RepoCach
 				if entity.IsErrNotFound(err) {
 					createdAt, _ := time.Parse(time.RFC3339, lpBug.CreatedAt)
 					b, _, err = repo.Bugs().NewRaw(
-						owner,
+						ctx, owner,
 						createdAt.Unix(),
 						text.CleanupOneLine(lpBug.Title),
 						text.Cleanup(lpBug.Description),

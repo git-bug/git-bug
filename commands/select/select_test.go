@@ -40,16 +40,16 @@ func TestSelect(t *testing.T) {
 	require.NoError(t, err)
 
 	for i := 0; i < 10; i++ {
-		created, _, err := backend.Bugs().NewRaw(rene, time.Now().Unix(), "title", "message", nil, nil)
+		created, _, err := backend.Bugs().NewRaw(t.Context(), rene, time.Now().Unix(), "title", "message", nil, nil)
 		require.NoError(t, err)
 		require.NoError(t, created.Commit(t.Context()))
 	}
 
 	// and two more for testing
-	b1, _, err := backend.Bugs().NewRaw(rene, time.Now().Unix(), "title", "message", nil, nil)
+	b1, _, err := backend.Bugs().NewRaw(t.Context(), rene, time.Now().Unix(), "title", "message", nil, nil)
 	require.NoError(t, err)
 	require.NoError(t, b1.Commit(t.Context()))
-	b2, _, err := backend.Bugs().NewRaw(rene, time.Now().Unix(), "title", "message", nil, nil)
+	b2, _, err := backend.Bugs().NewRaw(t.Context(), rene, time.Now().Unix(), "title", "message", nil, nil)
 	require.NoError(t, err)
 	require.NoError(t, b2.Commit(t.Context()))
 

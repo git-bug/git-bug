@@ -244,7 +244,7 @@ func TestBugHistory(t *testing.T) {
 	// a bug created an hour ago, then with every type of operation: those of the
 	// mutations first
 	hourAgo := time.Now().Add(-time.Hour).Unix()
-	b, _, err := rc.Bugs().NewRaw(rene, hourAgo, "title", "message", nil, nil)
+	b, _, err := rc.Bugs().NewRaw(t.Context(), rene, hourAgo, "title", "message", nil, nil)
 	require.NoError(t, err)
 	require.NoError(t, b.Commit(t.Context()))
 	bugId := b.Id().String()

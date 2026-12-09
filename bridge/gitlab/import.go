@@ -129,7 +129,7 @@ func (gi *gitlabImporter) ensureIssue(ctx context.Context, repo *cache.RepoCache
 
 	// if bug was never imported, create bug
 	b, _, err = repo.Bugs().NewRaw(
-		author,
+		ctx, author,
 		issue.CreatedAt.Unix(),
 		text.CleanupOneLine(issue.Title),
 		text.Cleanup(issue.Description),

@@ -25,13 +25,11 @@ type ConfigCache struct {
 
 func newConfigCache(shared *sharedConfig, repo repository.Repo, resolvers func() entity.Resolvers, getUserIdentity getUserIdentityFunc, onCommit func()) *ConfigCache {
 	return &ConfigCache{
-		CachedEntityBase: CachedEntityBase[*config.Snapshot, config.Operation]{
-			repo:            repo,
-			resolvers:       resolvers,
-			onCommit:        onCommit,
-			getUserIdentity: getUserIdentity,
-			shared:          shared,
-		},
+		repo:            repo,
+		resolvers:       resolvers,
+		onCommit:        onCommit,
+		getUserIdentity: getUserIdentity,
+		shared:          shared,
 	}
 }
 

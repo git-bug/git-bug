@@ -46,7 +46,7 @@ func runUser(env *execenv.Env, opts userOptions) error {
 	ids := env.Backend.Identities().AllIds()
 	var users []*cache.IdentityExcerpt
 	for _, id := range ids {
-		user, err := env.Backend.Identities().ResolveExcerpt(id)
+		user, err := env.Backend.Identities().ResolveExcerpt(env.Ctx, id)
 		if err != nil {
 			return err
 		}

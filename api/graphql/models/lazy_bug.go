@@ -22,9 +22,9 @@ type BugWrapper interface {
 	Title() string
 	Comments(ctx context.Context) ([]bug.Comment, error)
 	Labels() []common.Label
-	Author() (IdentityWrapper, error)
-	Actors() ([]IdentityWrapper, error)
-	Participants() ([]IdentityWrapper, error)
+	Author(ctx context.Context) (IdentityWrapper, error)
+	Actors(ctx context.Context) ([]IdentityWrapper, error)
+	Participants(ctx context.Context) ([]IdentityWrapper, error)
 	CreatedAt() time.Time
 	Timeline(ctx context.Context) ([]bug.TimelineItem, error)
 	Operations(ctx context.Context) ([]dag.Operation, error)
@@ -62,17 +62,17 @@ func (lb *lazyBug) load(ctx context.Context) error {
 		return nil
 	}
 
-	b, err := lb.cache.Bugs().Resolve(ctx, lb.excerpt.Id())
+	snap, err := lb.cache.Bugs().ResolveSnapshot(ctx, lb.excerpt.Id())
 	if err != nil {
 		return err
 	}
 
-	lb.snap = b.Snapshot()
+	lb.snap = snap
 	return nil
 }
 
-func (lb *lazyBug) identity(id entity.Id) (IdentityWrapper, error) {
-	i, err := lb.cache.Identities().ResolveExcerpt(id)
+func (lb *lazyBug) identity(ctx context.Context, id entity.Id) (IdentityWrapper, error) {
+	i, err := lb.cache.Identities().ResolveExcerpt(ctx, id)
 	if err != nil {
 		return nil, err
 	}
@@ -107,14 +107,14 @@ func (lb *lazyBug) Labels() []common.Label {
 	return lb.excerpt.Labels
 }
 
-func (lb *lazyBug) Author() (IdentityWrapper, error) {
-	return lb.identity(lb.excerpt.AuthorId)
+func (lb *lazyBug) Author(ctx context.Context) (IdentityWrapper, error) {
+	return lb.identity(ctx, lb.excerpt.AuthorId)
 }
 
-func (lb *lazyBug) Actors() ([]IdentityWrapper, error) {
+func (lb *lazyBug) Actors(ctx context.Context) ([]IdentityWrapper, error) {
 	result := make([]IdentityWrapper, len(lb.excerpt.Actors))
 	for i, actorId := range lb.excerpt.Actors {
-		actor, err := lb.identity(actorId)
+		actor, err := lb.identity(ctx, actorId)
 		if err != nil {
 			return nil, err
 		}
@@ -123,10 +123,10 @@ func (lb *lazyBug) Actors() ([]IdentityWrapper, error) {
 	return result, nil
 }
 
-func (lb *lazyBug) Participants() ([]IdentityWrapper, error) {
+func (lb *lazyBug) Participants(ctx context.Context) ([]IdentityWrapper, error) {
 	result := make([]IdentityWrapper, len(lb.excerpt.Participants))
 	for i, participantId := range lb.excerpt.Participants {
-		participant, err := lb.identity(participantId)
+		participant, err := lb.identity(ctx, participantId)
 		if err != nil {
 			return nil, err
 		}
@@ -191,11 +191,11 @@ func (l *loadedBug) Labels() []common.Label {
 	return l.Snapshot.Labels
 }
 
-func (l *loadedBug) Author() (IdentityWrapper, error) {
+func (l *loadedBug) Author(context.Context) (IdentityWrapper, error) {
 	return NewLoadedIdentity(l.Snapshot.Author), nil
 }
 
-func (l *loadedBug) Actors() ([]IdentityWrapper, error) {
+func (l *loadedBug) Actors(context.Context) ([]IdentityWrapper, error) {
 	res := make([]IdentityWrapper, len(l.Snapshot.Actors))
 	for i, actor := range l.Snapshot.Actors {
 		res[i] = NewLoadedIdentity(actor)
@@ -203,7 +203,7 @@ func (l *loadedBug) Actors() ([]IdentityWrapper, error) {
 	return res, nil
 }
 
-func (l *loadedBug) Participants() ([]IdentityWrapper, error) {
+func (l *loadedBug) Participants(context.Context) ([]IdentityWrapper, error) {
 	res := make([]IdentityWrapper, len(l.Snapshot.Participants))
 	for i, participant := range l.Snapshot.Participants {
 		res[i] = NewLoadedIdentity(participant)

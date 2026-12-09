@@ -118,7 +118,7 @@ func (bugResolver) Timeline(ctx context.Context, obj models.BugWrapper, after *s
 	return connections.Connection(timeline, edger, conMaker, input)
 }
 
-func (bugResolver) Actors(_ context.Context, obj models.BugWrapper, after *string, before *string, first *int, last *int) (*models.IdentityConnection, error) {
+func (bugResolver) Actors(ctx context.Context, obj models.BugWrapper, after *string, before *string, first *int, last *int) (*models.IdentityConnection, error) {
 	input := models.ConnectionInput{
 		Before: before,
 		After:  after,
@@ -142,7 +142,7 @@ func (bugResolver) Actors(_ context.Context, obj models.BugWrapper, after *strin
 		}, nil
 	}
 
-	actors, err := obj.Actors()
+	actors, err := obj.Actors(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -150,7 +150,7 @@ func (bugResolver) Actors(_ context.Context, obj models.BugWrapper, after *strin
 	return connections.Connection(actors, edger, conMaker, input)
 }
 
-func (bugResolver) Participants(_ context.Context, obj models.BugWrapper, after *string, before *string, first *int, last *int) (*models.IdentityConnection, error) {
+func (bugResolver) Participants(ctx context.Context, obj models.BugWrapper, after *string, before *string, first *int, last *int) (*models.IdentityConnection, error) {
 	input := models.ConnectionInput{
 		Before: before,
 		After:  after,
@@ -174,7 +174,7 @@ func (bugResolver) Participants(_ context.Context, obj models.BugWrapper, after 
 		}, nil
 	}
 
-	participants, err := obj.Participants()
+	participants, err := obj.Participants(ctx)
 	if err != nil {
 		return nil, err
 	}

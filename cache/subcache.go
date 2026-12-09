@@ -30,6 +30,13 @@ type Shared interface {
 	LastCommit() repository.Hash
 }
 
+// entityView is what a caller gets of an entity, see SubCache.Resolve.
+type entityView interface {
+	entity.Resolved
+	// CommitAsNeeded commits what the view staged, if anything
+	CommitAsNeeded(ctx context.Context) error
+}
+
 type getUserIdentityFunc func(ctx context.Context) (*IdentityCache, error)
 
 // Actions expose a number of action functions on Entities, to give upper layers (cache) a way to normalize interactions.
@@ -59,12 +66,12 @@ type Actions[SharedT Shared] struct {
 	EnsureClocks func(ctx context.Context, repo repository.Repo) error
 }
 
-var _ cacheMgmt = &SubCache[Shared, Excerpt, entity.Resolved]{}
+var _ cacheMgmt = &SubCache[Shared, Excerpt, entityView]{}
 
 // SubCache holds the entities of one type: their derived state, and a single
 // loaded copy of each entity in use, see Shared. Callers get views of that copy,
 // see Resolve.
-type SubCache[SharedT Shared, ExcerptT Excerpt, ViewT entity.Resolved] struct {
+type SubCache[SharedT Shared, ExcerptT Excerpt, ViewT entityView] struct {
 	repo      repository.Repo
 	resolvers func() entity.Resolvers
 
@@ -78,6 +85,9 @@ type SubCache[SharedT Shared, ExcerptT Excerpt, ViewT entity.Resolved] struct {
 	getUserIdentity getUserIdentityFunc
 	makeView        func(shared SharedT, onCommit func()) ViewT
 	makeExcerpt     func(SharedT) ExcerptT
+	// makeViewExcerpt builds the excerpt of a view, what it staged included. It
+	// is nil if the entities don't take part in units of work, see UnitOfWork.
+	makeViewExcerpt func(ViewT) ExcerptT
 	makeIndexData   func(SharedT) []string
 	// stale, if not nil, tells from its excerpt whether the derived state of an
 	// entity is out of date although its reference didn't move: it depends on
@@ -108,6 +118,25 @@ type SubCache[SharedT Shared, ExcerptT Excerpt, ViewT entity.Resolved] struct {
 	// cached holds the single loaded copy of each entity in use, with its
 	// committed state only, see Shared. Any of them can be evicted: a view keeps
 	// working with the copy it holds.
+	//
+	// TODO: an evicted copy that a view still holds stops following the
+	// repository, and the next Resolve loads a second copy. Once identities are
+	// dag entities, every loaded copy is a sharedEntity: track them through weak
+	// pointers, for the cache to find a copy as long as a view holds it, lru only
+	// keeping the most recently used ones in memory. Then:
+	//   - the cache always keeps a single copy of each entity in use, see
+	//     RepoCache, and resolving an entity in use never reads it from git again
+	//   - the views of a unit of work keep following the repository, however long
+	//     it lasts, see UnitOfWork
+	//   - a view with nothing staged always shows the committed state, so the
+	//     reads of a unit of work only need the views that staged something, see
+	//     UnitOfWork. Resolving an entity only to read it no longer weighs on
+	//     those reads, and ResolveSnapshot can go. For a read not to miss a write
+	//     being committed, a view keeps its lock until onCommit updated the
+	//     derived state.
+	//   - onCommit only has the copy of a new entity to make the loaded one
+	//   - every refresh is in place, see Actions.Refresh: bringToRef no longer
+	//     swaps copies
 	cached map[entity.Id]SharedT
 	lru    lruIdCache
 	// loading deduplicates the concurrent reads of an entity missing from
@@ -121,11 +150,12 @@ type SubCache[SharedT Shared, ExcerptT Excerpt, ViewT entity.Resolved] struct {
 	worker *syncWorker
 }
 
-func NewSubCache[SharedT Shared, ExcerptT Excerpt, ViewT entity.Resolved](
+func NewSubCache[SharedT Shared, ExcerptT Excerpt, ViewT entityView](
 	repo repository.Repo,
 	resolvers func() entity.Resolvers, getUserIdentity getUserIdentityFunc,
 	makeView func(shared SharedT, onCommit func()) ViewT,
 	makeExcerpt func(SharedT) ExcerptT,
+	makeViewExcerpt func(ViewT) ExcerptT,
 	makeIndexData func(SharedT) []string,
 	stale func(ExcerptT) bool,
 	actions Actions[SharedT],
@@ -140,6 +170,7 @@ func NewSubCache[SharedT Shared, ExcerptT Excerpt, ViewT entity.Resolved](
 		getUserIdentity: getUserIdentity,
 		makeView:        makeView,
 		makeExcerpt:     makeExcerpt,
+		makeViewExcerpt: makeViewExcerpt,
 		makeIndexData:   makeIndexData,
 		stale:           stale,
 		actions:         actions,
@@ -324,25 +355,38 @@ func (sc *SubCache[SharedT, ExcerptT, ViewT]) AllIds() []entity.Id {
 
 // Resolve retrieve an entity matching the exact given id. Each call returns a new
 // view of the single loaded copy of the entity: what a caller stages on it is its
-// own until committed, while the committed state is shared.
+// own until committed, while the committed state is shared. Within a unit of work,
+// it is the view of the unit of work, the same for every call, which the unit of
+// work holds from then on, see UnitOfWork: an entity only read is read with
+// ResolveSnapshot, where the subcache has one, see RepoCacheBug.ResolveSnapshot.
 func (sc *SubCache[SharedT, ExcerptT, ViewT]) Resolve(ctx context.Context, id entity.Id) (ViewT, error) {
+	if view, ok := sc.heldView(ctx, id); ok {
+		return view, nil
+	}
+	shared, err := sc.loaded(ctx, id)
+	if err != nil {
+		return *new(ViewT), err
+	}
+	return sc.join(ctx, sc.newView(shared)), nil
+}
+
+// loaded returns the loaded copy of the entity, loading it if needed.
+func (sc *SubCache[SharedT, ExcerptT, ViewT]) loaded(ctx context.Context, id entity.Id) (SharedT, error) {
 	sc.muMaps.RLock()
 	shared, ok := sc.cached[id]
 	if ok {
 		// mark as recently used
 		sc.lru.Get(id)
 		sc.muMaps.RUnlock()
-		return sc.newView(shared), nil
+		return shared, nil
 	}
 	sc.muMaps.RUnlock()
 
-	shared, _, err := sc.loading.Do(ctx, id, func(ctx context.Context) (SharedT, error) {
+	// the loaded copy is shared by every caller, whatever their unit of work
+	shared, _, err := sc.loading.Do(withoutUnitOfWork(ctx), id, func(ctx context.Context) (SharedT, error) {
 		return sc.load(ctx, id)
 	})
-	if err != nil {
-		return *new(ViewT), err
-	}
-	return sc.newView(shared), nil
+	return shared, err
 }
 
 // load reads an entity from the repository and keeps it as its loaded copy,
@@ -384,15 +428,20 @@ func (sc *SubCache[SharedT, ExcerptT, ViewT]) ResolvePrefix(ctx context.Context,
 }
 
 func (sc *SubCache[SharedT, ExcerptT, ViewT]) ResolveMatcher(ctx context.Context, f func(ExcerptT) bool) (ViewT, error) {
-	id, err := sc.resolveMatcher(f)
+	id, err := sc.resolveMatcher(ctx, f)
 	if err != nil {
 		return *new(ViewT), err
 	}
 	return sc.Resolve(ctx, id)
 }
 
-// ResolveExcerpt retrieves an Excerpt matching the exact given id
-func (sc *SubCache[SharedT, ExcerptT, ViewT]) ResolveExcerpt(id entity.Id) (ExcerptT, error) {
+// ResolveExcerpt retrieves an Excerpt matching the exact given id. Within a unit of
+// work holding a view of the entity, it is built from that view, see UnitOfWork.
+func (sc *SubCache[SharedT, ExcerptT, ViewT]) ResolveExcerpt(ctx context.Context, id entity.Id) (ExcerptT, error) {
+	if view, ok := sc.heldView(ctx, id); ok {
+		return sc.makeViewExcerpt(view), nil
+	}
+
 	sc.muMaps.RLock()
 	defer sc.muMaps.RUnlock()
 
@@ -406,33 +455,30 @@ func (sc *SubCache[SharedT, ExcerptT, ViewT]) ResolveExcerpt(id entity.Id) (Exce
 
 // ResolveExcerptPrefix retrieves an Excerpt matching an id prefix. It fails if multiple
 // entities match.
-func (sc *SubCache[SharedT, ExcerptT, ViewT]) ResolveExcerptPrefix(prefix string) (ExcerptT, error) {
-	return sc.ResolveExcerptMatcher(func(excerpt ExcerptT) bool {
+func (sc *SubCache[SharedT, ExcerptT, ViewT]) ResolveExcerptPrefix(ctx context.Context, prefix string) (ExcerptT, error) {
+	return sc.ResolveExcerptMatcher(ctx, func(excerpt ExcerptT) bool {
 		return excerpt.Id().HasPrefix(prefix)
 	})
 }
 
 // ResolveExcerptMatcher retrieves an Excerpt selected by the given matcher function.
-func (sc *SubCache[SharedT, ExcerptT, ViewT]) ResolveExcerptMatcher(f func(ExcerptT) bool) (ExcerptT, error) {
-	id, err := sc.resolveMatcher(f)
+func (sc *SubCache[SharedT, ExcerptT, ViewT]) ResolveExcerptMatcher(ctx context.Context, f func(ExcerptT) bool) (ExcerptT, error) {
+	id, err := sc.resolveMatcher(ctx, f)
 	if err != nil {
 		return *new(ExcerptT), err
 	}
-	return sc.ResolveExcerpt(id)
+	return sc.ResolveExcerpt(ctx, id)
 }
 
-func (sc *SubCache[SharedT, ExcerptT, ViewT]) resolveMatcher(f func(ExcerptT) bool) (entity.Id, error) {
-	sc.muMaps.RLock()
-	defer sc.muMaps.RUnlock()
-
+func (sc *SubCache[SharedT, ExcerptT, ViewT]) resolveMatcher(ctx context.Context, f func(ExcerptT) bool) (entity.Id, error) {
 	// preallocate but empty
 	matching := make([]entity.Id, 0, 5)
 
-	for _, excerpt := range sc.excerpts {
+	sc.eachExcerpt(ctx, func(excerpt ExcerptT) {
 		if f(excerpt) {
 			matching = append(matching, excerpt.Id())
 		}
-	}
+	})
 
 	if len(matching) > 1 {
 		return entity.UnsetId, entity.NewErrMultipleMatch(sc.typename, matching)
@@ -446,7 +492,8 @@ func (sc *SubCache[SharedT, ExcerptT, ViewT]) resolveMatcher(f func(ExcerptT) bo
 }
 
 func (sc *SubCache[SharedT, ExcerptT, ViewT]) Remove(ctx context.Context, prefix string) error {
-	id, err := sc.resolveMatcher(func(excerpt ExcerptT) bool {
+	// among the committed entities, the ones in the repository
+	id, err := sc.resolveMatcher(withoutUnitOfWork(ctx), func(excerpt ExcerptT) bool {
 		return excerpt.Id().HasPrefix(prefix)
 	})
 	if err != nil {
@@ -518,9 +565,107 @@ func (sc *SubCache[SharedT, ExcerptT, ViewT]) GetNamespace() string {
 }
 
 // newView wraps a copy of an entity for a caller, and has its commits go through
-// onCommit.
+// onCommit. Within a unit of work, the view is to be held by it, see join.
 func (sc *SubCache[SharedT, ExcerptT, ViewT]) newView(shared SharedT) ViewT {
 	return sc.makeView(shared, func() { sc.onCommit(shared) })
+}
+
+// unitOfWork returns the unit of work of ctx, nil if there is none or the entities
+// of the subcache don't take part in one, see makeViewExcerpt.
+func (sc *SubCache[SharedT, ExcerptT, ViewT]) unitOfWork(ctx context.Context) *UnitOfWork {
+	if sc.makeViewExcerpt == nil {
+		return nil
+	}
+	return unitOfWorkOf(ctx)
+}
+
+// The views that a unit of work holds of the entities of the subcache are of its
+// view type: only the functions below add them, under the subcache as key.
+
+// heldView returns the view of the entity that the unit of work of ctx holds, if
+// any.
+func (sc *SubCache[SharedT, ExcerptT, ViewT]) heldView(ctx context.Context, id entity.Id) (ViewT, bool) {
+	u := sc.unitOfWork(ctx)
+	if u == nil {
+		return *new(ViewT), false
+	}
+	u.mu.Lock()
+	defer u.mu.Unlock()
+	view, ok := u.views[sc][id]
+	if !ok {
+		return *new(ViewT), false
+	}
+	return view.(ViewT), true
+}
+
+// heldViews returns the views of the entities of the subcache that the unit of
+// work of ctx holds, if any.
+func (sc *SubCache[SharedT, ExcerptT, ViewT]) heldViews(ctx context.Context) []ViewT {
+	u := sc.unitOfWork(ctx)
+	if u == nil {
+		return nil
+	}
+	u.mu.Lock()
+	defer u.mu.Unlock()
+	views := make([]ViewT, 0, len(u.views[sc]))
+	for _, view := range u.views[sc] {
+		views = append(views, view.(ViewT))
+	}
+	return views
+}
+
+// join has the unit of work of ctx, if any, hold the new view of an entity. It
+// returns the view to hand out: view itself, unless the unit of work holds one for
+// the entity already.
+func (sc *SubCache[SharedT, ExcerptT, ViewT]) join(ctx context.Context, view ViewT) ViewT {
+	u := sc.unitOfWork(ctx)
+	if u == nil {
+		return view
+	}
+	u.mu.Lock()
+	defer u.mu.Unlock()
+	if held, ok := u.views[sc][view.Id()]; ok {
+		return held.(ViewT)
+	}
+	if u.views[sc] == nil {
+		u.views[sc] = make(map[entity.Id]entityView)
+	}
+	u.views[sc][view.Id()] = view
+	return view
+}
+
+// heldExcerpts returns the excerpts built from the views that the unit of work of
+// ctx holds, by entity, if any. It is called before taking muMaps, a view compiling
+// its snapshot under its own lock.
+func (sc *SubCache[SharedT, ExcerptT, ViewT]) heldExcerpts(ctx context.Context) map[entity.Id]ExcerptT {
+	views := sc.heldViews(ctx)
+	if len(views) == 0 {
+		return nil
+	}
+	excerpts := make(map[entity.Id]ExcerptT, len(views))
+	for _, view := range views {
+		excerpts[view.Id()] = sc.makeViewExcerpt(view)
+	}
+	return excerpts
+}
+
+// eachExcerpt calls f with the excerpt of each entity, as ctx sees them: within a
+// unit of work, those built from its views, which includes the entities it
+// created, replace the committed ones. f is called holding muMaps, and must not
+// use the subcache.
+func (sc *SubCache[SharedT, ExcerptT, ViewT]) eachExcerpt(ctx context.Context, f func(ExcerptT)) {
+	held := sc.heldExcerpts(ctx)
+
+	sc.muMaps.RLock()
+	defer sc.muMaps.RUnlock()
+	for id, excerpt := range sc.excerpts {
+		if _, ok := held[id]; !ok {
+			f(excerpt)
+		}
+	}
+	for _, excerpt := range held {
+		f(excerpt)
+	}
 }
 
 // onCommit refreshes the derived state after an entity has been committed from

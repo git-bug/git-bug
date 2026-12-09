@@ -4,6 +4,7 @@ import (
 	"slices"
 	"time"
 
+	"github.com/git-bug/git-bug/entities/bug"
 	"github.com/git-bug/git-bug/entities/common"
 	"github.com/git-bug/git-bug/entity"
 	"github.com/git-bug/git-bug/util/lamport"
@@ -38,8 +39,9 @@ type BugExcerpt struct {
 	ConfigEra string `json:",omitempty"`
 }
 
-func newBugExcerpt(b *sharedBug) *BugExcerpt {
-	snap := b.Compile()
+// newBugExcerpt builds the excerpt of the bug in state snap, whose committed state
+// has the lamport times createTime and editTime.
+func newBugExcerpt(snap *bug.Snapshot, createTime, editTime lamport.Time) *BugExcerpt {
 	participantsIds := make([]entity.Id, 0, len(snap.Participants))
 	for _, participant := range snap.Participants {
 		participantsIds = append(participantsIds, participant.Id())
@@ -51,9 +53,9 @@ func newBugExcerpt(b *sharedBug) *BugExcerpt {
 	}
 
 	e := &BugExcerpt{
-		id:                b.Id(),
-		CreateLamportTime: b.CreateLamportTime(),
-		EditLamportTime:   b.EditLamportTime(),
+		id:                snap.Id(),
+		CreateLamportTime: createTime,
+		EditLamportTime:   editTime,
 		CreateUnixTime:    snap.Operations[0].Time().Unix(),
 		EditUnixTime:      snap.EditTime().Unix(),
 		AuthorId:          snap.Author.Id(),
@@ -66,7 +68,7 @@ func newBugExcerpt(b *sharedBug) *BugExcerpt {
 		Title:             snap.Title,
 		LenComments:       len(snap.Comments),
 		CreateMetadata:    snap.Operations[0].AllMetadata(),
-		ConfigEra:         configEra(snap.Config(), b.EditLamportTime()),
+		ConfigEra:         configEra(snap.Config(), editTime),
 	}
 
 	return e
