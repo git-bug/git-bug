@@ -28,6 +28,8 @@ type BugExcerpt struct {
 	LenComments  int
 	Actors       []entity.Id
 	Participants []entity.Id
+	Assignees    []entity.Id
+	Dependencies []entity.Id
 
 	CreateMetadata map[string]string
 
@@ -59,6 +61,8 @@ func newBugExcerpt(b *sharedBug) *BugExcerpt {
 		Labels:            slices.Clone(snap.Labels), // don't share the map
 		Actors:            actorsIds,
 		Participants:      participantsIds,
+		Assignees:         slices.Clone(snap.Assignees),
+		Dependencies:      slices.Clone(snap.Dependencies),
 		Title:             snap.Title,
 		LenComments:       len(snap.Comments),
 		CreateMetadata:    snap.Operations[0].AllMetadata(),

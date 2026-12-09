@@ -284,6 +284,45 @@ func (c *RepoCacheBug) KnownLabels() []common.Label {
 	return slices.Sorted(maps.Keys(set))
 }
 
+// Dependents returns the ids of the bugs that have the given bug as a
+// dependency, sorted. The given bug doesn't have to be in the repository.
+func (c *RepoCacheBug) Dependents(id entity.Id) []entity.Id {
+	c.muMaps.RLock()
+	defer c.muMaps.RUnlock()
+
+	var res []entity.Id
+	for _, excerpt := range c.excerpts {
+		if slices.Contains(excerpt.Dependencies, id) {
+			res = append(res, excerpt.Id())
+		}
+	}
+	slices.Sort(res)
+	return res
+}
+
+// Ready returns whether a bug is ready: open, with all its dependencies closed.
+// A dependency that isn't in the repository isn't known to be closed, so a bug
+// that has one isn't ready.
+func (c *RepoCacheBug) Ready(id entity.Id) (bool, error) {
+	c.muMaps.RLock()
+	defer c.muMaps.RUnlock()
+
+	excerpt, ok := c.excerpts[id]
+	if !ok {
+		return false, entity.NewErrNotFound(c.typename)
+	}
+	if excerpt.Status != common.OpenStatus {
+		return false, nil
+	}
+	for _, dependency := range excerpt.Dependencies {
+		d, ok := c.excerpts[dependency]
+		if !ok || d.Status != common.ClosedStatus {
+			return false, nil
+		}
+	}
+	return true, nil
+}
+
 // New create a new bug
 // The creation is staged, like any operation: Commit writes the new bug in the
 // repository.

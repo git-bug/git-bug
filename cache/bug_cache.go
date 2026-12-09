@@ -30,13 +30,11 @@ type BugCache struct {
 
 func newBugCache(shared *sharedBug, repo repository.Repo, resolvers func() entity.Resolvers, getUserIdentity getUserIdentityFunc, onCommit func()) *BugCache {
 	return &BugCache{
-		CachedEntityBase: CachedEntityBase[*bug.Snapshot, bug.Operation]{
-			repo:            repo,
-			resolvers:       resolvers,
-			onCommit:        onCommit,
-			getUserIdentity: getUserIdentity,
-			shared:          shared,
-		},
+		repo:            repo,
+		resolvers:       resolvers,
+		onCommit:        onCommit,
+		getUserIdentity: getUserIdentity,
+		shared:          shared,
 	}
 }
 
@@ -81,6 +79,45 @@ func (c *BugCache) ForceChangeLabels(ctx context.Context, added []string, remove
 
 func (c *BugCache) ForceChangeLabelsRaw(author identity.Interface, unixTime int64, added []string, removed []string, metadata map[string]string) (*bug.LabelChangeOperation, error) {
 	return bug.ForceChangeLabels(c, author, unixTime, added, removed, metadata)
+}
+
+func (c *BugCache) ChangeAssignees(ctx context.Context, added []entity.Id, removed []entity.Id) ([]bug.AssigneeChangeResult, *bug.AssigneeChangeOperation, error) {
+	author, err := c.getUserIdentity(ctx)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	return c.ChangeAssigneesRaw(author, time.Now().Unix(), added, removed, nil)
+}
+
+func (c *BugCache) ChangeAssigneesRaw(author identity.Interface, unixTime int64, added []entity.Id, removed []entity.Id, metadata map[string]string) ([]bug.AssigneeChangeResult, *bug.AssigneeChangeOperation, error) {
+	return bug.ChangeAssignees(c, author, unixTime, added, removed, metadata)
+}
+
+func (c *BugCache) AddDependency(ctx context.Context, dependency entity.Id) (*bug.AddDependencyOperation, error) {
+	author, err := c.getUserIdentity(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	return c.AddDependencyRaw(author, time.Now().Unix(), dependency, nil)
+}
+
+func (c *BugCache) AddDependencyRaw(author identity.Interface, unixTime int64, dependency entity.Id, metadata map[string]string) (*bug.AddDependencyOperation, error) {
+	return bug.AddDependency(c, author, unixTime, dependency, metadata)
+}
+
+func (c *BugCache) RemoveDependency(ctx context.Context, dependency entity.Id) (*bug.RemoveDependencyOperation, error) {
+	author, err := c.getUserIdentity(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	return c.RemoveDependencyRaw(author, time.Now().Unix(), dependency, nil)
+}
+
+func (c *BugCache) RemoveDependencyRaw(author identity.Interface, unixTime int64, dependency entity.Id, metadata map[string]string) (*bug.RemoveDependencyOperation, error) {
+	return bug.RemoveDependency(c, author, unixTime, dependency, metadata)
 }
 
 func (c *BugCache) Open(ctx context.Context) (*bug.SetStatusOperation, error) {
