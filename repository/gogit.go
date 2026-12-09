@@ -405,13 +405,8 @@ func (repo *GoGitRepo) ReadTree(ctx context.Context, hash Hash) ([]TreeEntry, er
 
 	treeEntries := make([]TreeEntry, len(tree.Entries))
 	for i, entry := range tree.Entries {
-		objType := Blob
-		if entry.Mode == filemode.Dir {
-			objType = Tree
-		}
-
 		treeEntries[i] = TreeEntry{
-			ObjectType: objType,
+			ObjectType: objectTypeFromFileMode(entry.Mode),
 			Hash:       Hash(entry.Hash.String()),
 			Name:       entry.Name,
 		}

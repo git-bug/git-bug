@@ -11,6 +11,8 @@ import (
 
 	"github.com/git-bug/gitconfig"
 	"github.com/go-git/go-git/v5/plumbing"
+	"github.com/go-git/go-git/v5/plumbing/filemode"
+	"github.com/go-git/go-git/v5/plumbing/object"
 	"github.com/stretchr/testify/require"
 )
 
@@ -250,6 +252,46 @@ func TestGoGitRepo_Specifics(t *testing.T) {
 		dir := filepath.Dir(repo.path)
 		runGit(t, dir, "update-ref", "refs/test/tree", string(commit))
 		runGit(t, dir, "fsck", "--strict")
+	})
+
+	t.Run("ReadTree reports each file mode", func(t *testing.T) {
+		repo := newTestGoGitRepo(t, false)
+		blob, err := repo.StoreData(t.Context(), []byte("content"))
+		require.NoError(t, err)
+		sub, err := repo.StoreTree(t.Context(), nil)
+		require.NoError(t, err)
+		commit := storeTestCommits(t, repo, 1)[0]
+
+		// named in git's order, which Encode requires
+		modes := []struct {
+			name       string
+			mode       filemode.FileMode
+			hash       Hash
+			objectType ObjectType
+		}{
+			{"dir", filemode.Dir, sub, Tree},
+			{"exec", filemode.Executable, blob, Executable},
+			{"file", filemode.Regular, blob, Blob},
+			{"link", filemode.Symlink, blob, Symlink},
+			{"module", filemode.Submodule, commit, Submodule},
+		}
+
+		// written with go-git, as StoreTree writes every file as a regular one
+		var tree object.Tree
+		var expected []TreeEntry
+		for _, m := range modes {
+			tree.Entries = append(tree.Entries, object.TreeEntry{Name: m.name, Mode: m.mode, Hash: plumbing.NewHash(m.hash.String())})
+			expected = append(expected, TreeEntry{ObjectType: m.objectType, Hash: m.hash, Name: m.name})
+		}
+		obj := repo.r.Storer.NewEncodedObject()
+		obj.SetType(plumbing.TreeObject)
+		require.NoError(t, tree.Encode(obj))
+		hash, err := repo.r.Storer.SetEncodedObject(obj)
+		require.NoError(t, err)
+
+		entries, err := repo.ReadTree(t.Context(), Hash(hash.String()))
+		require.NoError(t, err)
+		require.Equal(t, expected, entries)
 	})
 
 	t.Run("Head", func(t *testing.T) {

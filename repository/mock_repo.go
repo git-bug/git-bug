@@ -106,7 +106,9 @@ func (r *mockRepoDataBrowse) StoreData(ctx context.Context, data []byte) (Hash, 
 		return "", err
 	}
 
-	rawHash := sha1.Sum(data)
+	// hashed as git does, for a blob to have the same hash as in a git repository,
+	// such as the empty blob of the entities
+	rawHash := sha1.Sum(append(fmt.Appendf(nil, "blob %d\x00", len(data)), data...))
 	hash := Hash(fmt.Sprintf("%x", rawHash))
 	r.blobs[hash] = data
 	return hash, nil
