@@ -133,28 +133,42 @@ func Require(data []byte, names ...string) error {
 	if len(names) == 0 {
 		return nil
 	}
-	missing := slices.Clone(names)
-	dec := jsontext.NewDecoder(bytes.NewReader(data))
-	if _, err := dec.ReadToken(); err != nil {
+	present, err := Members(data)
+	if err != nil {
 		return err
 	}
-	for len(missing) > 0 && dec.PeekKind() == jsontext.KindString {
+	for _, name := range names {
+		if !slices.Contains(present, name) {
+			return fmt.Errorf("missing member %q", name)
+		}
+	}
+	return nil
+}
+
+// Members returns the names of the members of data, an object, that aren't
+// null, as null reads as absent, in the order of data. A reader calls it to
+// judge an object by the members it has, those it doesn't know included. See
+// values.md §3 in the spec.
+func Members(data []byte) ([]string, error) {
+	dec := jsontext.NewDecoder(bytes.NewReader(data))
+	if _, err := dec.ReadToken(); err != nil {
+		return nil, err
+	}
+	var names []string
+	for dec.PeekKind() == jsontext.KindString {
 		token, err := dec.ReadToken()
 		if err != nil {
-			return err
+			return nil, err
 		}
 		// the token is valid until the next call to dec
 		if name := token.String(); dec.PeekKind() != jsontext.KindNull {
-			missing = slices.DeleteFunc(missing, func(required string) bool { return required == name })
+			names = append(names, name)
 		}
 		if err := dec.SkipValue(); err != nil {
-			return err
+			return nil, err
 		}
 	}
-	if len(missing) > 0 {
-		return fmt.Errorf("missing member %q", missing[0])
-	}
-	return nil
+	return names, nil
 }
 
 var textUnmarshaler = reflect.TypeFor[encoding.TextUnmarshaler]()
