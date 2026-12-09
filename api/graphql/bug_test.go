@@ -15,6 +15,7 @@ import (
 	"github.com/git-bug/git-bug/api/graphql/models"
 	"github.com/git-bug/git-bug/cache"
 	"github.com/git-bug/git-bug/entities/bug"
+	"github.com/git-bug/git-bug/entity"
 	"github.com/git-bug/git-bug/entity/dag"
 	"github.com/git-bug/git-bug/misc/random_bugs"
 	"github.com/git-bug/git-bug/repository/repotest"
@@ -261,9 +262,16 @@ func TestBugHistory(t *testing.T) {
 		bugStatusOpen(input: {prefix: %[1]q}) { __typename }
 	}`, bugId, b.Snapshot().Comments[0].CombinedId()), &data)
 
-	// then the ones that dag defines for any entity
+	// then the dependencies, on a bug absent from the repository
 	b, err = rc.Bugs().ResolvePrefix(t.Context(), bugId)
 	require.NoError(t, err)
+	absentId := entity.DeriveId([]byte("absent"))
+	_, err = bug.AddDependency(b, rene, time.Now().Unix(), absentId, nil)
+	require.NoError(t, err)
+	_, err = bug.RemoveDependency(b, rene, time.Now().Unix(), absentId, nil)
+	require.NoError(t, err)
+
+	// and the ones that dag defines for any entity
 	_, err = b.SetMetadata(t.Context(), b.Id(), map[string]string{"key": "value"})
 	require.NoError(t, err)
 	b.Append(&bug.UnknownOperation{
@@ -317,6 +325,8 @@ func TestBugHistory(t *testing.T) {
 			... on BugEditCommentOperation { comment: target message }
 			... on BugLabelChangeOperation { added { name } removed { name } }
 			... on BugSetStatusOperation { status }
+			... on BugAddDependencyOperation { dependencyId }
+			... on BugRemoveDependencyOperation { dependencyId }
 			... on BugSetMetadataOperation { target }
 		} } } } }`, bugId), &data)
 
@@ -332,6 +342,8 @@ func TestBugHistory(t *testing.T) {
 			{"__typename": "BugSetStatusOperation", "status": "OPEN"},
 			{"__typename": "BugSetStatusOperation", "status": "CLOSED"},
 			{"__typename": "BugSetStatusOperation", "status": "OPEN"},
+			{"__typename": "BugAddDependencyOperation", "dependencyId": absentId.String()},
+			{"__typename": "BugRemoveDependencyOperation", "dependencyId": absentId.String()},
 			{"__typename": "BugSetMetadataOperation", "target": bugId},
 			{"__typename": "BugUnknownOperation"},
 		}, data.Repository.Bug.Operations.Nodes)
@@ -352,6 +364,8 @@ func TestBugHistory(t *testing.T) {
 			... on BugLabelChangeTimelineItem { added { name } removed { name } }
 			... on BugSetStatusTimelineItem { status }
 			... on BugSetTitleTimelineItem { title was }
+			... on BugAddDependencyTimelineItem { dependencyId }
+			... on BugRemoveDependencyTimelineItem { dependencyId }
 		} } } } }`, bugId), &data)
 
 		// an edition is in the history of its comment
@@ -378,6 +392,8 @@ func TestBugHistory(t *testing.T) {
 			{"__typename": "BugSetStatusTimelineItem", "status": "OPEN"},
 			{"__typename": "BugSetStatusTimelineItem", "status": "CLOSED"},
 			{"__typename": "BugSetStatusTimelineItem", "status": "OPEN"},
+			{"__typename": "BugAddDependencyTimelineItem", "dependencyId": absentId.String()},
+			{"__typename": "BugRemoveDependencyTimelineItem", "dependencyId": absentId.String()},
 		}, data.Repository.Bug.Timeline.Nodes)
 	})
 

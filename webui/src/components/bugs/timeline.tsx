@@ -152,6 +152,16 @@ const BUG_EDIT_COMMENT_MUTATION = graphql(`
 type TimelineData = ResultOf<typeof TIMELINE_ITEMS_FRAGMENT>;
 type TimelineNode = TimelineData["nodes"][number];
 
+// The kinds of items the timeline draws: the others, such as dependency
+// changes, are neither shown nor announced.
+const DRAWN_ITEMS = new Set<TimelineNode["__typename"]>([
+  "BugCreateTimelineItem",
+  "BugAddCommentTimelineItem",
+  "BugLabelChangeTimelineItem",
+  "BugSetStatusTimelineItem",
+  "BugSetTitleTimelineItem",
+]);
+
 // ── Timeline ─────────────────────────────────────────────────────────────────
 
 interface TimelineProps {
@@ -166,11 +176,12 @@ interface TimelineProps {
 // the bug id as key, so that another bug doesn't count as changes.
 export function Timeline({ repo, timeline }: TimelineProps) {
   const data = useFragment(TIMELINE_ITEMS_FRAGMENT, timeline);
-  const highlights = useTimelineChanges(data.nodes);
+  const nodes = data.nodes.filter((item) => DRAWN_ITEMS.has(item.__typename));
+  const highlights = useTimelineChanges(nodes);
 
   return (
     <div className="space-y-4">
-      {data.nodes.map((item) => (
+      {nodes.map((item) => (
         <div key={item.id} id={timelineItemId(item.id)} className="relative">
           <TimelineItem item={item} repo={repo} />
           {highlights.has(item.id) && (

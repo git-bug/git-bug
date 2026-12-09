@@ -14,6 +14,14 @@ func (bugRootSubResolver) BugAddCommentTimelineItem() graph.BugAddCommentTimelin
 	return &bugAddCommentTimelineItemResolver{}
 }
 
+func (bugRootSubResolver) BugAddDependencyOperation() graph.BugAddDependencyOperationResolver {
+	return &bugAddDependencyOperationResolver{}
+}
+
+func (bugRootSubResolver) BugAddDependencyTimelineItem() graph.BugAddDependencyTimelineItemResolver {
+	return &bugAddDependencyTimelineItem{}
+}
+
 func (r bugRootSubResolver) BugComment() graph.BugCommentResolver {
 	return &commentResolver{}
 }
@@ -40,6 +48,14 @@ func (bugRootSubResolver) BugLabelChangeOperation() graph.BugLabelChangeOperatio
 
 func (r bugRootSubResolver) BugLabelChangeTimelineItem() graph.BugLabelChangeTimelineItemResolver {
 	return &bugLabelChangeTimelineItem{}
+}
+
+func (bugRootSubResolver) BugRemoveDependencyOperation() graph.BugRemoveDependencyOperationResolver {
+	return &bugRemoveDependencyOperationResolver{}
+}
+
+func (bugRootSubResolver) BugRemoveDependencyTimelineItem() graph.BugRemoveDependencyTimelineItemResolver {
+	return &bugRemoveDependencyTimelineItem{}
 }
 
 func (bugRootSubResolver) BugSetStatusOperation() graph.BugSetStatusOperationResolver {

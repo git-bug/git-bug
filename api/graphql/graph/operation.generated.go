@@ -233,6 +233,11 @@ func (ec *executionContext) _Operation(ctx context.Context, sel ast.SelectionSet
 			return graphql.Null
 		}
 		return ec._BugSetMetadataOperation(ctx, sel, obj)
+	case *bug.RemoveDependencyOperation:
+		if obj == nil {
+			return graphql.Null
+		}
+		return ec._BugRemoveDependencyOperation(ctx, sel, obj)
 	case *bug.LabelChangeOperation:
 		if obj == nil {
 			return graphql.Null
@@ -248,6 +253,11 @@ func (ec *executionContext) _Operation(ctx context.Context, sel ast.SelectionSet
 			return graphql.Null
 		}
 		return ec._BugCreateOperation(ctx, sel, obj)
+	case *bug.AddDependencyOperation:
+		if obj == nil {
+			return graphql.Null
+		}
+		return ec._BugAddDependencyOperation(ctx, sel, obj)
 	case *bug.AddCommentOperation:
 		if obj == nil {
 			return graphql.Null

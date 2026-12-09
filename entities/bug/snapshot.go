@@ -18,10 +18,13 @@ var _ dag.Snapshot = &Snapshot{}
 type Snapshot struct {
 	id entity.Id
 
-	Status       common.Status
-	Title        string
-	Comments     []Comment
-	Labels       []common.Label
+	Status   common.Status
+	Title    string
+	Comments []Comment
+	Labels   []common.Label
+	// Dependencies holds the ids of the bugs that must be finished before this one
+	// can proceed, sorted. They may be absent from the repository.
+	Dependencies []entity.Id
 	Author       identity.Interface
 	Actors       []identity.Interface
 	Participants []identity.Interface
@@ -81,6 +84,7 @@ func (snap *Snapshot) Clone() *Snapshot {
 	clone := *snap
 	clone.Comments = slices.Clone(snap.Comments)
 	clone.Labels = slices.Clone(snap.Labels)
+	clone.Dependencies = slices.Clone(snap.Dependencies)
 	clone.Actors = slices.Clone(snap.Actors)
 	clone.Participants = slices.Clone(snap.Participants)
 	clone.Operations = slices.Clone(snap.Operations)
@@ -142,6 +146,12 @@ func (snap *Snapshot) SearchCommentByOpId(id entity.Id) (*Comment, error) {
 	}
 
 	return nil, fmt.Errorf("comment not found")
+}
+
+// HasDependency return true if the bug with this id is a dependency
+func (snap *Snapshot) HasDependency(id entity.Id) bool {
+	_, found := slices.BinarySearch(snap.Dependencies, id)
+	return found
 }
 
 // append the operation author to the actors list

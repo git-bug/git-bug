@@ -240,6 +240,7 @@ export type TimelineItemsFragment = { __typename: 'BugTimelineItemConnection', n
       { __typename: 'BugAddCommentTimelineItem', id: string, author: { __typename: 'Identity', id: string, displayName: string }, history: Array<{ __typename: 'BugCommentHistoryStep', author: { __typename: 'Identity', id: string, displayName: string } }> }
       & { ' $fragmentRefs'?: { 'BugAddCommentFieldsFragment': BugAddCommentFieldsFragment } }
     )
+    | { __typename: 'BugAddDependencyTimelineItem', id: string, author: { __typename: 'Identity', id: string, displayName: string } }
     | (
       { __typename: 'BugCreateTimelineItem', id: string, author: { __typename: 'Identity', id: string, displayName: string }, history: Array<{ __typename: 'BugCommentHistoryStep', author: { __typename: 'Identity', id: string, displayName: string } }> }
       & { ' $fragmentRefs'?: { 'BugCreateCommentFieldsFragment': BugCreateCommentFieldsFragment } }
@@ -248,6 +249,7 @@ export type TimelineItemsFragment = { __typename: 'BugTimelineItemConnection', n
       { __typename: 'BugLabelChangeTimelineItem', id: string, author: { __typename: 'Identity', id: string, displayName: string } }
       & { ' $fragmentRefs'?: { 'LabelChangeFieldsFragment': LabelChangeFieldsFragment } }
     )
+    | { __typename: 'BugRemoveDependencyTimelineItem', id: string, author: { __typename: 'Identity', id: string, displayName: string } }
     | (
       { __typename: 'BugSetStatusTimelineItem', status: Status, id: string, author: { __typename: 'Identity', id: string, displayName: string } }
       & { ' $fragmentRefs'?: { 'StatusChangeFieldsFragment': StatusChangeFieldsFragment } }
@@ -334,8 +336,10 @@ export type InterfaceFragmentQueryVariables = Exact<{ [key: string]: never; }>;
 
 export type InterfaceFragmentQuery = { repository: { __typename: 'Repository', name: string, bug: { __typename: 'Bug', id: string, timeline: { __typename: 'BugTimelineItemConnection', nodes: Array<
           | { __typename: 'BugAddCommentTimelineItem', id: string, author: { __typename: 'Identity', id: string } }
+          | { __typename: 'BugAddDependencyTimelineItem', id: string, author: { __typename: 'Identity', id: string } }
           | { __typename: 'BugCreateTimelineItem', id: string, author: { __typename: 'Identity', id: string } }
           | { __typename: 'BugLabelChangeTimelineItem', id: string, author: { __typename: 'Identity', id: string } }
+          | { __typename: 'BugRemoveDependencyTimelineItem', id: string, author: { __typename: 'Identity', id: string } }
           | { __typename: 'BugSetStatusTimelineItem', id: string, author: { __typename: 'Identity', id: string } }
           | { __typename: 'BugSetTitleTimelineItem', id: string, author: { __typename: 'Identity', id: string } }
         > } } | null } | null };

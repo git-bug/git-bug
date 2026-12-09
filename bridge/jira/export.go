@@ -312,6 +312,13 @@ func (je *jiraExporter) exportBug(ctx context.Context, b *cache.BugCache, out ch
 			continue
 		}
 
+		// dependencies are not exported yet, whoever their author: not marked as
+		// exported, so that they can be later
+		switch op.(type) {
+		case *bug.AddDependencyOperation, *bug.RemoveDependencyOperation:
+			continue
+		}
+
 		opAuthor := op.Author()
 		client, err := je.getClientForIdentity(opAuthor.Id())
 		if err != nil {

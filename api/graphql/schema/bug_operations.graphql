@@ -77,6 +77,34 @@ type BugLabelChangeOperation implements Operation & Authored
     removed: [Label!]!
 }
 
+"""An addition of a dependency: another bug that must be finished before this one can proceed."""
+type BugAddDependencyOperation implements Operation & Authored
+@goModel(model: "github.com/git-bug/git-bug/entities/bug.AddDependencyOperation") {
+    """The identifier of the operation"""
+    id: ID!
+    """The author of this object."""
+    author: Identity!
+    """The datetime when this operation was issued."""
+    date: Time! @goField(name: "Time")
+
+    """The identifier of the bug this one depends on. It may be absent from the repository."""
+    dependencyId: ID! @goField(name: "Dependency")
+}
+
+"""A removal of a dependency."""
+type BugRemoveDependencyOperation implements Operation & Authored
+@goModel(model: "github.com/git-bug/git-bug/entities/bug.RemoveDependencyOperation") {
+    """The identifier of the operation"""
+    id: ID!
+    """The author of this object."""
+    author: Identity!
+    """The datetime when this operation was issued."""
+    date: Time! @goField(name: "Time")
+
+    """The identifier of the bug this one no longer depends on. It may be absent from the repository."""
+    dependencyId: ID! @goField(name: "Dependency")
+}
+
 """An addition of metadata to another operation of the bug."""
 type BugSetMetadataOperation implements Operation & Authored
 @goModel(model: "github.com/git-bug/git-bug/entities/bug.SetMetadataOperation") {

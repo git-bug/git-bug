@@ -239,6 +239,16 @@ func (ec *executionContext) _Authored(ctx context.Context, sel ast.SelectionSet,
 			return graphql.Null
 		}
 		return ec._BugSetMetadataOperation(ctx, sel, obj)
+	case *bug.RemoveDependencyTimelineItem:
+		if obj == nil {
+			return graphql.Null
+		}
+		return ec._BugRemoveDependencyTimelineItem(ctx, sel, obj)
+	case *bug.RemoveDependencyOperation:
+		if obj == nil {
+			return graphql.Null
+		}
+		return ec._BugRemoveDependencyOperation(ctx, sel, obj)
 	case *bug.LabelChangeTimelineItem:
 		if obj == nil {
 			return graphql.Null
@@ -264,6 +274,16 @@ func (ec *executionContext) _Authored(ctx context.Context, sel ast.SelectionSet,
 			return graphql.Null
 		}
 		return ec._BugCreateOperation(ctx, sel, obj)
+	case *bug.AddDependencyTimelineItem:
+		if obj == nil {
+			return graphql.Null
+		}
+		return ec._BugAddDependencyTimelineItem(ctx, sel, obj)
+	case *bug.AddDependencyOperation:
+		if obj == nil {
+			return graphql.Null
+		}
+		return ec._BugAddDependencyOperation(ctx, sel, obj)
 	case *bug.AddCommentTimelineItem:
 		if obj == nil {
 			return graphql.Null
