@@ -60,6 +60,14 @@ func (bugRemoveDependencyOperationResolver) Author(_ context.Context, obj *bug.R
 	return models.NewLoadedIdentity(obj.Author()), nil
 }
 
+var _ graph.BugAssigneeChangeOperationResolver = bugAssigneeChangeOperationResolver{}
+
+type bugAssigneeChangeOperationResolver struct{}
+
+func (bugAssigneeChangeOperationResolver) Author(_ context.Context, obj *bug.AssigneeChangeOperation) (models.IdentityWrapper, error) {
+	return models.NewLoadedIdentity(obj.Author()), nil
+}
+
 var _ graph.BugSetStatusOperationResolver = bugSetStatusOperationResolver{}
 
 type bugSetStatusOperationResolver struct{}

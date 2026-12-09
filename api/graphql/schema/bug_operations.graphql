@@ -105,6 +105,22 @@ type BugRemoveDependencyOperation implements Operation & Authored
     dependencyId: ID! @goField(name: "Dependency")
 }
 
+"""A change of the assignees of a bug: the identities in charge of it."""
+type BugAssigneeChangeOperation implements Operation & Authored
+@goModel(model: "github.com/git-bug/git-bug/entities/bug.AssigneeChangeOperation") {
+    """The identifier of the operation"""
+    id: ID!
+    """The author of this object."""
+    author: Identity!
+    """The datetime when this operation was issued."""
+    date: Time! @goField(name: "Time")
+
+    """The identifiers of the identities assigned. They may be absent from the repository."""
+    addedIds: [ID!]! @goField(name: "Added")
+    """The identifiers of the identities unassigned. They may be absent from the repository."""
+    removedIds: [ID!]! @goField(name: "Removed")
+}
+
 """An addition of metadata to another operation of the bug."""
 type BugSetMetadataOperation implements Operation & Authored
 @goModel(model: "github.com/git-bug/git-bug/entities/bug.SetMetadataOperation") {

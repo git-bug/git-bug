@@ -144,8 +144,8 @@ func testCases(t *testing.T, repo *cache.RepoCache) []*testCase {
 	}
 }
 
-// The dependencies of a bug are not exported, nor marked as such.
-func TestExportDependencies(t *testing.T) {
+// The dependencies and the assignees of a bug are not exported, nor marked as such.
+func TestExportUnsupported(t *testing.T) {
 	backend, err := cache.NewRepoCacheNoEvents(repotest.NewGoGitRepo(t, false), nil)
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, backend.Close()) })
@@ -164,6 +164,8 @@ func TestExportDependencies(t *testing.T) {
 	require.NoError(t, err)
 	removed, err := bug.RemoveDependency(b, author, unix, dependency, nil)
 	require.NoError(t, err)
+	_, assigned, err := bug.ChangeAssignees(b, author, unix, []entity.Id{author.Id()}, nil, nil)
+	require.NoError(t, err)
 	require.NoError(t, b.Commit(t.Context()))
 
 	exporter := &githubExporter{
@@ -180,9 +182,10 @@ func TestExportDependencies(t *testing.T) {
 	}
 
 	ops := b.Snapshot().Operations
-	require.Len(t, ops, 3)
+	require.Len(t, ops, 4)
 	require.Equal(t, added.Id(), ops[1].Id())
 	require.Equal(t, removed.Id(), ops[2].Id())
+	require.Equal(t, assigned.Id(), ops[3].Id())
 	for _, op := range ops[1:] {
 		_, exported := op.GetMetadata(metaKeyGithubId)
 		require.False(t, exported)

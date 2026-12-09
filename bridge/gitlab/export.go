@@ -385,7 +385,7 @@ func (ge *gitlabExporter) exportBug(ctx context.Context, b *cache.BugCache, out 
 			out <- core.NewExportLabelChange(b.Id())
 			id = bugGitlabID
 
-		case *bug.AddDependencyOperation, *bug.RemoveDependencyOperation:
+		case *bug.AddDependencyOperation, *bug.RemoveDependencyOperation, *bug.AssigneeChangeOperation:
 			// not supported yet: not marked as exported, so that it can be later
 			continue
 

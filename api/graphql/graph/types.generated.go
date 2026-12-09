@@ -274,6 +274,16 @@ func (ec *executionContext) _Authored(ctx context.Context, sel ast.SelectionSet,
 			return graphql.Null
 		}
 		return ec._BugCreateOperation(ctx, sel, obj)
+	case *bug.AssigneeChangeTimelineItem:
+		if obj == nil {
+			return graphql.Null
+		}
+		return ec._BugAssigneeChangeTimelineItem(ctx, sel, obj)
+	case *bug.AssigneeChangeOperation:
+		if obj == nil {
+			return graphql.Null
+		}
+		return ec._BugAssigneeChangeOperation(ctx, sel, obj)
 	case *bug.AddDependencyTimelineItem:
 		if obj == nil {
 			return graphql.Null

@@ -253,6 +253,11 @@ func (ec *executionContext) _Operation(ctx context.Context, sel ast.SelectionSet
 			return graphql.Null
 		}
 		return ec._BugCreateOperation(ctx, sel, obj)
+	case *bug.AssigneeChangeOperation:
+		if obj == nil {
+			return graphql.Null
+		}
+		return ec._BugAssigneeChangeOperation(ctx, sel, obj)
 	case *bug.AddDependencyOperation:
 		if obj == nil {
 			return graphql.Null

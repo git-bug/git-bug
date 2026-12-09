@@ -26,6 +26,37 @@ func TestLabelChangeSerialize(t *testing.T) {
 	})
 }
 
+func TestLabelChangeApply(t *testing.T) {
+	repo := repository.NewMockRepo()
+	rene, err := identity.NewIdentity(repo, "René Descartes", "rene@descartes.fr")
+	require.NoError(t, err)
+	unix := time.Now().Unix()
+
+	// apply returns the bug after the given operations, applied in this order
+	apply := func(ops ...Operation) *Snapshot {
+		snap := &Snapshot{}
+		NewCreateOp(rene, unix, "title", "message", nil).Apply(snap)
+		for _, op := range ops {
+			op.Apply(snap)
+		}
+		return snap
+	}
+
+	t.Run("sorted", func(t *testing.T) {
+		snap := apply(NewLabelChangeOperation(rene, unix, []common.Label{"c", "a", "b"}, nil))
+		require.Equal(t, []common.Label{"a", "b", "c"}, snap.Labels)
+
+		NewLabelChangeOperation(rene, unix, []common.Label{"d"}, []common.Label{"b"}).Apply(snap)
+		require.Equal(t, []common.Label{"a", "c", "d"}, snap.Labels)
+	})
+
+	t.Run("in both lists, removed", func(t *testing.T) {
+		both := NewLabelChangeOperation(rene, unix, []common.Label{"a"}, []common.Label{"a"})
+		require.Empty(t, apply(both).Labels)
+		require.Empty(t, apply(NewLabelChangeOperation(rene, unix, []common.Label{"a"}, nil), both).Labels)
+	})
+}
+
 // A label change is judged by the allowed labels of its era, see config.md §9.3
 // in the spec.
 func TestLabelChangeAllowed(t *testing.T) {

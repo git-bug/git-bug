@@ -39,6 +39,7 @@ func TestValidate(t *testing.T) {
 		NewLabelChangeOperation(rene, unix, []common.Label{"added"}, []common.Label{"removed"}),
 		NewAddDependencyOp(rene, unix, entity.DeriveId([]byte("dependency"))),
 		NewRemoveDependencyOp(rene, unix, entity.DeriveId([]byte("dependency"))),
+		NewAssigneeChangeOp(rene, unix, []entity.Id{entity.DeriveId([]byte("added"))}, []entity.Id{entity.DeriveId([]byte("removed"))}),
 
 		// an author whose identity is invalid: the identity is judged on its own
 		NewSetStatusOp(makeIdentity(t, "", "rene@descartes.fr"), unix, common.ClosedStatus),
@@ -85,6 +86,10 @@ func TestValidate(t *testing.T) {
 		NewAddDependencyOp(rene, unix, "invalid"),
 		NewRemoveDependencyOp(rene, unix, ""),
 		NewRemoveDependencyOp(rene, unix, "invalid"),
+		NewAssigneeChangeOp(rene, unix, nil, nil),
+		NewAssigneeChangeOp(rene, unix, []entity.Id{}, []entity.Id{}),
+		NewAssigneeChangeOp(rene, unix, []entity.Id{"invalid"}, nil),
+		NewAssigneeChangeOp(rene, unix, nil, []entity.Id{""}),
 	}
 
 	for i, op := range bad {
@@ -255,6 +260,9 @@ func TestValidityExamples(t *testing.T) {
 		{"a value that is null in a map", `{"type":8,"target":"ad3fe2d371f680ae2b9d012631fe2602ebf99efedcb8fdca7a926d65ba85056e","new_metadata":{"github-id":null}}`, false},
 		{"without a dependency", `{"type":10}`, false},
 		{"a dependency that is null is absent", `{"type":11,"dependency":null}`, false},
+		{"neither added nor removed", `{"type":12}`, false},
+		{"an array that is null is absent: neither added nor removed", `{"type":12,"removed":null}`, false},
+		{"an identity ID has 64 characters", `{"type":12,"added":["63f11b2fffac2a312850b87431cb37e1f2f423b6"]}`, false},
 		// not in the spec
 		{"a value that is null in metadata", `{"type":3,"message":"","metadata":{"github-id":null}}`, false},
 	}

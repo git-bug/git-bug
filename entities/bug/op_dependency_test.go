@@ -142,31 +142,41 @@ func TestChangeDependencies(t *testing.T) {
 	// not a bug of the repository
 	absent := entity.DeriveId([]byte("absent"))
 
-	b, _, err := Create(rene, unix, "title", "message", nil, nil)
-	require.NoError(t, err)
+	// newBug returns a bug with the given dependencies
+	newBug := func(t *testing.T, dependencies ...entity.Id) *Bug {
+		t.Helper()
+		b, _, err := Create(rene, unix, "title", "message", nil, nil)
+		require.NoError(t, err)
+		for _, id := range dependencies {
+			b.Append(NewAddDependencyOp(rene, unix, id))
+		}
+		return b
+	}
 
 	// requireRefused checks that a change failed, without an operation
-	requireRefused := func(t *testing.T, change func() error) {
+	requireRefused := func(t *testing.T, b *Bug, change func(b *Bug) error) {
 		t.Helper()
 		before := len(b.Operations())
-		require.Error(t, change())
+		require.Error(t, change(b))
 		require.Len(t, b.Operations(), before)
 	}
-	add := func(id entity.Id) func() error {
-		return func() error { _, err := AddDependency(b, rene, unix, id, nil); return err }
+	add := func(id entity.Id) func(b *Bug) error {
+		return func(b *Bug) error { _, err := AddDependency(b, rene, unix, id, nil); return err }
 	}
-	remove := func(id entity.Id) func() error {
-		return func() error { _, err := RemoveDependency(b, rene, unix, id, nil); return err }
+	remove := func(id entity.Id) func(b *Bug) error {
+		return func(b *Bug) error { _, err := RemoveDependency(b, rene, unix, id, nil); return err }
 	}
 
 	t.Run("refused", func(t *testing.T) {
-		requireRefused(t, add("invalid"))
-		requireRefused(t, add(b.Id()))
-		requireRefused(t, remove("invalid"))
-		requireRefused(t, remove(absent))
+		b := newBug(t)
+		requireRefused(t, b, add("invalid"))
+		requireRefused(t, b, add(b.Id()))
+		requireRefused(t, b, remove("invalid"))
+		requireRefused(t, b, remove(absent))
 	})
 
 	t.Run("added once", func(t *testing.T) {
+		b := newBug(t)
 		op, err := AddDependency(b, rene, unix, absent, map[string]string{"key": "value"})
 		require.NoError(t, err)
 		value, ok := op.GetMetadata("key")
@@ -174,10 +184,11 @@ func TestChangeDependencies(t *testing.T) {
 		require.Equal(t, "value", value)
 		require.Equal(t, []entity.Id{absent}, b.Compile().Dependencies)
 
-		requireRefused(t, add(absent))
+		requireRefused(t, b, add(absent))
 	})
 
 	t.Run("removed once", func(t *testing.T) {
+		b := newBug(t, absent)
 		op, err := RemoveDependency(b, rene, unix, absent, map[string]string{"key": "value"})
 		require.NoError(t, err)
 		value, ok := op.GetMetadata("key")
@@ -185,6 +196,6 @@ func TestChangeDependencies(t *testing.T) {
 		require.Equal(t, "value", value)
 		require.Empty(t, b.Compile().Dependencies)
 
-		requireRefused(t, remove(absent))
+		requireRefused(t, b, remove(absent))
 	})
 }

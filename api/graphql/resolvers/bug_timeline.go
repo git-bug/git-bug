@@ -122,3 +122,16 @@ func (bugRemoveDependencyTimelineItem) Date(_ context.Context, obj *bug.RemoveDe
 	t := obj.UnixTime.Time()
 	return &t, nil
 }
+
+var _ graph.BugAssigneeChangeTimelineItemResolver = bugAssigneeChangeTimelineItem{}
+
+type bugAssigneeChangeTimelineItem struct{}
+
+func (bugAssigneeChangeTimelineItem) Author(_ context.Context, obj *bug.AssigneeChangeTimelineItem) (models.IdentityWrapper, error) {
+	return models.NewLoadedIdentity(obj.Author), nil
+}
+
+func (bugAssigneeChangeTimelineItem) Date(_ context.Context, obj *bug.AssigneeChangeTimelineItem) (*time.Time, error) {
+	t := obj.UnixTime.Time()
+	return &t, nil
+}

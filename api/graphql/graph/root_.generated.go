@@ -30,6 +30,8 @@ type ResolverRoot interface {
 	BugAddCommentTimelineItem() BugAddCommentTimelineItemResolver
 	BugAddDependencyOperation() BugAddDependencyOperationResolver
 	BugAddDependencyTimelineItem() BugAddDependencyTimelineItemResolver
+	BugAssigneeChangeOperation() BugAssigneeChangeOperationResolver
+	BugAssigneeChangeTimelineItem() BugAssigneeChangeTimelineItemResolver
 	BugComment() BugCommentResolver
 	BugCommentHistoryStep() BugCommentHistoryStepResolver
 	BugCreateOperation() BugCreateOperationResolver
@@ -129,6 +131,22 @@ type ComplexityRoot struct {
 		CombinedId func(childComplexity int) int
 		Date       func(childComplexity int) int
 		Dependency func(childComplexity int) int
+	}
+
+	BugAssigneeChangeOperation struct {
+		Added   func(childComplexity int) int
+		Author  func(childComplexity int) int
+		Id      func(childComplexity int) int
+		Removed func(childComplexity int) int
+		Time    func(childComplexity int) int
+	}
+
+	BugAssigneeChangeTimelineItem struct {
+		Added      func(childComplexity int) int
+		Author     func(childComplexity int) int
+		CombinedId func(childComplexity int) int
+		Date       func(childComplexity int) int
+		Removed    func(childComplexity int) int
 	}
 
 	BugChangeLabelPayload struct {
@@ -859,6 +877,68 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.BugAddDependencyTimelineItem.Dependency(childComplexity), true
+
+	case "BugAssigneeChangeOperation.addedIds":
+		if e.ComplexityRoot.BugAssigneeChangeOperation.Added == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BugAssigneeChangeOperation.Added(childComplexity), true
+	case "BugAssigneeChangeOperation.author":
+		if e.ComplexityRoot.BugAssigneeChangeOperation.Author == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BugAssigneeChangeOperation.Author(childComplexity), true
+	case "BugAssigneeChangeOperation.id":
+		if e.ComplexityRoot.BugAssigneeChangeOperation.Id == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BugAssigneeChangeOperation.Id(childComplexity), true
+	case "BugAssigneeChangeOperation.removedIds":
+		if e.ComplexityRoot.BugAssigneeChangeOperation.Removed == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BugAssigneeChangeOperation.Removed(childComplexity), true
+	case "BugAssigneeChangeOperation.date":
+		if e.ComplexityRoot.BugAssigneeChangeOperation.Time == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BugAssigneeChangeOperation.Time(childComplexity), true
+
+	case "BugAssigneeChangeTimelineItem.addedIds":
+		if e.ComplexityRoot.BugAssigneeChangeTimelineItem.Added == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BugAssigneeChangeTimelineItem.Added(childComplexity), true
+	case "BugAssigneeChangeTimelineItem.author":
+		if e.ComplexityRoot.BugAssigneeChangeTimelineItem.Author == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BugAssigneeChangeTimelineItem.Author(childComplexity), true
+	case "BugAssigneeChangeTimelineItem.id":
+		if e.ComplexityRoot.BugAssigneeChangeTimelineItem.CombinedId == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BugAssigneeChangeTimelineItem.CombinedId(childComplexity), true
+	case "BugAssigneeChangeTimelineItem.date":
+		if e.ComplexityRoot.BugAssigneeChangeTimelineItem.Date == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BugAssigneeChangeTimelineItem.Date(childComplexity), true
+	case "BugAssigneeChangeTimelineItem.removedIds":
+		if e.ComplexityRoot.BugAssigneeChangeTimelineItem.Removed == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BugAssigneeChangeTimelineItem.Removed(childComplexity), true
 
 	case "BugChangeLabelPayload.bug":
 		if e.ComplexityRoot.BugChangeLabelPayload.Bug == nil {
@@ -3001,6 +3081,22 @@ type BugRemoveDependencyOperation implements Operation & Authored
     dependencyId: ID! @goField(name: "Dependency")
 }
 
+"""A change of the assignees of a bug: the identities in charge of it."""
+type BugAssigneeChangeOperation implements Operation & Authored
+@goModel(model: "github.com/git-bug/git-bug/entities/bug.AssigneeChangeOperation") {
+    """The identifier of the operation"""
+    id: ID!
+    """The author of this object."""
+    author: Identity!
+    """The datetime when this operation was issued."""
+    date: Time! @goField(name: "Time")
+
+    """The identifiers of the identities assigned. They may be absent from the repository."""
+    addedIds: [ID!]! @goField(name: "Added")
+    """The identifiers of the identities unassigned. They may be absent from the repository."""
+    removedIds: [ID!]! @goField(name: "Removed")
+}
+
 """An addition of metadata to another operation of the bug."""
 type BugSetMetadataOperation implements Operation & Authored
 @goModel(model: "github.com/git-bug/git-bug/entities/bug.SetMetadataOperation") {
@@ -3142,6 +3238,19 @@ type BugRemoveDependencyTimelineItem implements BugTimelineItem & Authored
     date: Time!
     """The identifier of the bug this one no longer depends on. It may be absent from the repository."""
     dependencyId: ID! @goField(name: "Dependency")
+}
+
+"""BugAssigneeChangeTimelineItem is a BugTimelineItem that represent a change of the assignees of a bug"""
+type BugAssigneeChangeTimelineItem implements BugTimelineItem & Authored
+@goModel(model: "github.com/git-bug/git-bug/entities/bug.AssigneeChangeTimelineItem") {
+    """The identifier of the source operation"""
+    id: CombinedId! @goField(name: "CombinedId")
+    author: Identity!
+    date: Time!
+    """The identifiers of the identities assigned. They may be absent from the repository."""
+    addedIds: [ID!]! @goField(name: "Added")
+    """The identifiers of the identities unassigned. They may be absent from the repository."""
+    removedIds: [ID!]! @goField(name: "Removed")
 }
 `, BuiltIn: false},
 	{Name: "../schema/directives.graphql", Input: `# Below are directives defined by gqlgen, see https://gqlgen.com/config/

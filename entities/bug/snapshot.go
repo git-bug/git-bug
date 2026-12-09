@@ -22,6 +22,9 @@ type Snapshot struct {
 	Title    string
 	Comments []Comment
 	Labels   []common.Label
+	// Assignees holds the ids of the identities in charge of the bug, sorted. They
+	// may be absent from the repository.
+	Assignees []entity.Id
 	// Dependencies holds the ids of the bugs that must be finished before this one
 	// can proceed, sorted. They may be absent from the repository.
 	Dependencies []entity.Id
@@ -84,6 +87,7 @@ func (snap *Snapshot) Clone() *Snapshot {
 	clone := *snap
 	clone.Comments = slices.Clone(snap.Comments)
 	clone.Labels = slices.Clone(snap.Labels)
+	clone.Assignees = slices.Clone(snap.Assignees)
 	clone.Dependencies = slices.Clone(snap.Dependencies)
 	clone.Actors = slices.Clone(snap.Actors)
 	clone.Participants = slices.Clone(snap.Participants)
@@ -146,6 +150,12 @@ func (snap *Snapshot) SearchCommentByOpId(id entity.Id) (*Comment, error) {
 	}
 
 	return nil, fmt.Errorf("comment not found")
+}
+
+// HasAssignee return true if the identity with this id is an assignee
+func (snap *Snapshot) HasAssignee(id entity.Id) bool {
+	_, found := slices.BinarySearch(snap.Assignees, id)
+	return found
 }
 
 // HasDependency return true if the bug with this id is a dependency

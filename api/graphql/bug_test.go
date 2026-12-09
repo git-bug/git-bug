@@ -271,6 +271,12 @@ func TestBugHistory(t *testing.T) {
 	_, err = bug.RemoveDependency(b, rene, time.Now().Unix(), absentId, nil)
 	require.NoError(t, err)
 
+	// then the assignees, one of them absent from the repository
+	_, _, err = bug.ChangeAssignees(b, rene, time.Now().Unix(), []entity.Id{rene.Id(), absentId}, nil, nil)
+	require.NoError(t, err)
+	_, _, err = bug.ChangeAssignees(b, rene, time.Now().Unix(), nil, []entity.Id{absentId}, nil)
+	require.NoError(t, err)
+
 	// and the ones that dag defines for any entity
 	_, err = b.SetMetadata(t.Context(), b.Id(), map[string]string{"key": "value"})
 	require.NoError(t, err)
@@ -327,6 +333,7 @@ func TestBugHistory(t *testing.T) {
 			... on BugSetStatusOperation { status }
 			... on BugAddDependencyOperation { dependencyId }
 			... on BugRemoveDependencyOperation { dependencyId }
+			... on BugAssigneeChangeOperation { addedIds removedIds }
 			... on BugSetMetadataOperation { target }
 		} } } } }`, bugId), &data)
 
@@ -344,6 +351,8 @@ func TestBugHistory(t *testing.T) {
 			{"__typename": "BugSetStatusOperation", "status": "OPEN"},
 			{"__typename": "BugAddDependencyOperation", "dependencyId": absentId.String()},
 			{"__typename": "BugRemoveDependencyOperation", "dependencyId": absentId.String()},
+			{"__typename": "BugAssigneeChangeOperation", "addedIds": []any{rene.Id().String(), absentId.String()}, "removedIds": []any{}},
+			{"__typename": "BugAssigneeChangeOperation", "addedIds": []any{}, "removedIds": []any{absentId.String()}},
 			{"__typename": "BugSetMetadataOperation", "target": bugId},
 			{"__typename": "BugUnknownOperation"},
 		}, data.Repository.Bug.Operations.Nodes)
@@ -366,6 +375,7 @@ func TestBugHistory(t *testing.T) {
 			... on BugSetTitleTimelineItem { title was }
 			... on BugAddDependencyTimelineItem { dependencyId }
 			... on BugRemoveDependencyTimelineItem { dependencyId }
+			... on BugAssigneeChangeTimelineItem { addedIds removedIds }
 		} } } } }`, bugId), &data)
 
 		// an edition is in the history of its comment
@@ -394,6 +404,8 @@ func TestBugHistory(t *testing.T) {
 			{"__typename": "BugSetStatusTimelineItem", "status": "OPEN"},
 			{"__typename": "BugAddDependencyTimelineItem", "dependencyId": absentId.String()},
 			{"__typename": "BugRemoveDependencyTimelineItem", "dependencyId": absentId.String()},
+			{"__typename": "BugAssigneeChangeTimelineItem", "addedIds": []any{rene.Id().String(), absentId.String()}, "removedIds": []any{}},
+			{"__typename": "BugAssigneeChangeTimelineItem", "addedIds": []any{}, "removedIds": []any{absentId.String()}},
 		}, data.Repository.Bug.Timeline.Nodes)
 	})
 

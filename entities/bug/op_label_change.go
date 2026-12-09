@@ -3,7 +3,7 @@ package bug
 import (
 	"fmt"
 	"io"
-	"sort"
+	"slices"
 	"strconv"
 
 	"github.com/git-bug/git-bug/entities/common"
@@ -29,7 +29,8 @@ func (op *LabelChangeOperation) Id() entity.Id {
 // Apply applies the operation. A label it adds that the config of its era
 // doesn't allow is not added, see config.LabelsSection.Allowed: it is left out of
 // the snapshot, timeline included. Its other added labels, and the labels it
-// removes, apply.
+// removes, apply: it adds them, then removes, so that a label in both is not set
+// after it.
 func (op *LabelChangeOperation) Apply(snapshot *Snapshot) {
 	labels := snapshot.configFor(op).Labels
 	added := make([]common.Label, 0, len(op.Added))
@@ -45,33 +46,16 @@ func (op *LabelChangeOperation) Apply(snapshot *Snapshot) {
 
 	snapshot.addActor(op.Author())
 
-	// Add in the set
-AddLoop:
-	for _, added := range added {
-		for _, label := range snapshot.Labels {
-			if label == added {
-				// Already exist
-				continue AddLoop
-			}
-		}
-
-		snapshot.Labels = append(snapshot.Labels, added)
-	}
-
-	// Remove in the set
-	for _, removed := range op.Removed {
-		for i, label := range snapshot.Labels {
-			if label == removed {
-				snapshot.Labels[i] = snapshot.Labels[len(snapshot.Labels)-1]
-				snapshot.Labels = snapshot.Labels[:len(snapshot.Labels)-1]
-			}
+	for _, label := range added {
+		if i, found := slices.BinarySearch(snapshot.Labels, label); !found {
+			snapshot.Labels = slices.Insert(snapshot.Labels, i, label)
 		}
 	}
-
-	// Sort
-	sort.Slice(snapshot.Labels, func(i, j int) bool {
-		return string(snapshot.Labels[i]) < string(snapshot.Labels[j])
-	})
+	for _, label := range op.Removed {
+		if i, found := slices.BinarySearch(snapshot.Labels, label); found {
+			snapshot.Labels = slices.Delete(snapshot.Labels, i, i+1)
+		}
+	}
 
 	id := op.Id()
 	item := &LabelChangeTimelineItem{
@@ -235,13 +219,7 @@ func ForceChangeLabels(b Mutable, author identity.Interface, unixTime int64, add
 }
 
 func labelExist(labels []common.Label, label common.Label) bool {
-	for _, l := range labels {
-		if l == label {
-			return true
-		}
-	}
-
-	return false
+	return slices.Contains(labels, label)
 }
 
 type LabelChangeStatus int

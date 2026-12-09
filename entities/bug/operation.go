@@ -22,6 +22,7 @@ const (
 	_ // reserved: setting the parent of a bug, not implemented yet
 	AddDependencyOp
 	RemoveDependencyOp
+	AssigneeChangeOp
 )
 
 // Operation define the interface to fulfill for an edit operation of a Bug
@@ -54,6 +55,8 @@ func operationUnmarshaler(_ context.Context, raw json.RawMessage, resolvers enti
 		op, required = &AddCommentOperation{}, []string{"message"}
 	case AddDependencyOp:
 		op = &AddDependencyOperation{}
+	case AssigneeChangeOp:
+		op = &AssigneeChangeOperation{}
 	case CreateOp:
 		op, required = &CreateOperation{}, []string{"message"}
 	case EditCommentOp:
