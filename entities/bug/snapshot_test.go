@@ -35,7 +35,7 @@ func TestSnapshotClone(t *testing.T) {
 		return snap
 	}
 
-	// in the order of the dependencies of a bug
+	// in the order of the assignees and the dependencies of a bug
 	first, second, third := entity.Id("1"), entity.Id("2"), entity.Id("3")
 
 	create := NewCreateOp(rene, unix, "title", "create", nil)
@@ -45,11 +45,12 @@ func TestSnapshotClone(t *testing.T) {
 		NewLabelChangeOperation(rene, unix, []common.Label{"first", "second"}, nil),
 		NewAddDependencyOp(rene, unix, first),
 		NewAddDependencyOp(rene, unix, second),
+		NewAssigneeChangeOp(rene, unix, []entity.Id{first, second}, nil),
 	}
 
 	// one of each kind of operation that changes the snapshot: the comment edit and
-	// the removals of a label and a dependency modify existing elements in place, the
-	// others append
+	// the removals of a label, a dependency and an assignee modify existing elements
+	// in place, the others append
 	more := []Operation{
 		NewEditCommentOp(isaac, unix, create.Id(), "create edited", nil),
 		NewAddCommentOp(isaac, unix, "another comment", nil),
@@ -58,6 +59,7 @@ func TestSnapshotClone(t *testing.T) {
 		NewLabelChangeOperation(isaac, unix, []common.Label{"third"}, []common.Label{"first"}),
 		NewRemoveDependencyOp(isaac, unix, first),
 		NewAddDependencyOp(isaac, unix, third),
+		NewAssigneeChangeOp(isaac, unix, nil, []entity.Id{first}),
 	}
 
 	orig := apply(base...)

@@ -22,6 +22,14 @@ func (bugRootSubResolver) BugAddDependencyTimelineItem() graph.BugAddDependencyT
 	return &bugAddDependencyTimelineItem{}
 }
 
+func (bugRootSubResolver) BugAssigneeChangeOperation() graph.BugAssigneeChangeOperationResolver {
+	return &bugAssigneeChangeOperationResolver{}
+}
+
+func (bugRootSubResolver) BugAssigneeChangeTimelineItem() graph.BugAssigneeChangeTimelineItemResolver {
+	return &bugAssigneeChangeTimelineItem{}
+}
+
 func (r bugRootSubResolver) BugComment() graph.BugCommentResolver {
 	return &commentResolver{}
 }

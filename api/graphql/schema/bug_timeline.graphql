@@ -115,3 +115,16 @@ type BugRemoveDependencyTimelineItem implements BugTimelineItem & Authored
     """The identifier of the bug this one no longer depends on. It may be absent from the repository."""
     dependencyId: ID! @goField(name: "Dependency")
 }
+
+"""BugAssigneeChangeTimelineItem is a BugTimelineItem that represent a change of the assignees of a bug"""
+type BugAssigneeChangeTimelineItem implements BugTimelineItem & Authored
+@goModel(model: "github.com/git-bug/git-bug/entities/bug.AssigneeChangeTimelineItem") {
+    """The identifier of the source operation"""
+    id: CombinedId! @goField(name: "CombinedId")
+    author: Identity!
+    date: Time!
+    """The identifiers of the identities assigned. They may be absent from the repository."""
+    addedIds: [ID!]! @goField(name: "Added")
+    """The identifiers of the identities unassigned. They may be absent from the repository."""
+    removedIds: [ID!]! @goField(name: "Removed")
+}

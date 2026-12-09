@@ -7,6 +7,8 @@
       "BugAddCommentTimelineItem",
       "BugAddDependencyOperation",
       "BugAddDependencyTimelineItem",
+      "BugAssigneeChangeOperation",
+      "BugAssigneeChangeTimelineItem",
       "BugComment",
       "BugCommentHistoryStep",
       "BugCreateOperation",
@@ -26,6 +28,7 @@
     "BugTimelineItem": [
       "BugAddCommentTimelineItem",
       "BugAddDependencyTimelineItem",
+      "BugAssigneeChangeTimelineItem",
       "BugCreateTimelineItem",
       "BugLabelChangeTimelineItem",
       "BugRemoveDependencyTimelineItem",
@@ -39,6 +42,7 @@
     "Operation": [
       "BugAddCommentOperation",
       "BugAddDependencyOperation",
+      "BugAssigneeChangeOperation",
       "BugCreateOperation",
       "BugEditCommentOperation",
       "BugLabelChangeOperation",
@@ -58,6 +62,8 @@
       "BugAddCommentTimelineItem",
       "BugAddDependencyOperation",
       "BugAddDependencyTimelineItem",
+      "BugAssigneeChangeOperation",
+      "BugAssigneeChangeTimelineItem",
       "BugComment",
       "BugCommentHistoryStep",
       "BugCreateOperation",
@@ -77,6 +83,7 @@
     "BugTimelineItem": [
       "BugAddCommentTimelineItem",
       "BugAddDependencyTimelineItem",
+      "BugAssigneeChangeTimelineItem",
       "BugCreateTimelineItem",
       "BugLabelChangeTimelineItem",
       "BugRemoveDependencyTimelineItem",
@@ -90,6 +97,7 @@
     "Operation": [
       "BugAddCommentOperation",
       "BugAddDependencyOperation",
+      "BugAssigneeChangeOperation",
       "BugCreateOperation",
       "BugEditCommentOperation",
       "BugLabelChangeOperation",

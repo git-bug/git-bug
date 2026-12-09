@@ -27,6 +27,9 @@ type BugAddCommentOperationResolver interface {
 type BugAddDependencyOperationResolver interface {
 	Author(ctx context.Context, obj *bug.AddDependencyOperation) (models.IdentityWrapper, error)
 }
+type BugAssigneeChangeOperationResolver interface {
+	Author(ctx context.Context, obj *bug.AssigneeChangeOperation) (models.IdentityWrapper, error)
+}
 type BugCreateOperationResolver interface {
 	Author(ctx context.Context, obj *bug.CreateOperation) (models.IdentityWrapper, error)
 }
@@ -283,6 +286,130 @@ func (ec *executionContext) _BugAddDependencyOperation_dependencyId(ctx context.
 }
 func (ec *executionContext) fieldContext_BugAddDependencyOperation_dependencyId(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
 	return graphql.NewScalarFieldContext("BugAddDependencyOperation", field, false, false, "ID")
+}
+
+func (ec *executionContext) _BugAssigneeChangeOperation_id(ctx context.Context, field graphql.CollectedField, obj *bug.AssigneeChangeOperation) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_BugAssigneeChangeOperation_id(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Id(), nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v entity.Id) graphql.Marshaler {
+			return ec.marshalNID2githubᚗcomᚋgitᚑbugᚋgitᚑbugᚋentityᚐId(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_BugAssigneeChangeOperation_id(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("BugAssigneeChangeOperation", field, true, false, "ID")
+}
+
+func (ec *executionContext) _BugAssigneeChangeOperation_author(ctx context.Context, field graphql.CollectedField, obj *bug.AssigneeChangeOperation) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_BugAssigneeChangeOperation_author(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return ec.Resolvers.BugAssigneeChangeOperation().Author(ctx, obj)
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v models.IdentityWrapper) graphql.Marshaler {
+			return ec.marshalNIdentity2githubᚗcomᚋgitᚑbugᚋgitᚑbugᚋapiᚋgraphqlᚋmodelsᚐIdentityWrapper(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_BugAssigneeChangeOperation_author(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "BugAssigneeChangeOperation",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_Identity(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _BugAssigneeChangeOperation_date(ctx context.Context, field graphql.CollectedField, obj *bug.AssigneeChangeOperation) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_BugAssigneeChangeOperation_date(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Time(), nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v time.Time) graphql.Marshaler {
+			return ec.marshalNTime2timeᚐTime(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_BugAssigneeChangeOperation_date(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("BugAssigneeChangeOperation", field, true, false, "Time")
+}
+
+func (ec *executionContext) _BugAssigneeChangeOperation_addedIds(ctx context.Context, field graphql.CollectedField, obj *bug.AssigneeChangeOperation) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_BugAssigneeChangeOperation_addedIds(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Added, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v []entity.Id) graphql.Marshaler {
+			return ec.marshalNID2ᚕgithubᚗcomᚋgitᚑbugᚋgitᚑbugᚋentityᚐIdᚄ(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_BugAssigneeChangeOperation_addedIds(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("BugAssigneeChangeOperation", field, false, false, "ID")
+}
+
+func (ec *executionContext) _BugAssigneeChangeOperation_removedIds(ctx context.Context, field graphql.CollectedField, obj *bug.AssigneeChangeOperation) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_BugAssigneeChangeOperation_removedIds(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Removed, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v []entity.Id) graphql.Marshaler {
+			return ec.marshalNID2ᚕgithubᚗcomᚋgitᚑbugᚋgitᚑbugᚋentityᚐIdᚄ(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_BugAssigneeChangeOperation_removedIds(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("BugAssigneeChangeOperation", field, false, false, "ID")
 }
 
 func (ec *executionContext) _BugCreateOperation_id(ctx context.Context, field graphql.CollectedField, obj *bug.CreateOperation) (ret graphql.Marshaler) {
@@ -1321,6 +1448,60 @@ func (ec *executionContext) _BugAddDependencyOperation(ctx context.Context, sel 
 			}
 		case "dependencyId":
 			out.Values[i] = ec._BugAddDependencyOperation_dependencyId(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				atomic.AddUint32(&out.Invalids, 1)
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
+	}
+
+	return out
+}
+
+var bugAssigneeChangeOperationImplementors = []string{"BugAssigneeChangeOperation", "Operation", "Authored"}
+
+func (ec *executionContext) _BugAssigneeChangeOperation(ctx context.Context, sel ast.SelectionSet, obj *bug.AssigneeChangeOperation) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, bugAssigneeChangeOperationImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := graphql.NewDeferredGroup(ctx)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("BugAssigneeChangeOperation")
+		case "id":
+			out.Values[i] = ec._BugAssigneeChangeOperation_id(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				atomic.AddUint32(&out.Invalids, 1)
+			}
+		case "author":
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._BugAssigneeChangeOperation_author(ctx, field, obj)
+				})
+		case "date":
+			out.Values[i] = ec._BugAssigneeChangeOperation_date(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				atomic.AddUint32(&out.Invalids, 1)
+			}
+		case "addedIds":
+			out.Values[i] = ec._BugAssigneeChangeOperation_addedIds(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				atomic.AddUint32(&out.Invalids, 1)
+			}
+		case "removedIds":
+			out.Values[i] = ec._BugAssigneeChangeOperation_removedIds(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
 				atomic.AddUint32(&out.Invalids, 1)
 			}
