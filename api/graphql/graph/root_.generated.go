@@ -25,6 +25,23 @@ func NewExecutableSchema(cfg Config) graphql.ExecutableSchema {
 type Config = graphql.Config[ResolverRoot, DirectiveRoot, ComplexityRoot]
 
 type ResolverRoot interface {
+	Board() BoardResolver
+	BoardAddColumnOperation() BoardAddColumnOperationResolver
+	BoardAddItemDraftOperation() BoardAddItemDraftOperationResolver
+	BoardAddItemEntityOperation() BoardAddItemEntityOperationResolver
+	BoardBugItem() BoardBugItemResolver
+	BoardColumn() BoardColumnResolver
+	BoardConvertDraftOperation() BoardConvertDraftOperationResolver
+	BoardCreateOperation() BoardCreateOperationResolver
+	BoardEditColumnOperation() BoardEditColumnOperationResolver
+	BoardEditDraftOperation() BoardEditDraftOperationResolver
+	BoardMoveItemOperation() BoardMoveItemOperationResolver
+	BoardRemoveColumnOperation() BoardRemoveColumnOperationResolver
+	BoardRemoveItemOperation() BoardRemoveItemOperationResolver
+	BoardSetDescriptionOperation() BoardSetDescriptionOperationResolver
+	BoardSetMetadataOperation() BoardSetMetadataOperationResolver
+	BoardSetTitleOperation() BoardSetTitleOperationResolver
+	BoardUnknownOperation() BoardUnknownOperationResolver
 	Bug() BugResolver
 	BugAddCommentOperation() BugAddCommentOperationResolver
 	BugAddCommentTimelineItem() BugAddCommentTimelineItemResolver
@@ -63,6 +80,267 @@ type DirectiveRoot struct {
 }
 
 type ComplexityRoot struct {
+	Board struct {
+		Actors             func(childComplexity int, after *string, before *string, first *int, last *int) int
+		Columns            func(childComplexity int) int
+		CreatedAt          func(childComplexity int) int
+		Description        func(childComplexity int) int
+		HumanID            func(childComplexity int) int
+		Id                 func(childComplexity int) int
+		Items              func(childComplexity int, after *string, before *string, first *int, last *int) int
+		ItemsWithoutColumn func(childComplexity int, after *string, before *string, first *int, last *int) int
+		LastEdit           func(childComplexity int) int
+		Operations         func(childComplexity int, after *string, before *string, first *int, last *int) int
+		Title              func(childComplexity int) int
+	}
+
+	BoardAddBugPayload struct {
+		Board            func(childComplexity int) int
+		ClientMutationID func(childComplexity int) int
+		Item             func(childComplexity int) int
+		Operation        func(childComplexity int) int
+	}
+
+	BoardAddColumnOperation struct {
+		Author          func(childComplexity int) int
+		Id              func(childComplexity int) int
+		Name            func(childComplexity int) int
+		PriorityOrdered func(childComplexity int) int
+		Time            func(childComplexity int) int
+	}
+
+	BoardAddColumnPayload struct {
+		Board            func(childComplexity int) int
+		ClientMutationID func(childComplexity int) int
+		Column           func(childComplexity int) int
+		Operation        func(childComplexity int) int
+	}
+
+	BoardAddDraftPayload struct {
+		Board            func(childComplexity int) int
+		ClientMutationID func(childComplexity int) int
+		Item             func(childComplexity int) int
+		Operation        func(childComplexity int) int
+	}
+
+	BoardAddItemDraftOperation struct {
+		Author func(childComplexity int) int
+		Id     func(childComplexity int) int
+		Time   func(childComplexity int) int
+		Title  func(childComplexity int) int
+	}
+
+	BoardAddItemEntityOperation struct {
+		Author    func(childComplexity int) int
+		EntityId  func(childComplexity int) int
+		Id        func(childComplexity int) int
+		Namespace func(childComplexity int) int
+		Time      func(childComplexity int) int
+	}
+
+	BoardBugItem struct {
+		AddedAt func(childComplexity int) int
+		Author  func(childComplexity int) int
+		Bug     func(childComplexity int) int
+		BugId   func(childComplexity int) int
+		Column  func(childComplexity int) int
+		Id      func(childComplexity int) int
+		Title   func(childComplexity int) int
+	}
+
+	BoardColumn struct {
+		CombinedId      func(childComplexity int) int
+		Items           func(childComplexity int, after *string, before *string, first *int, last *int) int
+		Name            func(childComplexity int) int
+		PriorityOrdered func(childComplexity int) int
+	}
+
+	BoardConnection struct {
+		Edges      func(childComplexity int) int
+		Nodes      func(childComplexity int) int
+		PageInfo   func(childComplexity int) int
+		TotalCount func(childComplexity int) int
+	}
+
+	BoardConvertDraftOperation struct {
+		Author    func(childComplexity int) int
+		EntityId  func(childComplexity int) int
+		Id        func(childComplexity int) int
+		Item      func(childComplexity int) int
+		Namespace func(childComplexity int) int
+		Time      func(childComplexity int) int
+	}
+
+	BoardConvertDraftPayload struct {
+		Board            func(childComplexity int) int
+		Bug              func(childComplexity int) int
+		BugOperation     func(childComplexity int) int
+		ClientMutationID func(childComplexity int) int
+		Operation        func(childComplexity int) int
+	}
+
+	BoardCreateOperation struct {
+		Author      func(childComplexity int) int
+		Description func(childComplexity int) int
+		Id          func(childComplexity int) int
+		Time        func(childComplexity int) int
+		Title       func(childComplexity int) int
+	}
+
+	BoardCreatePayload struct {
+		Board            func(childComplexity int) int
+		ClientMutationID func(childComplexity int) int
+		Operation        func(childComplexity int) int
+	}
+
+	BoardDraftItem struct {
+		AddedAt func(childComplexity int) int
+		Author  func(childComplexity int) int
+		Column  func(childComplexity int) int
+		Id      func(childComplexity int) int
+		Title   func(childComplexity int) int
+	}
+
+	BoardEdge struct {
+		Cursor func(childComplexity int) int
+		Node   func(childComplexity int) int
+	}
+
+	BoardEditColumnOperation struct {
+		Author          func(childComplexity int) int
+		Column          func(childComplexity int) int
+		Id              func(childComplexity int) int
+		Name            func(childComplexity int) int
+		PriorityOrdered func(childComplexity int) int
+		Time            func(childComplexity int) int
+	}
+
+	BoardEditColumnPayload struct {
+		Board            func(childComplexity int) int
+		ClientMutationID func(childComplexity int) int
+		Operation        func(childComplexity int) int
+	}
+
+	BoardEditDraftOperation struct {
+		Author func(childComplexity int) int
+		Id     func(childComplexity int) int
+		Item   func(childComplexity int) int
+		Time   func(childComplexity int) int
+		Title  func(childComplexity int) int
+	}
+
+	BoardEditDraftPayload struct {
+		Board            func(childComplexity int) int
+		ClientMutationID func(childComplexity int) int
+		Operation        func(childComplexity int) int
+	}
+
+	BoardItemConnection struct {
+		Edges      func(childComplexity int) int
+		Nodes      func(childComplexity int) int
+		PageInfo   func(childComplexity int) int
+		TotalCount func(childComplexity int) int
+	}
+
+	BoardItemEdge struct {
+		Cursor func(childComplexity int) int
+		Node   func(childComplexity int) int
+	}
+
+	BoardMoveColumnPayload struct {
+		Board            func(childComplexity int) int
+		ClientMutationID func(childComplexity int) int
+		Operation        func(childComplexity int) int
+	}
+
+	BoardMoveItemOperation struct {
+		Author func(childComplexity int) int
+		Id     func(childComplexity int) int
+		Item   func(childComplexity int) int
+		Time   func(childComplexity int) int
+	}
+
+	BoardMoveItemsPayload struct {
+		Board            func(childComplexity int) int
+		ClientMutationID func(childComplexity int) int
+		Operations       func(childComplexity int) int
+	}
+
+	BoardRemoveColumnOperation struct {
+		Author func(childComplexity int) int
+		Column func(childComplexity int) int
+		Id     func(childComplexity int) int
+		Time   func(childComplexity int) int
+	}
+
+	BoardRemoveColumnPayload struct {
+		Board            func(childComplexity int) int
+		ClientMutationID func(childComplexity int) int
+		Operation        func(childComplexity int) int
+	}
+
+	BoardRemoveItemOperation struct {
+		Author func(childComplexity int) int
+		Id     func(childComplexity int) int
+		Item   func(childComplexity int) int
+		Time   func(childComplexity int) int
+	}
+
+	BoardRemoveItemPayload struct {
+		Board            func(childComplexity int) int
+		ClientMutationID func(childComplexity int) int
+		Operation        func(childComplexity int) int
+	}
+
+	BoardSetDescriptionOperation struct {
+		Author      func(childComplexity int) int
+		Description func(childComplexity int) int
+		Id          func(childComplexity int) int
+		Time        func(childComplexity int) int
+	}
+
+	BoardSetDescriptionPayload struct {
+		Board            func(childComplexity int) int
+		ClientMutationID func(childComplexity int) int
+		Operation        func(childComplexity int) int
+	}
+
+	BoardSetMetadataOperation struct {
+		Author func(childComplexity int) int
+		Id     func(childComplexity int) int
+		Target func(childComplexity int) int
+		Time   func(childComplexity int) int
+	}
+
+	BoardSetTitleOperation struct {
+		Author func(childComplexity int) int
+		Id     func(childComplexity int) int
+		Time   func(childComplexity int) int
+		Title  func(childComplexity int) int
+	}
+
+	BoardSetTitlePayload struct {
+		Board            func(childComplexity int) int
+		ClientMutationID func(childComplexity int) int
+		Operation        func(childComplexity int) int
+	}
+
+	BoardUnknownItem struct {
+		AddedAt   func(childComplexity int) int
+		Author    func(childComplexity int) int
+		Column    func(childComplexity int) int
+		EntityId  func(childComplexity int) int
+		Id        func(childComplexity int) int
+		Namespace func(childComplexity int) int
+		Title     func(childComplexity int) int
+	}
+
+	BoardUnknownOperation struct {
+		Author func(childComplexity int) int
+		Id     func(childComplexity int) int
+		Time   func(childComplexity int) int
+	}
+
 	Bug struct {
 		Actors       func(childComplexity int, after *string, before *string, first *int, last *int) int
 		Author       func(childComplexity int) int
@@ -485,6 +763,19 @@ type ComplexityRoot struct {
 	}
 
 	Mutation struct {
+		BoardAddBug            func(childComplexity int, input models.BoardAddBugInput) int
+		BoardAddColumn         func(childComplexity int, input models.BoardAddColumnInput) int
+		BoardAddDraft          func(childComplexity int, input models.BoardAddDraftInput) int
+		BoardConvertDraft      func(childComplexity int, input models.BoardConvertDraftInput) int
+		BoardCreate            func(childComplexity int, input models.BoardCreateInput) int
+		BoardEditColumn        func(childComplexity int, input models.BoardEditColumnInput) int
+		BoardEditDraft         func(childComplexity int, input models.BoardEditDraftInput) int
+		BoardMoveColumn        func(childComplexity int, input models.BoardMoveColumnInput) int
+		BoardMoveItems         func(childComplexity int, input models.BoardMoveItemsInput) int
+		BoardRemoveColumn      func(childComplexity int, input models.BoardRemoveColumnInput) int
+		BoardRemoveItem        func(childComplexity int, input models.BoardRemoveItemInput) int
+		BoardSetDescription    func(childComplexity int, input models.BoardSetDescriptionInput) int
+		BoardSetTitle          func(childComplexity int, input models.BoardSetTitleInput) int
 		BugAddComment          func(childComplexity int, input models.BugAddCommentInput) int
 		BugAddCommentAndClose  func(childComplexity int, input models.BugAddCommentAndCloseInput) int
 		BugAddCommentAndReopen func(childComplexity int, input models.BugAddCommentAndReopenInput) int
@@ -521,9 +812,11 @@ type ComplexityRoot struct {
 	}
 
 	Repository struct {
+		AllBoards     func(childComplexity int, after *string, before *string, first *int, last *int) int
 		AllBugs       func(childComplexity int, after *string, before *string, first *int, last *int, query *string) int
 		AllIdentities func(childComplexity int, after *string, before *string, first *int, last *int) int
 		Blob          func(childComplexity int, ref string, path string) int
+		Board         func(childComplexity int, prefix string) int
 		Bug           func(childComplexity int, prefix string) int
 		Commit        func(childComplexity int, hash string) int
 		Commits       func(childComplexity int, after *string, first *int, ref string, path *string, since *time.Time, until *time.Time) int
@@ -568,6 +861,985 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 	ec := newExecutionContext(nil, e, nil)
 	_ = ec
 	switch typeName + "." + field {
+
+	case "Board.actors":
+		if e.ComplexityRoot.Board.Actors == nil {
+			break
+		}
+
+		args, err := ec.field_Board_actors_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Board.Actors(childComplexity, args["after"].(*string), args["before"].(*string), args["first"].(*int), args["last"].(*int)), true
+	case "Board.columns":
+		if e.ComplexityRoot.Board.Columns == nil {
+			break
+		}
+
+		return e.ComplexityRoot.Board.Columns(childComplexity), true
+	case "Board.createdAt":
+		if e.ComplexityRoot.Board.CreatedAt == nil {
+			break
+		}
+
+		return e.ComplexityRoot.Board.CreatedAt(childComplexity), true
+	case "Board.description":
+		if e.ComplexityRoot.Board.Description == nil {
+			break
+		}
+
+		return e.ComplexityRoot.Board.Description(childComplexity), true
+	case "Board.humanId":
+		if e.ComplexityRoot.Board.HumanID == nil {
+			break
+		}
+
+		return e.ComplexityRoot.Board.HumanID(childComplexity), true
+	case "Board.id":
+		if e.ComplexityRoot.Board.Id == nil {
+			break
+		}
+
+		return e.ComplexityRoot.Board.Id(childComplexity), true
+	case "Board.items":
+		if e.ComplexityRoot.Board.Items == nil {
+			break
+		}
+
+		args, err := ec.field_Board_items_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Board.Items(childComplexity, args["after"].(*string), args["before"].(*string), args["first"].(*int), args["last"].(*int)), true
+	case "Board.itemsWithoutColumn":
+		if e.ComplexityRoot.Board.ItemsWithoutColumn == nil {
+			break
+		}
+
+		args, err := ec.field_Board_itemsWithoutColumn_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Board.ItemsWithoutColumn(childComplexity, args["after"].(*string), args["before"].(*string), args["first"].(*int), args["last"].(*int)), true
+	case "Board.lastEdit":
+		if e.ComplexityRoot.Board.LastEdit == nil {
+			break
+		}
+
+		return e.ComplexityRoot.Board.LastEdit(childComplexity), true
+	case "Board.operations":
+		if e.ComplexityRoot.Board.Operations == nil {
+			break
+		}
+
+		args, err := ec.field_Board_operations_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Board.Operations(childComplexity, args["after"].(*string), args["before"].(*string), args["first"].(*int), args["last"].(*int)), true
+	case "Board.title":
+		if e.ComplexityRoot.Board.Title == nil {
+			break
+		}
+
+		return e.ComplexityRoot.Board.Title(childComplexity), true
+
+	case "BoardAddBugPayload.board":
+		if e.ComplexityRoot.BoardAddBugPayload.Board == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardAddBugPayload.Board(childComplexity), true
+	case "BoardAddBugPayload.clientMutationId":
+		if e.ComplexityRoot.BoardAddBugPayload.ClientMutationID == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardAddBugPayload.ClientMutationID(childComplexity), true
+	case "BoardAddBugPayload.item":
+		if e.ComplexityRoot.BoardAddBugPayload.Item == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardAddBugPayload.Item(childComplexity), true
+	case "BoardAddBugPayload.operation":
+		if e.ComplexityRoot.BoardAddBugPayload.Operation == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardAddBugPayload.Operation(childComplexity), true
+
+	case "BoardAddColumnOperation.author":
+		if e.ComplexityRoot.BoardAddColumnOperation.Author == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardAddColumnOperation.Author(childComplexity), true
+	case "BoardAddColumnOperation.id":
+		if e.ComplexityRoot.BoardAddColumnOperation.Id == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardAddColumnOperation.Id(childComplexity), true
+	case "BoardAddColumnOperation.name":
+		if e.ComplexityRoot.BoardAddColumnOperation.Name == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardAddColumnOperation.Name(childComplexity), true
+	case "BoardAddColumnOperation.priorityOrdered":
+		if e.ComplexityRoot.BoardAddColumnOperation.PriorityOrdered == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardAddColumnOperation.PriorityOrdered(childComplexity), true
+	case "BoardAddColumnOperation.date":
+		if e.ComplexityRoot.BoardAddColumnOperation.Time == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardAddColumnOperation.Time(childComplexity), true
+
+	case "BoardAddColumnPayload.board":
+		if e.ComplexityRoot.BoardAddColumnPayload.Board == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardAddColumnPayload.Board(childComplexity), true
+	case "BoardAddColumnPayload.clientMutationId":
+		if e.ComplexityRoot.BoardAddColumnPayload.ClientMutationID == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardAddColumnPayload.ClientMutationID(childComplexity), true
+	case "BoardAddColumnPayload.column":
+		if e.ComplexityRoot.BoardAddColumnPayload.Column == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardAddColumnPayload.Column(childComplexity), true
+	case "BoardAddColumnPayload.operation":
+		if e.ComplexityRoot.BoardAddColumnPayload.Operation == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardAddColumnPayload.Operation(childComplexity), true
+
+	case "BoardAddDraftPayload.board":
+		if e.ComplexityRoot.BoardAddDraftPayload.Board == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardAddDraftPayload.Board(childComplexity), true
+	case "BoardAddDraftPayload.clientMutationId":
+		if e.ComplexityRoot.BoardAddDraftPayload.ClientMutationID == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardAddDraftPayload.ClientMutationID(childComplexity), true
+	case "BoardAddDraftPayload.item":
+		if e.ComplexityRoot.BoardAddDraftPayload.Item == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardAddDraftPayload.Item(childComplexity), true
+	case "BoardAddDraftPayload.operation":
+		if e.ComplexityRoot.BoardAddDraftPayload.Operation == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardAddDraftPayload.Operation(childComplexity), true
+
+	case "BoardAddItemDraftOperation.author":
+		if e.ComplexityRoot.BoardAddItemDraftOperation.Author == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardAddItemDraftOperation.Author(childComplexity), true
+	case "BoardAddItemDraftOperation.id":
+		if e.ComplexityRoot.BoardAddItemDraftOperation.Id == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardAddItemDraftOperation.Id(childComplexity), true
+	case "BoardAddItemDraftOperation.date":
+		if e.ComplexityRoot.BoardAddItemDraftOperation.Time == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardAddItemDraftOperation.Time(childComplexity), true
+	case "BoardAddItemDraftOperation.title":
+		if e.ComplexityRoot.BoardAddItemDraftOperation.Title == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardAddItemDraftOperation.Title(childComplexity), true
+
+	case "BoardAddItemEntityOperation.author":
+		if e.ComplexityRoot.BoardAddItemEntityOperation.Author == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardAddItemEntityOperation.Author(childComplexity), true
+	case "BoardAddItemEntityOperation.entityId":
+		if e.ComplexityRoot.BoardAddItemEntityOperation.EntityId == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardAddItemEntityOperation.EntityId(childComplexity), true
+	case "BoardAddItemEntityOperation.id":
+		if e.ComplexityRoot.BoardAddItemEntityOperation.Id == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardAddItemEntityOperation.Id(childComplexity), true
+	case "BoardAddItemEntityOperation.namespace":
+		if e.ComplexityRoot.BoardAddItemEntityOperation.Namespace == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardAddItemEntityOperation.Namespace(childComplexity), true
+	case "BoardAddItemEntityOperation.date":
+		if e.ComplexityRoot.BoardAddItemEntityOperation.Time == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardAddItemEntityOperation.Time(childComplexity), true
+
+	case "BoardBugItem.addedAt":
+		if e.ComplexityRoot.BoardBugItem.AddedAt == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardBugItem.AddedAt(childComplexity), true
+	case "BoardBugItem.author":
+		if e.ComplexityRoot.BoardBugItem.Author == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardBugItem.Author(childComplexity), true
+	case "BoardBugItem.bug":
+		if e.ComplexityRoot.BoardBugItem.Bug == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardBugItem.Bug(childComplexity), true
+	case "BoardBugItem.bugId":
+		if e.ComplexityRoot.BoardBugItem.BugId == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardBugItem.BugId(childComplexity), true
+	case "BoardBugItem.column":
+		if e.ComplexityRoot.BoardBugItem.Column == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardBugItem.Column(childComplexity), true
+	case "BoardBugItem.id":
+		if e.ComplexityRoot.BoardBugItem.Id == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardBugItem.Id(childComplexity), true
+	case "BoardBugItem.title":
+		if e.ComplexityRoot.BoardBugItem.Title == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardBugItem.Title(childComplexity), true
+
+	case "BoardColumn.id":
+		if e.ComplexityRoot.BoardColumn.CombinedId == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardColumn.CombinedId(childComplexity), true
+	case "BoardColumn.items":
+		if e.ComplexityRoot.BoardColumn.Items == nil {
+			break
+		}
+
+		args, err := ec.field_BoardColumn_items_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.BoardColumn.Items(childComplexity, args["after"].(*string), args["before"].(*string), args["first"].(*int), args["last"].(*int)), true
+	case "BoardColumn.name":
+		if e.ComplexityRoot.BoardColumn.Name == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardColumn.Name(childComplexity), true
+	case "BoardColumn.priorityOrdered":
+		if e.ComplexityRoot.BoardColumn.PriorityOrdered == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardColumn.PriorityOrdered(childComplexity), true
+
+	case "BoardConnection.edges":
+		if e.ComplexityRoot.BoardConnection.Edges == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardConnection.Edges(childComplexity), true
+	case "BoardConnection.nodes":
+		if e.ComplexityRoot.BoardConnection.Nodes == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardConnection.Nodes(childComplexity), true
+	case "BoardConnection.pageInfo":
+		if e.ComplexityRoot.BoardConnection.PageInfo == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardConnection.PageInfo(childComplexity), true
+	case "BoardConnection.totalCount":
+		if e.ComplexityRoot.BoardConnection.TotalCount == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardConnection.TotalCount(childComplexity), true
+
+	case "BoardConvertDraftOperation.author":
+		if e.ComplexityRoot.BoardConvertDraftOperation.Author == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardConvertDraftOperation.Author(childComplexity), true
+	case "BoardConvertDraftOperation.entityId":
+		if e.ComplexityRoot.BoardConvertDraftOperation.EntityId == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardConvertDraftOperation.EntityId(childComplexity), true
+	case "BoardConvertDraftOperation.id":
+		if e.ComplexityRoot.BoardConvertDraftOperation.Id == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardConvertDraftOperation.Id(childComplexity), true
+	case "BoardConvertDraftOperation.item":
+		if e.ComplexityRoot.BoardConvertDraftOperation.Item == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardConvertDraftOperation.Item(childComplexity), true
+	case "BoardConvertDraftOperation.namespace":
+		if e.ComplexityRoot.BoardConvertDraftOperation.Namespace == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardConvertDraftOperation.Namespace(childComplexity), true
+	case "BoardConvertDraftOperation.date":
+		if e.ComplexityRoot.BoardConvertDraftOperation.Time == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardConvertDraftOperation.Time(childComplexity), true
+
+	case "BoardConvertDraftPayload.board":
+		if e.ComplexityRoot.BoardConvertDraftPayload.Board == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardConvertDraftPayload.Board(childComplexity), true
+	case "BoardConvertDraftPayload.bug":
+		if e.ComplexityRoot.BoardConvertDraftPayload.Bug == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardConvertDraftPayload.Bug(childComplexity), true
+	case "BoardConvertDraftPayload.bugOperation":
+		if e.ComplexityRoot.BoardConvertDraftPayload.BugOperation == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardConvertDraftPayload.BugOperation(childComplexity), true
+	case "BoardConvertDraftPayload.clientMutationId":
+		if e.ComplexityRoot.BoardConvertDraftPayload.ClientMutationID == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardConvertDraftPayload.ClientMutationID(childComplexity), true
+	case "BoardConvertDraftPayload.operation":
+		if e.ComplexityRoot.BoardConvertDraftPayload.Operation == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardConvertDraftPayload.Operation(childComplexity), true
+
+	case "BoardCreateOperation.author":
+		if e.ComplexityRoot.BoardCreateOperation.Author == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardCreateOperation.Author(childComplexity), true
+	case "BoardCreateOperation.description":
+		if e.ComplexityRoot.BoardCreateOperation.Description == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardCreateOperation.Description(childComplexity), true
+	case "BoardCreateOperation.id":
+		if e.ComplexityRoot.BoardCreateOperation.Id == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardCreateOperation.Id(childComplexity), true
+	case "BoardCreateOperation.date":
+		if e.ComplexityRoot.BoardCreateOperation.Time == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardCreateOperation.Time(childComplexity), true
+	case "BoardCreateOperation.title":
+		if e.ComplexityRoot.BoardCreateOperation.Title == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardCreateOperation.Title(childComplexity), true
+
+	case "BoardCreatePayload.board":
+		if e.ComplexityRoot.BoardCreatePayload.Board == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardCreatePayload.Board(childComplexity), true
+	case "BoardCreatePayload.clientMutationId":
+		if e.ComplexityRoot.BoardCreatePayload.ClientMutationID == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardCreatePayload.ClientMutationID(childComplexity), true
+	case "BoardCreatePayload.operation":
+		if e.ComplexityRoot.BoardCreatePayload.Operation == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardCreatePayload.Operation(childComplexity), true
+
+	case "BoardDraftItem.addedAt":
+		if e.ComplexityRoot.BoardDraftItem.AddedAt == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardDraftItem.AddedAt(childComplexity), true
+	case "BoardDraftItem.author":
+		if e.ComplexityRoot.BoardDraftItem.Author == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardDraftItem.Author(childComplexity), true
+	case "BoardDraftItem.column":
+		if e.ComplexityRoot.BoardDraftItem.Column == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardDraftItem.Column(childComplexity), true
+	case "BoardDraftItem.id":
+		if e.ComplexityRoot.BoardDraftItem.Id == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardDraftItem.Id(childComplexity), true
+	case "BoardDraftItem.title":
+		if e.ComplexityRoot.BoardDraftItem.Title == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardDraftItem.Title(childComplexity), true
+
+	case "BoardEdge.cursor":
+		if e.ComplexityRoot.BoardEdge.Cursor == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardEdge.Cursor(childComplexity), true
+	case "BoardEdge.node":
+		if e.ComplexityRoot.BoardEdge.Node == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardEdge.Node(childComplexity), true
+
+	case "BoardEditColumnOperation.author":
+		if e.ComplexityRoot.BoardEditColumnOperation.Author == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardEditColumnOperation.Author(childComplexity), true
+	case "BoardEditColumnOperation.column":
+		if e.ComplexityRoot.BoardEditColumnOperation.Column == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardEditColumnOperation.Column(childComplexity), true
+	case "BoardEditColumnOperation.id":
+		if e.ComplexityRoot.BoardEditColumnOperation.Id == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardEditColumnOperation.Id(childComplexity), true
+	case "BoardEditColumnOperation.name":
+		if e.ComplexityRoot.BoardEditColumnOperation.Name == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardEditColumnOperation.Name(childComplexity), true
+	case "BoardEditColumnOperation.priorityOrdered":
+		if e.ComplexityRoot.BoardEditColumnOperation.PriorityOrdered == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardEditColumnOperation.PriorityOrdered(childComplexity), true
+	case "BoardEditColumnOperation.date":
+		if e.ComplexityRoot.BoardEditColumnOperation.Time == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardEditColumnOperation.Time(childComplexity), true
+
+	case "BoardEditColumnPayload.board":
+		if e.ComplexityRoot.BoardEditColumnPayload.Board == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardEditColumnPayload.Board(childComplexity), true
+	case "BoardEditColumnPayload.clientMutationId":
+		if e.ComplexityRoot.BoardEditColumnPayload.ClientMutationID == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardEditColumnPayload.ClientMutationID(childComplexity), true
+	case "BoardEditColumnPayload.operation":
+		if e.ComplexityRoot.BoardEditColumnPayload.Operation == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardEditColumnPayload.Operation(childComplexity), true
+
+	case "BoardEditDraftOperation.author":
+		if e.ComplexityRoot.BoardEditDraftOperation.Author == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardEditDraftOperation.Author(childComplexity), true
+	case "BoardEditDraftOperation.id":
+		if e.ComplexityRoot.BoardEditDraftOperation.Id == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardEditDraftOperation.Id(childComplexity), true
+	case "BoardEditDraftOperation.item":
+		if e.ComplexityRoot.BoardEditDraftOperation.Item == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardEditDraftOperation.Item(childComplexity), true
+	case "BoardEditDraftOperation.date":
+		if e.ComplexityRoot.BoardEditDraftOperation.Time == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardEditDraftOperation.Time(childComplexity), true
+	case "BoardEditDraftOperation.title":
+		if e.ComplexityRoot.BoardEditDraftOperation.Title == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardEditDraftOperation.Title(childComplexity), true
+
+	case "BoardEditDraftPayload.board":
+		if e.ComplexityRoot.BoardEditDraftPayload.Board == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardEditDraftPayload.Board(childComplexity), true
+	case "BoardEditDraftPayload.clientMutationId":
+		if e.ComplexityRoot.BoardEditDraftPayload.ClientMutationID == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardEditDraftPayload.ClientMutationID(childComplexity), true
+	case "BoardEditDraftPayload.operation":
+		if e.ComplexityRoot.BoardEditDraftPayload.Operation == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardEditDraftPayload.Operation(childComplexity), true
+
+	case "BoardItemConnection.edges":
+		if e.ComplexityRoot.BoardItemConnection.Edges == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardItemConnection.Edges(childComplexity), true
+	case "BoardItemConnection.nodes":
+		if e.ComplexityRoot.BoardItemConnection.Nodes == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardItemConnection.Nodes(childComplexity), true
+	case "BoardItemConnection.pageInfo":
+		if e.ComplexityRoot.BoardItemConnection.PageInfo == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardItemConnection.PageInfo(childComplexity), true
+	case "BoardItemConnection.totalCount":
+		if e.ComplexityRoot.BoardItemConnection.TotalCount == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardItemConnection.TotalCount(childComplexity), true
+
+	case "BoardItemEdge.cursor":
+		if e.ComplexityRoot.BoardItemEdge.Cursor == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardItemEdge.Cursor(childComplexity), true
+	case "BoardItemEdge.node":
+		if e.ComplexityRoot.BoardItemEdge.Node == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardItemEdge.Node(childComplexity), true
+
+	case "BoardMoveColumnPayload.board":
+		if e.ComplexityRoot.BoardMoveColumnPayload.Board == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardMoveColumnPayload.Board(childComplexity), true
+	case "BoardMoveColumnPayload.clientMutationId":
+		if e.ComplexityRoot.BoardMoveColumnPayload.ClientMutationID == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardMoveColumnPayload.ClientMutationID(childComplexity), true
+	case "BoardMoveColumnPayload.operation":
+		if e.ComplexityRoot.BoardMoveColumnPayload.Operation == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardMoveColumnPayload.Operation(childComplexity), true
+
+	case "BoardMoveItemOperation.author":
+		if e.ComplexityRoot.BoardMoveItemOperation.Author == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardMoveItemOperation.Author(childComplexity), true
+	case "BoardMoveItemOperation.id":
+		if e.ComplexityRoot.BoardMoveItemOperation.Id == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardMoveItemOperation.Id(childComplexity), true
+	case "BoardMoveItemOperation.item":
+		if e.ComplexityRoot.BoardMoveItemOperation.Item == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardMoveItemOperation.Item(childComplexity), true
+	case "BoardMoveItemOperation.date":
+		if e.ComplexityRoot.BoardMoveItemOperation.Time == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardMoveItemOperation.Time(childComplexity), true
+
+	case "BoardMoveItemsPayload.board":
+		if e.ComplexityRoot.BoardMoveItemsPayload.Board == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardMoveItemsPayload.Board(childComplexity), true
+	case "BoardMoveItemsPayload.clientMutationId":
+		if e.ComplexityRoot.BoardMoveItemsPayload.ClientMutationID == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardMoveItemsPayload.ClientMutationID(childComplexity), true
+	case "BoardMoveItemsPayload.operations":
+		if e.ComplexityRoot.BoardMoveItemsPayload.Operations == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardMoveItemsPayload.Operations(childComplexity), true
+
+	case "BoardRemoveColumnOperation.author":
+		if e.ComplexityRoot.BoardRemoveColumnOperation.Author == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardRemoveColumnOperation.Author(childComplexity), true
+	case "BoardRemoveColumnOperation.column":
+		if e.ComplexityRoot.BoardRemoveColumnOperation.Column == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardRemoveColumnOperation.Column(childComplexity), true
+	case "BoardRemoveColumnOperation.id":
+		if e.ComplexityRoot.BoardRemoveColumnOperation.Id == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardRemoveColumnOperation.Id(childComplexity), true
+	case "BoardRemoveColumnOperation.date":
+		if e.ComplexityRoot.BoardRemoveColumnOperation.Time == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardRemoveColumnOperation.Time(childComplexity), true
+
+	case "BoardRemoveColumnPayload.board":
+		if e.ComplexityRoot.BoardRemoveColumnPayload.Board == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardRemoveColumnPayload.Board(childComplexity), true
+	case "BoardRemoveColumnPayload.clientMutationId":
+		if e.ComplexityRoot.BoardRemoveColumnPayload.ClientMutationID == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardRemoveColumnPayload.ClientMutationID(childComplexity), true
+	case "BoardRemoveColumnPayload.operation":
+		if e.ComplexityRoot.BoardRemoveColumnPayload.Operation == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardRemoveColumnPayload.Operation(childComplexity), true
+
+	case "BoardRemoveItemOperation.author":
+		if e.ComplexityRoot.BoardRemoveItemOperation.Author == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardRemoveItemOperation.Author(childComplexity), true
+	case "BoardRemoveItemOperation.id":
+		if e.ComplexityRoot.BoardRemoveItemOperation.Id == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardRemoveItemOperation.Id(childComplexity), true
+	case "BoardRemoveItemOperation.item":
+		if e.ComplexityRoot.BoardRemoveItemOperation.Item == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardRemoveItemOperation.Item(childComplexity), true
+	case "BoardRemoveItemOperation.date":
+		if e.ComplexityRoot.BoardRemoveItemOperation.Time == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardRemoveItemOperation.Time(childComplexity), true
+
+	case "BoardRemoveItemPayload.board":
+		if e.ComplexityRoot.BoardRemoveItemPayload.Board == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardRemoveItemPayload.Board(childComplexity), true
+	case "BoardRemoveItemPayload.clientMutationId":
+		if e.ComplexityRoot.BoardRemoveItemPayload.ClientMutationID == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardRemoveItemPayload.ClientMutationID(childComplexity), true
+	case "BoardRemoveItemPayload.operation":
+		if e.ComplexityRoot.BoardRemoveItemPayload.Operation == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardRemoveItemPayload.Operation(childComplexity), true
+
+	case "BoardSetDescriptionOperation.author":
+		if e.ComplexityRoot.BoardSetDescriptionOperation.Author == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardSetDescriptionOperation.Author(childComplexity), true
+	case "BoardSetDescriptionOperation.description":
+		if e.ComplexityRoot.BoardSetDescriptionOperation.Description == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardSetDescriptionOperation.Description(childComplexity), true
+	case "BoardSetDescriptionOperation.id":
+		if e.ComplexityRoot.BoardSetDescriptionOperation.Id == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardSetDescriptionOperation.Id(childComplexity), true
+	case "BoardSetDescriptionOperation.date":
+		if e.ComplexityRoot.BoardSetDescriptionOperation.Time == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardSetDescriptionOperation.Time(childComplexity), true
+
+	case "BoardSetDescriptionPayload.board":
+		if e.ComplexityRoot.BoardSetDescriptionPayload.Board == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardSetDescriptionPayload.Board(childComplexity), true
+	case "BoardSetDescriptionPayload.clientMutationId":
+		if e.ComplexityRoot.BoardSetDescriptionPayload.ClientMutationID == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardSetDescriptionPayload.ClientMutationID(childComplexity), true
+	case "BoardSetDescriptionPayload.operation":
+		if e.ComplexityRoot.BoardSetDescriptionPayload.Operation == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardSetDescriptionPayload.Operation(childComplexity), true
+
+	case "BoardSetMetadataOperation.author":
+		if e.ComplexityRoot.BoardSetMetadataOperation.Author == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardSetMetadataOperation.Author(childComplexity), true
+	case "BoardSetMetadataOperation.id":
+		if e.ComplexityRoot.BoardSetMetadataOperation.Id == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardSetMetadataOperation.Id(childComplexity), true
+	case "BoardSetMetadataOperation.target":
+		if e.ComplexityRoot.BoardSetMetadataOperation.Target == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardSetMetadataOperation.Target(childComplexity), true
+	case "BoardSetMetadataOperation.date":
+		if e.ComplexityRoot.BoardSetMetadataOperation.Time == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardSetMetadataOperation.Time(childComplexity), true
+
+	case "BoardSetTitleOperation.author":
+		if e.ComplexityRoot.BoardSetTitleOperation.Author == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardSetTitleOperation.Author(childComplexity), true
+	case "BoardSetTitleOperation.id":
+		if e.ComplexityRoot.BoardSetTitleOperation.Id == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardSetTitleOperation.Id(childComplexity), true
+	case "BoardSetTitleOperation.date":
+		if e.ComplexityRoot.BoardSetTitleOperation.Time == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardSetTitleOperation.Time(childComplexity), true
+	case "BoardSetTitleOperation.title":
+		if e.ComplexityRoot.BoardSetTitleOperation.Title == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardSetTitleOperation.Title(childComplexity), true
+
+	case "BoardSetTitlePayload.board":
+		if e.ComplexityRoot.BoardSetTitlePayload.Board == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardSetTitlePayload.Board(childComplexity), true
+	case "BoardSetTitlePayload.clientMutationId":
+		if e.ComplexityRoot.BoardSetTitlePayload.ClientMutationID == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardSetTitlePayload.ClientMutationID(childComplexity), true
+	case "BoardSetTitlePayload.operation":
+		if e.ComplexityRoot.BoardSetTitlePayload.Operation == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardSetTitlePayload.Operation(childComplexity), true
+
+	case "BoardUnknownItem.addedAt":
+		if e.ComplexityRoot.BoardUnknownItem.AddedAt == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardUnknownItem.AddedAt(childComplexity), true
+	case "BoardUnknownItem.author":
+		if e.ComplexityRoot.BoardUnknownItem.Author == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardUnknownItem.Author(childComplexity), true
+	case "BoardUnknownItem.column":
+		if e.ComplexityRoot.BoardUnknownItem.Column == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardUnknownItem.Column(childComplexity), true
+	case "BoardUnknownItem.entityId":
+		if e.ComplexityRoot.BoardUnknownItem.EntityId == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardUnknownItem.EntityId(childComplexity), true
+	case "BoardUnknownItem.id":
+		if e.ComplexityRoot.BoardUnknownItem.Id == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardUnknownItem.Id(childComplexity), true
+	case "BoardUnknownItem.namespace":
+		if e.ComplexityRoot.BoardUnknownItem.Namespace == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardUnknownItem.Namespace(childComplexity), true
+	case "BoardUnknownItem.title":
+		if e.ComplexityRoot.BoardUnknownItem.Title == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardUnknownItem.Title(childComplexity), true
+
+	case "BoardUnknownOperation.author":
+		if e.ComplexityRoot.BoardUnknownOperation.Author == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardUnknownOperation.Author(childComplexity), true
+	case "BoardUnknownOperation.id":
+		if e.ComplexityRoot.BoardUnknownOperation.Id == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardUnknownOperation.Id(childComplexity), true
+	case "BoardUnknownOperation.date":
+		if e.ComplexityRoot.BoardUnknownOperation.Time == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BoardUnknownOperation.Time(childComplexity), true
 
 	case "Bug.actors":
 		if e.ComplexityRoot.Bug.Actors == nil {
@@ -2144,6 +3416,149 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 
 		return e.ComplexityRoot.LabelEdge.Node(childComplexity), true
 
+	case "Mutation.boardAddBug":
+		if e.ComplexityRoot.Mutation.BoardAddBug == nil {
+			break
+		}
+
+		args, err := ec.field_Mutation_boardAddBug_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Mutation.BoardAddBug(childComplexity, args["input"].(models.BoardAddBugInput)), true
+	case "Mutation.boardAddColumn":
+		if e.ComplexityRoot.Mutation.BoardAddColumn == nil {
+			break
+		}
+
+		args, err := ec.field_Mutation_boardAddColumn_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Mutation.BoardAddColumn(childComplexity, args["input"].(models.BoardAddColumnInput)), true
+	case "Mutation.boardAddDraft":
+		if e.ComplexityRoot.Mutation.BoardAddDraft == nil {
+			break
+		}
+
+		args, err := ec.field_Mutation_boardAddDraft_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Mutation.BoardAddDraft(childComplexity, args["input"].(models.BoardAddDraftInput)), true
+	case "Mutation.boardConvertDraft":
+		if e.ComplexityRoot.Mutation.BoardConvertDraft == nil {
+			break
+		}
+
+		args, err := ec.field_Mutation_boardConvertDraft_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Mutation.BoardConvertDraft(childComplexity, args["input"].(models.BoardConvertDraftInput)), true
+	case "Mutation.boardCreate":
+		if e.ComplexityRoot.Mutation.BoardCreate == nil {
+			break
+		}
+
+		args, err := ec.field_Mutation_boardCreate_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Mutation.BoardCreate(childComplexity, args["input"].(models.BoardCreateInput)), true
+	case "Mutation.boardEditColumn":
+		if e.ComplexityRoot.Mutation.BoardEditColumn == nil {
+			break
+		}
+
+		args, err := ec.field_Mutation_boardEditColumn_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Mutation.BoardEditColumn(childComplexity, args["input"].(models.BoardEditColumnInput)), true
+	case "Mutation.boardEditDraft":
+		if e.ComplexityRoot.Mutation.BoardEditDraft == nil {
+			break
+		}
+
+		args, err := ec.field_Mutation_boardEditDraft_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Mutation.BoardEditDraft(childComplexity, args["input"].(models.BoardEditDraftInput)), true
+	case "Mutation.boardMoveColumn":
+		if e.ComplexityRoot.Mutation.BoardMoveColumn == nil {
+			break
+		}
+
+		args, err := ec.field_Mutation_boardMoveColumn_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Mutation.BoardMoveColumn(childComplexity, args["input"].(models.BoardMoveColumnInput)), true
+	case "Mutation.boardMoveItems":
+		if e.ComplexityRoot.Mutation.BoardMoveItems == nil {
+			break
+		}
+
+		args, err := ec.field_Mutation_boardMoveItems_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Mutation.BoardMoveItems(childComplexity, args["input"].(models.BoardMoveItemsInput)), true
+	case "Mutation.boardRemoveColumn":
+		if e.ComplexityRoot.Mutation.BoardRemoveColumn == nil {
+			break
+		}
+
+		args, err := ec.field_Mutation_boardRemoveColumn_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Mutation.BoardRemoveColumn(childComplexity, args["input"].(models.BoardRemoveColumnInput)), true
+	case "Mutation.boardRemoveItem":
+		if e.ComplexityRoot.Mutation.BoardRemoveItem == nil {
+			break
+		}
+
+		args, err := ec.field_Mutation_boardRemoveItem_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Mutation.BoardRemoveItem(childComplexity, args["input"].(models.BoardRemoveItemInput)), true
+	case "Mutation.boardSetDescription":
+		if e.ComplexityRoot.Mutation.BoardSetDescription == nil {
+			break
+		}
+
+		args, err := ec.field_Mutation_boardSetDescription_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Mutation.BoardSetDescription(childComplexity, args["input"].(models.BoardSetDescriptionInput)), true
+	case "Mutation.boardSetTitle":
+		if e.ComplexityRoot.Mutation.BoardSetTitle == nil {
+			break
+		}
+
+		args, err := ec.field_Mutation_boardSetTitle_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Mutation.BoardSetTitle(childComplexity, args["input"].(models.BoardSetTitleInput)), true
 	case "Mutation.bugAddComment":
 		if e.ComplexityRoot.Mutation.BugAddComment == nil {
 			break
@@ -2330,6 +3745,17 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 
 		return e.ComplexityRoot.Query.Repository(childComplexity, args["ref"].(*string)), true
 
+	case "Repository.allBoards":
+		if e.ComplexityRoot.Repository.AllBoards == nil {
+			break
+		}
+
+		args, err := ec.field_Repository_allBoards_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Repository.AllBoards(childComplexity, args["after"].(*string), args["before"].(*string), args["first"].(*int), args["last"].(*int)), true
 	case "Repository.allBugs":
 		if e.ComplexityRoot.Repository.AllBugs == nil {
 			break
@@ -2363,6 +3789,17 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Repository.Blob(childComplexity, args["ref"].(string), args["path"].(string)), true
+	case "Repository.board":
+		if e.ComplexityRoot.Repository.Board == nil {
+			break
+		}
+
+		args, err := ec.field_Repository_board_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Repository.Board(childComplexity, args["prefix"].(string)), true
 	case "Repository.bug":
 		if e.ComplexityRoot.Repository.Bug == nil {
 			break
@@ -2540,6 +3977,20 @@ func (e *executableSchema) Exec(ctx context.Context) graphql.ResponseHandler {
 	ec := newExecutionContext(opCtx, e, make(chan graphql.DeferredResult))
 	inputUnmarshalers := func() *graphql.InputUnmarshalerIndex {
 		return graphql.NewInputUnmarshalerIndex(
+			graphql.NewInputUnmarshaler("BoardAddBugInput", ec.unmarshalInputBoardAddBugInput),
+			graphql.NewInputUnmarshaler("BoardAddColumnInput", ec.unmarshalInputBoardAddColumnInput),
+			graphql.NewInputUnmarshaler("BoardAddDraftInput", ec.unmarshalInputBoardAddDraftInput),
+			graphql.NewInputUnmarshaler("BoardColumnInput", ec.unmarshalInputBoardColumnInput),
+			graphql.NewInputUnmarshaler("BoardConvertDraftInput", ec.unmarshalInputBoardConvertDraftInput),
+			graphql.NewInputUnmarshaler("BoardCreateInput", ec.unmarshalInputBoardCreateInput),
+			graphql.NewInputUnmarshaler("BoardEditColumnInput", ec.unmarshalInputBoardEditColumnInput),
+			graphql.NewInputUnmarshaler("BoardEditDraftInput", ec.unmarshalInputBoardEditDraftInput),
+			graphql.NewInputUnmarshaler("BoardMoveColumnInput", ec.unmarshalInputBoardMoveColumnInput),
+			graphql.NewInputUnmarshaler("BoardMoveItemsInput", ec.unmarshalInputBoardMoveItemsInput),
+			graphql.NewInputUnmarshaler("BoardRemoveColumnInput", ec.unmarshalInputBoardRemoveColumnInput),
+			graphql.NewInputUnmarshaler("BoardRemoveItemInput", ec.unmarshalInputBoardRemoveItemInput),
+			graphql.NewInputUnmarshaler("BoardSetDescriptionInput", ec.unmarshalInputBoardSetDescriptionInput),
+			graphql.NewInputUnmarshaler("BoardSetTitleInput", ec.unmarshalInputBoardSetTitleInput),
 			graphql.NewInputUnmarshaler("BugAddCommentAndCloseInput", ec.unmarshalInputBugAddCommentAndCloseInput),
 			graphql.NewInputUnmarshaler("BugAddCommentAndReopenInput", ec.unmarshalInputBugAddCommentAndReopenInput),
 			graphql.NewInputUnmarshaler("BugAddCommentInput", ec.unmarshalInputBugAddCommentInput),
@@ -2642,6 +4093,756 @@ func newExecutionContext(
 }
 
 var sources = []*ast.Source{
+	{Name: "../schema/board.graphql", Input: `"""A board arranges bugs and drafts into columns."""
+type Board implements Entity {
+  """The identifier for this board"""
+  id: ID!
+  """The human version (truncated) identifier for this board"""
+  humanId: String!
+  title: String!
+  description: String!
+  createdAt: Time!
+  lastEdit: Time!
+
+  """The actors of the board. Actors are Identity that have interacted with the board."""
+  actors(
+    """Returns the elements in the list that come after the specified cursor."""
+    after: String
+    """Returns the elements in the list that come before the specified cursor."""
+    before: String
+    """Returns the first _n_ elements from the list."""
+    first: Int
+    """Returns the last _n_ elements from the list."""
+    last: Int
+  ): IdentityConnection!
+
+  """The columns of the board, in order."""
+  columns: [BoardColumn!]!
+
+  """The items of the board, in its order, whatever their column."""
+  items(
+    """Returns the elements in the list that come after the specified cursor."""
+    after: String
+    """Returns the elements in the list that come before the specified cursor."""
+    before: String
+    """Returns the first _n_ elements from the list."""
+    first: Int
+    """Returns the last _n_ elements from the list."""
+    last: Int
+  ): BoardItemConnection!
+
+  """The items without a column, in the order of the board: they are on the
+  board, but not placed in it."""
+  itemsWithoutColumn(
+    """Returns the elements in the list that come after the specified cursor."""
+    after: String
+    """Returns the elements in the list that come before the specified cursor."""
+    before: String
+    """Returns the first _n_ elements from the list."""
+    first: Int
+    """Returns the last _n_ elements from the list."""
+    last: Int
+  ): BoardItemConnection!
+
+  operations(
+    """Returns the elements in the list that come after the specified cursor."""
+    after: String
+    """Returns the elements in the list that come before the specified cursor."""
+    before: String
+    """Returns the first _n_ elements from the list."""
+    first: Int
+    """Returns the last _n_ elements from the list."""
+    last: Int
+  ): OperationConnection!
+}
+
+"""The connection type for Board."""
+type BoardConnection {
+  """A list of edges."""
+  edges: [BoardEdge!]!
+  nodes: [Board!]!
+  """Information to aid in pagination."""
+  pageInfo: PageInfo!
+  """Identifies the total count of items in the connection."""
+  totalCount: Int!
+}
+
+"""An edge in a connection."""
+type BoardEdge {
+  """A cursor for use in pagination."""
+  cursor: String!
+  """The item at the end of the edge."""
+  node: Board!
+}
+
+"""A column of a board, in which items sit."""
+type BoardColumn {
+  """The identifier of the column"""
+  id: CombinedId! @goField(name: "CombinedId")
+  """The name of the column. Two columns of a board may have the same."""
+  name: String!
+  """Whether the order of the items of the column is their priority, the first
+  one being the one to take first: typically a backlog."""
+  priorityOrdered: Boolean!
+
+  """The items of the column, in order."""
+  items(
+    """Returns the elements in the list that come after the specified cursor."""
+    after: String
+    """Returns the elements in the list that come before the specified cursor."""
+    before: String
+    """Returns the first _n_ elements from the list."""
+    first: Int
+    """Returns the last _n_ elements from the list."""
+    last: Int
+  ): BoardItemConnection!
+}
+
+"""An item of a board: a draft, or a reference to a bug."""
+interface BoardItem {
+  """The identifier of the item"""
+  id: CombinedId!
+  """The title of the draft, or of the bug. Null when the bug is not in the
+  repository, or for an entity of a type this server doesn't know."""
+  title: String
+  """The column of the item. Null when it has none: it is then on the board,
+  but not placed in it."""
+  column: BoardColumn
+  """Who added the item."""
+  author: Identity!
+  """When the item was added."""
+  addedAt: Time!
+}
+
+type BoardItemConnection {
+  edges: [BoardItemEdge!]!
+  nodes: [BoardItem!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+
+type BoardItemEdge {
+  cursor: String!
+  node: BoardItem!
+}
+
+"""A draft: a title, and nothing more. It can be converted into a bug."""
+type BoardDraftItem implements BoardItem & Authored {
+  """The identifier of the item"""
+  id: CombinedId!
+  """The title of the draft."""
+  title: String!
+  """The column of the item. Null when it has none: it is then on the board,
+  but not placed in it."""
+  column: BoardColumn
+  """Who added the item."""
+  author: Identity!
+  """When the item was added."""
+  addedAt: Time!
+}
+
+"""An item referring to a bug."""
+type BoardBugItem implements BoardItem & Authored {
+  """The identifier of the item"""
+  id: CombinedId!
+  """The title of the bug. Null when the bug is not in the repository."""
+  title: String
+  """The column of the item. Null when it has none: it is then on the board,
+  but not placed in it."""
+  column: BoardColumn
+  """Who added the item."""
+  author: Identity!
+  """When the item was added."""
+  addedAt: Time!
+
+  """The identifier of the bug."""
+  bugId: ID!
+  """The bug. Null when it is not in the repository: not fetched yet, or held by
+  another repository."""
+  bug: Bug
+}
+
+"""An item referring to an entity of a type this server doesn't know."""
+type BoardUnknownItem implements BoardItem & Authored {
+  """The identifier of the item"""
+  id: CombinedId!
+  """Always null: the entity is of a type this server doesn't know."""
+  title: String
+  """The column of the item. Null when it has none: it is then on the board,
+  but not placed in it."""
+  column: BoardColumn
+  """Who added the item."""
+  author: Identity!
+  """When the item was added."""
+  addedAt: Time!
+
+  """The namespace of the entity."""
+  namespace: String!
+  """The identifier of the entity."""
+  entityId: ID!
+}
+`, BuiltIn: false},
+	{Name: "../schema/board_mutations.graphql", Input: `extend type Mutation {
+    """Create a new board, with or without columns"""
+    boardCreate(input: BoardCreateInput!): BoardCreatePayload!
+    """Change a board's title"""
+    boardSetTitle(input: BoardSetTitleInput!): BoardSetTitlePayload!
+    """Change a board's description"""
+    boardSetDescription(input: BoardSetDescriptionInput!): BoardSetDescriptionPayload!
+    """Add a column to a board"""
+    boardAddColumn(input: BoardAddColumnInput!): BoardAddColumnPayload!
+    """Change the name of a column, or whether it is priority-ordered"""
+    boardEditColumn(input: BoardEditColumnInput!): BoardEditColumnPayload!
+    """Move a column among the others"""
+    boardMoveColumn(input: BoardMoveColumnInput!): BoardMoveColumnPayload!
+    """Remove a column. Its items stay on the board, without a column."""
+    boardRemoveColumn(input: BoardRemoveColumnInput!): BoardRemoveColumnPayload!
+    """Add a draft to a board"""
+    boardAddDraft(input: BoardAddDraftInput!): BoardAddDraftPayload!
+    """Add a bug to a board. If the board holds it already, nothing changes."""
+    boardAddBug(input: BoardAddBugInput!): BoardAddBugPayload!
+    """Move items to a column, between two of its items"""
+    boardMoveItems(input: BoardMoveItemsInput!): BoardMoveItemsPayload!
+    """Remove an item from a board. The bug it refers to, if any, is left as it is."""
+    boardRemoveItem(input: BoardRemoveItemInput!): BoardRemoveItemPayload!
+    """Change the title of a draft"""
+    boardEditDraft(input: BoardEditDraftInput!): BoardEditDraftPayload!
+    """Create a bug out of a draft, which becomes an item referring to it, at the same place"""
+    boardConvertDraft(input: BoardConvertDraftInput!): BoardConvertDraftPayload!
+}
+
+input BoardCreateInput {
+    """A unique identifier for the client performing the mutation."""
+    clientMutationId: String
+    """The name of the repository. If not set, the default repository is used."""
+    repoRef: String
+    """The title of the new board."""
+    title: String!
+    """The description of the new board."""
+    description: String
+    """The columns of the new board, in order. Null for none."""
+    columns: [BoardColumnInput!]
+}
+
+"""A column of a new board."""
+input BoardColumnInput {
+    """The name of the column."""
+    name: String!
+    """Whether the order of the items of the column is their priority."""
+    priorityOrdered: Boolean! = false
+}
+
+type BoardCreatePayload {
+    """A unique identifier for the client performing the mutation."""
+    clientMutationId: String
+    """The created board."""
+    board: Board!
+    """The operation creating the board."""
+    operation: BoardCreateOperation!
+}
+
+input BoardSetTitleInput {
+    """A unique identifier for the client performing the mutation."""
+    clientMutationId: String
+    """The name of the repository. If not set, the default repository is used."""
+    repoRef: String
+    """The board ID's prefix."""
+    prefix: String!
+    """The new title."""
+    title: String!
+}
+
+type BoardSetTitlePayload {
+    """A unique identifier for the client performing the mutation."""
+    clientMutationId: String
+    """The affected board."""
+    board: Board!
+    """The resulting operation."""
+    operation: BoardSetTitleOperation!
+}
+
+input BoardSetDescriptionInput {
+    """A unique identifier for the client performing the mutation."""
+    clientMutationId: String
+    """The name of the repository. If not set, the default repository is used."""
+    repoRef: String
+    """The board ID's prefix."""
+    prefix: String!
+    """The new description."""
+    description: String!
+}
+
+type BoardSetDescriptionPayload {
+    """A unique identifier for the client performing the mutation."""
+    clientMutationId: String
+    """The affected board."""
+    board: Board!
+    """The resulting operation."""
+    operation: BoardSetDescriptionOperation!
+}
+
+input BoardAddColumnInput {
+    """A unique identifier for the client performing the mutation."""
+    clientMutationId: String
+    """The name of the repository. If not set, the default repository is used."""
+    repoRef: String
+    """The board ID's prefix."""
+    prefix: String!
+    """The name of the column."""
+    name: String!
+    """Whether the order of the items of the column is their priority."""
+    priorityOrdered: Boolean! = false
+    """The column to put it after, as last seen. With both after and before null, it
+    goes at the end."""
+    after: CombinedId
+    """The column to put it before, as last seen. With only one of after and before
+    given or still there, it goes right next to it. If they changed order, it goes
+    right after ` + "`" + `after` + "`" + `."""
+    before: CombinedId
+}
+
+type BoardAddColumnPayload {
+    """A unique identifier for the client performing the mutation."""
+    clientMutationId: String
+    """The affected board."""
+    board: Board!
+    """The added column."""
+    column: BoardColumn!
+    """The resulting operation."""
+    operation: BoardAddColumnOperation!
+}
+
+input BoardEditColumnInput {
+    """A unique identifier for the client performing the mutation."""
+    clientMutationId: String
+    """The name of the repository. If not set, the default repository is used."""
+    repoRef: String
+    """The board ID's prefix."""
+    prefix: String!
+    """The column to change."""
+    column: CombinedId!
+    """The new name. Null to keep it."""
+    name: String
+    """Whether the order of the items of the column is their priority. Null to keep it."""
+    priorityOrdered: Boolean
+}
+
+type BoardEditColumnPayload {
+    """A unique identifier for the client performing the mutation."""
+    clientMutationId: String
+    """The affected board."""
+    board: Board!
+    """The resulting operation."""
+    operation: BoardEditColumnOperation!
+}
+
+input BoardMoveColumnInput {
+    """A unique identifier for the client performing the mutation."""
+    clientMutationId: String
+    """The name of the repository. If not set, the default repository is used."""
+    repoRef: String
+    """The board ID's prefix."""
+    prefix: String!
+    """The column to move."""
+    column: CombinedId!
+    """The column to put it after, as last seen. With both after and before null, it
+    goes at the end."""
+    after: CombinedId
+    """The column to put it before, as last seen. With only one of after and before
+    given or still there, it goes right next to it. If they changed order, it goes
+    right after ` + "`" + `after` + "`" + `."""
+    before: CombinedId
+}
+
+type BoardMoveColumnPayload {
+    """A unique identifier for the client performing the mutation."""
+    clientMutationId: String
+    """The affected board."""
+    board: Board!
+    """The resulting operation."""
+    operation: BoardEditColumnOperation!
+}
+
+input BoardRemoveColumnInput {
+    """A unique identifier for the client performing the mutation."""
+    clientMutationId: String
+    """The name of the repository. If not set, the default repository is used."""
+    repoRef: String
+    """The board ID's prefix."""
+    prefix: String!
+    """The column to remove."""
+    column: CombinedId!
+}
+
+type BoardRemoveColumnPayload {
+    """A unique identifier for the client performing the mutation."""
+    clientMutationId: String
+    """The affected board."""
+    board: Board!
+    """The resulting operation."""
+    operation: BoardRemoveColumnOperation!
+}
+
+input BoardAddDraftInput {
+    """A unique identifier for the client performing the mutation."""
+    clientMutationId: String
+    """The name of the repository. If not set, the default repository is used."""
+    repoRef: String
+    """The board ID's prefix."""
+    prefix: String!
+    """The title of the draft."""
+    title: String!
+    """The column to put it in. Null for none: on the board, but not placed in it."""
+    column: CombinedId
+    """The item of the column to put it after, as last seen. With both after and before
+    null, it goes at the bottom."""
+    after: CombinedId
+    """The item of the column to put it before, as last seen. With only one of after and
+    before given or still there, it goes right next to it. If they changed order, it
+    goes right after ` + "`" + `after` + "`" + `."""
+    before: CombinedId
+}
+
+type BoardAddDraftPayload {
+    """A unique identifier for the client performing the mutation."""
+    clientMutationId: String
+    """The affected board."""
+    board: Board!
+    """The added item."""
+    item: BoardItem!
+    """The resulting operation."""
+    operation: BoardAddItemDraftOperation!
+}
+
+input BoardAddBugInput {
+    """A unique identifier for the client performing the mutation."""
+    clientMutationId: String
+    """The name of the repository. If not set, the default repository is used."""
+    repoRef: String
+    """The board ID's prefix."""
+    prefix: String!
+    """The bug ID's prefix."""
+    bugPrefix: String!
+    """The column to put it in. Null for none: on the board, but not placed in it."""
+    column: CombinedId
+    """The item of the column to put it after, as last seen. With both after and before
+    null, it goes at the bottom."""
+    after: CombinedId
+    """The item of the column to put it before, as last seen. With only one of after and
+    before given or still there, it goes right next to it. If they changed order, it
+    goes right after ` + "`" + `after` + "`" + `."""
+    before: CombinedId
+}
+
+type BoardAddBugPayload {
+    """A unique identifier for the client performing the mutation."""
+    clientMutationId: String
+    """The affected board."""
+    board: Board!
+    """The item holding the bug: the added one, or the one that held it already."""
+    item: BoardItem!
+    """The resulting operation. Null when the board held the bug already."""
+    operation: BoardAddItemEntityOperation
+}
+
+input BoardMoveItemsInput {
+    """A unique identifier for the client performing the mutation."""
+    clientMutationId: String
+    """The name of the repository. If not set, the default repository is used."""
+    repoRef: String
+    """The board ID's prefix."""
+    prefix: String!
+    """The items to move, in the order to put them in."""
+    items: [CombinedId!]!
+    """The column to move them to. Null for none: on the board, but not placed in it."""
+    column: CombinedId
+    """The item of the column to put them after, as last seen. With both after and
+    before null, they go at the bottom."""
+    after: CombinedId
+    """The item of the column to put them before, as last seen. With only one of after
+    and before given or still there, they go right next to it. If they changed order,
+    they go right after ` + "`" + `after` + "`" + `."""
+    before: CombinedId
+}
+
+type BoardMoveItemsPayload {
+    """A unique identifier for the client performing the mutation."""
+    clientMutationId: String
+    """The affected board."""
+    board: Board!
+    """The resulting operations, one per item, in the order of the items."""
+    operations: [BoardMoveItemOperation!]!
+}
+
+input BoardRemoveItemInput {
+    """A unique identifier for the client performing the mutation."""
+    clientMutationId: String
+    """The name of the repository. If not set, the default repository is used."""
+    repoRef: String
+    """The board ID's prefix."""
+    prefix: String!
+    """The item to remove."""
+    item: CombinedId!
+}
+
+type BoardRemoveItemPayload {
+    """A unique identifier for the client performing the mutation."""
+    clientMutationId: String
+    """The affected board."""
+    board: Board!
+    """The resulting operation."""
+    operation: BoardRemoveItemOperation!
+}
+
+input BoardEditDraftInput {
+    """A unique identifier for the client performing the mutation."""
+    clientMutationId: String
+    """The name of the repository. If not set, the default repository is used."""
+    repoRef: String
+    """The board ID's prefix."""
+    prefix: String!
+    """The draft to change."""
+    item: CombinedId!
+    """The new title."""
+    title: String!
+}
+
+type BoardEditDraftPayload {
+    """A unique identifier for the client performing the mutation."""
+    clientMutationId: String
+    """The affected board."""
+    board: Board!
+    """The resulting operation."""
+    operation: BoardEditDraftOperation!
+}
+
+input BoardConvertDraftInput {
+    """A unique identifier for the client performing the mutation."""
+    clientMutationId: String
+    """The name of the repository. If not set, the default repository is used."""
+    repoRef: String
+    """The board ID's prefix."""
+    prefix: String!
+    """The draft to convert. Its title becomes the title of the bug."""
+    item: CombinedId!
+    """The first message of the bug."""
+    message: String
+}
+
+type BoardConvertDraftPayload {
+    """A unique identifier for the client performing the mutation."""
+    clientMutationId: String
+    """The affected board."""
+    board: Board!
+    """The created bug."""
+    bug: Bug!
+    """The operation creating the bug."""
+    bugOperation: BugCreateOperation!
+    """The resulting operation on the board."""
+    operation: BoardConvertDraftOperation!
+}
+`, BuiltIn: false},
+	{Name: "../schema/board_operations.graphql", Input: `"""The creation of a board."""
+type BoardCreateOperation implements Operation & Authored
+@goModel(model: "github.com/git-bug/git-bug/entities/board.CreateOperation") {
+    """The identifier of the operation"""
+    id: ID!
+    """The author of this object."""
+    author: Identity!
+    """The datetime when this operation was issued."""
+    date: Time! @goField(name: "Time")
+
+    title: String!
+    description: String!
+}
+
+"""A change of the title of a board."""
+type BoardSetTitleOperation implements Operation & Authored
+@goModel(model: "github.com/git-bug/git-bug/entities/board.SetTitleOperation") {
+    """The identifier of the operation"""
+    id: ID!
+    """The author of this object."""
+    author: Identity!
+    """The datetime when this operation was issued."""
+    date: Time! @goField(name: "Time")
+
+    title: String!
+}
+
+"""A change of the description of a board."""
+type BoardSetDescriptionOperation implements Operation & Authored
+@goModel(model: "github.com/git-bug/git-bug/entities/board.SetDescriptionOperation") {
+    """The identifier of the operation"""
+    id: ID!
+    """The author of this object."""
+    author: Identity!
+    """The datetime when this operation was issued."""
+    date: Time! @goField(name: "Time")
+
+    description: String!
+}
+
+"""The addition of a column. Its identifier is the one of the operation."""
+type BoardAddColumnOperation implements Operation & Authored
+@goModel(model: "github.com/git-bug/git-bug/entities/board.AddColumnOperation") {
+    """The identifier of the operation"""
+    id: ID!
+    """The author of this object."""
+    author: Identity!
+    """The datetime when this operation was issued."""
+    date: Time! @goField(name: "Time")
+
+    name: String!
+    priorityOrdered: Boolean!
+}
+
+"""A change of a column: its name, its place, or whether it is priority-ordered."""
+type BoardEditColumnOperation implements Operation & Authored
+@goModel(model: "github.com/git-bug/git-bug/entities/board.EditColumnOperation") {
+    """The identifier of the operation"""
+    id: ID!
+    """The author of this object."""
+    author: Identity!
+    """The datetime when this operation was issued."""
+    date: Time! @goField(name: "Time")
+
+    """The identifier of the operation that added the column."""
+    column: ID!
+    """The new name, null when unchanged."""
+    name: String
+    """Whether the column is now priority-ordered, null when unchanged."""
+    priorityOrdered: Boolean
+}
+
+"""The removal of a column. Its items stay on the board, without a column."""
+type BoardRemoveColumnOperation implements Operation & Authored
+@goModel(model: "github.com/git-bug/git-bug/entities/board.RemoveColumnOperation") {
+    """The identifier of the operation"""
+    id: ID!
+    """The author of this object."""
+    author: Identity!
+    """The datetime when this operation was issued."""
+    date: Time! @goField(name: "Time")
+
+    """The identifier of the operation that added the column."""
+    column: ID!
+}
+
+"""The addition of a draft. The identifier of the item is the one of the operation."""
+type BoardAddItemDraftOperation implements Operation & Authored
+@goModel(model: "github.com/git-bug/git-bug/entities/board.AddItemDraftOperation") {
+    """The identifier of the operation"""
+    id: ID!
+    """The author of this object."""
+    author: Identity!
+    """The datetime when this operation was issued."""
+    date: Time! @goField(name: "Time")
+
+    title: String!
+}
+
+"""The addition of an entity, such as a bug. The identifier of the item is the one of the operation."""
+type BoardAddItemEntityOperation implements Operation & Authored
+@goModel(model: "github.com/git-bug/git-bug/entities/board.AddItemEntityOperation") {
+    """The identifier of the operation"""
+    id: ID!
+    """The author of this object."""
+    author: Identity!
+    """The datetime when this operation was issued."""
+    date: Time! @goField(name: "Time")
+
+    """The namespace of the entity, such as bugs."""
+    namespace: String!
+    """The identifier of the entity."""
+    entityId: ID!
+}
+
+"""A move of an item: to another column, to another place in the order of the board, or both."""
+type BoardMoveItemOperation implements Operation & Authored
+@goModel(model: "github.com/git-bug/git-bug/entities/board.MoveItemOperation") {
+    """The identifier of the operation"""
+    id: ID!
+    """The author of this object."""
+    author: Identity!
+    """The datetime when this operation was issued."""
+    date: Time! @goField(name: "Time")
+
+    """The identifier designating the item."""
+    item: ID!
+}
+
+"""The removal of an item."""
+type BoardRemoveItemOperation implements Operation & Authored
+@goModel(model: "github.com/git-bug/git-bug/entities/board.RemoveItemOperation") {
+    """The identifier of the operation"""
+    id: ID!
+    """The author of this object."""
+    author: Identity!
+    """The datetime when this operation was issued."""
+    date: Time! @goField(name: "Time")
+
+    """The identifier designating the item."""
+    item: ID!
+}
+
+"""A change of the title of a draft."""
+type BoardEditDraftOperation implements Operation & Authored
+@goModel(model: "github.com/git-bug/git-bug/entities/board.EditDraftOperation") {
+    """The identifier of the operation"""
+    id: ID!
+    """The author of this object."""
+    author: Identity!
+    """The datetime when this operation was issued."""
+    date: Time! @goField(name: "Time")
+
+    """The identifier designating the item."""
+    item: ID!
+    title: String!
+}
+
+"""The conversion of a draft into an entity, such as a bug."""
+type BoardConvertDraftOperation implements Operation & Authored
+@goModel(model: "github.com/git-bug/git-bug/entities/board.ConvertDraftOperation") {
+    """The identifier of the operation"""
+    id: ID!
+    """The author of this object."""
+    author: Identity!
+    """The datetime when this operation was issued."""
+    date: Time! @goField(name: "Time")
+
+    """The identifier designating the item."""
+    item: ID!
+    """The namespace of the entity, such as bugs."""
+    namespace: String!
+    """The identifier of the entity."""
+    entityId: ID!
+}
+
+"""An addition of metadata to another operation of the board."""
+type BoardSetMetadataOperation implements Operation & Authored
+@goModel(model: "github.com/git-bug/git-bug/entities/board.SetMetadataOperation") {
+    """The identifier of the operation"""
+    id: ID!
+    """The author of this object."""
+    author: Identity!
+    """The datetime when this operation was issued."""
+    date: Time! @goField(name: "Time")
+
+    """The identifier of the operation the metadata is added to."""
+    target: ID!
+}
+
+"""An operation of a type this server doesn't know, without an effect on the board."""
+type BoardUnknownOperation implements Operation & Authored
+@goModel(model: "github.com/git-bug/git-bug/entities/board.UnknownOperation") {
+    """The identifier of the operation"""
+    id: ID!
+    """The author of this object."""
+    author: Identity!
+    """The datetime when this operation was issued."""
+    date: Time! @goField(name: "Time")
+}
+`, BuiltIn: false},
 	{Name: "../schema/bug.graphql", Input: `type Bug implements Authored & Entity {
   """The identifier for this bug"""
   id: ID!
@@ -3614,6 +5815,21 @@ type OperationEdge {
     """Look up a bug by id prefix. Returns null if no bug matches the prefix."""
     bug(prefix: String!): Bug
 
+    """All the boards, the most recently created first."""
+    allBoards(
+        """Returns the elements in the list that come after the specified cursor."""
+        after: String
+        """Returns the elements in the list that come before the specified cursor."""
+        before: String
+        """Returns the first _n_ elements from the list."""
+        first: Int
+        """Returns the last _n_ elements from the list."""
+        last: Int
+    ): BoardConnection!
+
+    """Look up a board by id prefix. Returns null if no board matches the prefix."""
+    board(prefix: String!): Board
+
     """All the identities"""
     allIdentities(
         """Returns the elements in the list that come after the specified cursor."""
@@ -3762,6 +5978,7 @@ enum EntityType {
   BUG
   IDENTITY
   CONFIG
+  BOARD
 }
 
 enum EntityEventType {
@@ -3822,6 +6039,446 @@ var parsedSchema = gqlparser.MustLoadSchema(sources...)
 // childFields_* functions provide shared child field context lookups.
 // Each function is generated once per unique object type, deduplicating the
 // switch statements that were previously inlined in every fieldContext_* function.
+
+func (ec *executionContext) childFields_Board(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "id":
+		return ec.fieldContext_Board_id(ctx, field)
+	case "humanId":
+		return ec.fieldContext_Board_humanId(ctx, field)
+	case "title":
+		return ec.fieldContext_Board_title(ctx, field)
+	case "description":
+		return ec.fieldContext_Board_description(ctx, field)
+	case "createdAt":
+		return ec.fieldContext_Board_createdAt(ctx, field)
+	case "lastEdit":
+		return ec.fieldContext_Board_lastEdit(ctx, field)
+	case "actors":
+		return ec.fieldContext_Board_actors(ctx, field)
+	case "columns":
+		return ec.fieldContext_Board_columns(ctx, field)
+	case "items":
+		return ec.fieldContext_Board_items(ctx, field)
+	case "itemsWithoutColumn":
+		return ec.fieldContext_Board_itemsWithoutColumn(ctx, field)
+	case "operations":
+		return ec.fieldContext_Board_operations(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type Board", field.Name)
+}
+
+func (ec *executionContext) childFields_BoardAddBugPayload(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "clientMutationId":
+		return ec.fieldContext_BoardAddBugPayload_clientMutationId(ctx, field)
+	case "board":
+		return ec.fieldContext_BoardAddBugPayload_board(ctx, field)
+	case "item":
+		return ec.fieldContext_BoardAddBugPayload_item(ctx, field)
+	case "operation":
+		return ec.fieldContext_BoardAddBugPayload_operation(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type BoardAddBugPayload", field.Name)
+}
+
+func (ec *executionContext) childFields_BoardAddColumnOperation(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "id":
+		return ec.fieldContext_BoardAddColumnOperation_id(ctx, field)
+	case "author":
+		return ec.fieldContext_BoardAddColumnOperation_author(ctx, field)
+	case "date":
+		return ec.fieldContext_BoardAddColumnOperation_date(ctx, field)
+	case "name":
+		return ec.fieldContext_BoardAddColumnOperation_name(ctx, field)
+	case "priorityOrdered":
+		return ec.fieldContext_BoardAddColumnOperation_priorityOrdered(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type BoardAddColumnOperation", field.Name)
+}
+
+func (ec *executionContext) childFields_BoardAddColumnPayload(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "clientMutationId":
+		return ec.fieldContext_BoardAddColumnPayload_clientMutationId(ctx, field)
+	case "board":
+		return ec.fieldContext_BoardAddColumnPayload_board(ctx, field)
+	case "column":
+		return ec.fieldContext_BoardAddColumnPayload_column(ctx, field)
+	case "operation":
+		return ec.fieldContext_BoardAddColumnPayload_operation(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type BoardAddColumnPayload", field.Name)
+}
+
+func (ec *executionContext) childFields_BoardAddDraftPayload(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "clientMutationId":
+		return ec.fieldContext_BoardAddDraftPayload_clientMutationId(ctx, field)
+	case "board":
+		return ec.fieldContext_BoardAddDraftPayload_board(ctx, field)
+	case "item":
+		return ec.fieldContext_BoardAddDraftPayload_item(ctx, field)
+	case "operation":
+		return ec.fieldContext_BoardAddDraftPayload_operation(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type BoardAddDraftPayload", field.Name)
+}
+
+func (ec *executionContext) childFields_BoardAddItemDraftOperation(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "id":
+		return ec.fieldContext_BoardAddItemDraftOperation_id(ctx, field)
+	case "author":
+		return ec.fieldContext_BoardAddItemDraftOperation_author(ctx, field)
+	case "date":
+		return ec.fieldContext_BoardAddItemDraftOperation_date(ctx, field)
+	case "title":
+		return ec.fieldContext_BoardAddItemDraftOperation_title(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type BoardAddItemDraftOperation", field.Name)
+}
+
+func (ec *executionContext) childFields_BoardAddItemEntityOperation(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "id":
+		return ec.fieldContext_BoardAddItemEntityOperation_id(ctx, field)
+	case "author":
+		return ec.fieldContext_BoardAddItemEntityOperation_author(ctx, field)
+	case "date":
+		return ec.fieldContext_BoardAddItemEntityOperation_date(ctx, field)
+	case "namespace":
+		return ec.fieldContext_BoardAddItemEntityOperation_namespace(ctx, field)
+	case "entityId":
+		return ec.fieldContext_BoardAddItemEntityOperation_entityId(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type BoardAddItemEntityOperation", field.Name)
+}
+
+func (ec *executionContext) childFields_BoardColumn(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "id":
+		return ec.fieldContext_BoardColumn_id(ctx, field)
+	case "name":
+		return ec.fieldContext_BoardColumn_name(ctx, field)
+	case "priorityOrdered":
+		return ec.fieldContext_BoardColumn_priorityOrdered(ctx, field)
+	case "items":
+		return ec.fieldContext_BoardColumn_items(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type BoardColumn", field.Name)
+}
+
+func (ec *executionContext) childFields_BoardConnection(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "edges":
+		return ec.fieldContext_BoardConnection_edges(ctx, field)
+	case "nodes":
+		return ec.fieldContext_BoardConnection_nodes(ctx, field)
+	case "pageInfo":
+		return ec.fieldContext_BoardConnection_pageInfo(ctx, field)
+	case "totalCount":
+		return ec.fieldContext_BoardConnection_totalCount(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type BoardConnection", field.Name)
+}
+
+func (ec *executionContext) childFields_BoardConvertDraftOperation(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "id":
+		return ec.fieldContext_BoardConvertDraftOperation_id(ctx, field)
+	case "author":
+		return ec.fieldContext_BoardConvertDraftOperation_author(ctx, field)
+	case "date":
+		return ec.fieldContext_BoardConvertDraftOperation_date(ctx, field)
+	case "item":
+		return ec.fieldContext_BoardConvertDraftOperation_item(ctx, field)
+	case "namespace":
+		return ec.fieldContext_BoardConvertDraftOperation_namespace(ctx, field)
+	case "entityId":
+		return ec.fieldContext_BoardConvertDraftOperation_entityId(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type BoardConvertDraftOperation", field.Name)
+}
+
+func (ec *executionContext) childFields_BoardConvertDraftPayload(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "clientMutationId":
+		return ec.fieldContext_BoardConvertDraftPayload_clientMutationId(ctx, field)
+	case "board":
+		return ec.fieldContext_BoardConvertDraftPayload_board(ctx, field)
+	case "bug":
+		return ec.fieldContext_BoardConvertDraftPayload_bug(ctx, field)
+	case "bugOperation":
+		return ec.fieldContext_BoardConvertDraftPayload_bugOperation(ctx, field)
+	case "operation":
+		return ec.fieldContext_BoardConvertDraftPayload_operation(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type BoardConvertDraftPayload", field.Name)
+}
+
+func (ec *executionContext) childFields_BoardCreateOperation(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "id":
+		return ec.fieldContext_BoardCreateOperation_id(ctx, field)
+	case "author":
+		return ec.fieldContext_BoardCreateOperation_author(ctx, field)
+	case "date":
+		return ec.fieldContext_BoardCreateOperation_date(ctx, field)
+	case "title":
+		return ec.fieldContext_BoardCreateOperation_title(ctx, field)
+	case "description":
+		return ec.fieldContext_BoardCreateOperation_description(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type BoardCreateOperation", field.Name)
+}
+
+func (ec *executionContext) childFields_BoardCreatePayload(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "clientMutationId":
+		return ec.fieldContext_BoardCreatePayload_clientMutationId(ctx, field)
+	case "board":
+		return ec.fieldContext_BoardCreatePayload_board(ctx, field)
+	case "operation":
+		return ec.fieldContext_BoardCreatePayload_operation(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type BoardCreatePayload", field.Name)
+}
+
+func (ec *executionContext) childFields_BoardEdge(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "cursor":
+		return ec.fieldContext_BoardEdge_cursor(ctx, field)
+	case "node":
+		return ec.fieldContext_BoardEdge_node(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type BoardEdge", field.Name)
+}
+
+func (ec *executionContext) childFields_BoardEditColumnOperation(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "id":
+		return ec.fieldContext_BoardEditColumnOperation_id(ctx, field)
+	case "author":
+		return ec.fieldContext_BoardEditColumnOperation_author(ctx, field)
+	case "date":
+		return ec.fieldContext_BoardEditColumnOperation_date(ctx, field)
+	case "column":
+		return ec.fieldContext_BoardEditColumnOperation_column(ctx, field)
+	case "name":
+		return ec.fieldContext_BoardEditColumnOperation_name(ctx, field)
+	case "priorityOrdered":
+		return ec.fieldContext_BoardEditColumnOperation_priorityOrdered(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type BoardEditColumnOperation", field.Name)
+}
+
+func (ec *executionContext) childFields_BoardEditColumnPayload(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "clientMutationId":
+		return ec.fieldContext_BoardEditColumnPayload_clientMutationId(ctx, field)
+	case "board":
+		return ec.fieldContext_BoardEditColumnPayload_board(ctx, field)
+	case "operation":
+		return ec.fieldContext_BoardEditColumnPayload_operation(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type BoardEditColumnPayload", field.Name)
+}
+
+func (ec *executionContext) childFields_BoardEditDraftOperation(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "id":
+		return ec.fieldContext_BoardEditDraftOperation_id(ctx, field)
+	case "author":
+		return ec.fieldContext_BoardEditDraftOperation_author(ctx, field)
+	case "date":
+		return ec.fieldContext_BoardEditDraftOperation_date(ctx, field)
+	case "item":
+		return ec.fieldContext_BoardEditDraftOperation_item(ctx, field)
+	case "title":
+		return ec.fieldContext_BoardEditDraftOperation_title(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type BoardEditDraftOperation", field.Name)
+}
+
+func (ec *executionContext) childFields_BoardEditDraftPayload(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "clientMutationId":
+		return ec.fieldContext_BoardEditDraftPayload_clientMutationId(ctx, field)
+	case "board":
+		return ec.fieldContext_BoardEditDraftPayload_board(ctx, field)
+	case "operation":
+		return ec.fieldContext_BoardEditDraftPayload_operation(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type BoardEditDraftPayload", field.Name)
+}
+
+func (ec *executionContext) childFields_BoardItemConnection(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "edges":
+		return ec.fieldContext_BoardItemConnection_edges(ctx, field)
+	case "nodes":
+		return ec.fieldContext_BoardItemConnection_nodes(ctx, field)
+	case "pageInfo":
+		return ec.fieldContext_BoardItemConnection_pageInfo(ctx, field)
+	case "totalCount":
+		return ec.fieldContext_BoardItemConnection_totalCount(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type BoardItemConnection", field.Name)
+}
+
+func (ec *executionContext) childFields_BoardItemEdge(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "cursor":
+		return ec.fieldContext_BoardItemEdge_cursor(ctx, field)
+	case "node":
+		return ec.fieldContext_BoardItemEdge_node(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type BoardItemEdge", field.Name)
+}
+
+func (ec *executionContext) childFields_BoardMoveColumnPayload(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "clientMutationId":
+		return ec.fieldContext_BoardMoveColumnPayload_clientMutationId(ctx, field)
+	case "board":
+		return ec.fieldContext_BoardMoveColumnPayload_board(ctx, field)
+	case "operation":
+		return ec.fieldContext_BoardMoveColumnPayload_operation(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type BoardMoveColumnPayload", field.Name)
+}
+
+func (ec *executionContext) childFields_BoardMoveItemOperation(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "id":
+		return ec.fieldContext_BoardMoveItemOperation_id(ctx, field)
+	case "author":
+		return ec.fieldContext_BoardMoveItemOperation_author(ctx, field)
+	case "date":
+		return ec.fieldContext_BoardMoveItemOperation_date(ctx, field)
+	case "item":
+		return ec.fieldContext_BoardMoveItemOperation_item(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type BoardMoveItemOperation", field.Name)
+}
+
+func (ec *executionContext) childFields_BoardMoveItemsPayload(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "clientMutationId":
+		return ec.fieldContext_BoardMoveItemsPayload_clientMutationId(ctx, field)
+	case "board":
+		return ec.fieldContext_BoardMoveItemsPayload_board(ctx, field)
+	case "operations":
+		return ec.fieldContext_BoardMoveItemsPayload_operations(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type BoardMoveItemsPayload", field.Name)
+}
+
+func (ec *executionContext) childFields_BoardRemoveColumnOperation(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "id":
+		return ec.fieldContext_BoardRemoveColumnOperation_id(ctx, field)
+	case "author":
+		return ec.fieldContext_BoardRemoveColumnOperation_author(ctx, field)
+	case "date":
+		return ec.fieldContext_BoardRemoveColumnOperation_date(ctx, field)
+	case "column":
+		return ec.fieldContext_BoardRemoveColumnOperation_column(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type BoardRemoveColumnOperation", field.Name)
+}
+
+func (ec *executionContext) childFields_BoardRemoveColumnPayload(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "clientMutationId":
+		return ec.fieldContext_BoardRemoveColumnPayload_clientMutationId(ctx, field)
+	case "board":
+		return ec.fieldContext_BoardRemoveColumnPayload_board(ctx, field)
+	case "operation":
+		return ec.fieldContext_BoardRemoveColumnPayload_operation(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type BoardRemoveColumnPayload", field.Name)
+}
+
+func (ec *executionContext) childFields_BoardRemoveItemOperation(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "id":
+		return ec.fieldContext_BoardRemoveItemOperation_id(ctx, field)
+	case "author":
+		return ec.fieldContext_BoardRemoveItemOperation_author(ctx, field)
+	case "date":
+		return ec.fieldContext_BoardRemoveItemOperation_date(ctx, field)
+	case "item":
+		return ec.fieldContext_BoardRemoveItemOperation_item(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type BoardRemoveItemOperation", field.Name)
+}
+
+func (ec *executionContext) childFields_BoardRemoveItemPayload(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "clientMutationId":
+		return ec.fieldContext_BoardRemoveItemPayload_clientMutationId(ctx, field)
+	case "board":
+		return ec.fieldContext_BoardRemoveItemPayload_board(ctx, field)
+	case "operation":
+		return ec.fieldContext_BoardRemoveItemPayload_operation(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type BoardRemoveItemPayload", field.Name)
+}
+
+func (ec *executionContext) childFields_BoardSetDescriptionOperation(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "id":
+		return ec.fieldContext_BoardSetDescriptionOperation_id(ctx, field)
+	case "author":
+		return ec.fieldContext_BoardSetDescriptionOperation_author(ctx, field)
+	case "date":
+		return ec.fieldContext_BoardSetDescriptionOperation_date(ctx, field)
+	case "description":
+		return ec.fieldContext_BoardSetDescriptionOperation_description(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type BoardSetDescriptionOperation", field.Name)
+}
+
+func (ec *executionContext) childFields_BoardSetDescriptionPayload(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "clientMutationId":
+		return ec.fieldContext_BoardSetDescriptionPayload_clientMutationId(ctx, field)
+	case "board":
+		return ec.fieldContext_BoardSetDescriptionPayload_board(ctx, field)
+	case "operation":
+		return ec.fieldContext_BoardSetDescriptionPayload_operation(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type BoardSetDescriptionPayload", field.Name)
+}
+
+func (ec *executionContext) childFields_BoardSetTitleOperation(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "id":
+		return ec.fieldContext_BoardSetTitleOperation_id(ctx, field)
+	case "author":
+		return ec.fieldContext_BoardSetTitleOperation_author(ctx, field)
+	case "date":
+		return ec.fieldContext_BoardSetTitleOperation_date(ctx, field)
+	case "title":
+		return ec.fieldContext_BoardSetTitleOperation_title(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type BoardSetTitleOperation", field.Name)
+}
+
+func (ec *executionContext) childFields_BoardSetTitlePayload(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "clientMutationId":
+		return ec.fieldContext_BoardSetTitlePayload_clientMutationId(ctx, field)
+	case "board":
+		return ec.fieldContext_BoardSetTitlePayload_board(ctx, field)
+	case "operation":
+		return ec.fieldContext_BoardSetTitlePayload_operation(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type BoardSetTitlePayload", field.Name)
+}
 
 func (ec *executionContext) childFields_Bug(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 	switch field.Name {
@@ -4503,6 +7160,10 @@ func (ec *executionContext) childFields_Repository(ctx context.Context, field gr
 		return ec.fieldContext_Repository_allBugs(ctx, field)
 	case "bug":
 		return ec.fieldContext_Repository_bug(ctx, field)
+	case "allBoards":
+		return ec.fieldContext_Repository_allBoards(ctx, field)
+	case "board":
+		return ec.fieldContext_Repository_board(ctx, field)
 	case "allIdentities":
 		return ec.fieldContext_Repository_allIdentities(ctx, field)
 	case "identity":

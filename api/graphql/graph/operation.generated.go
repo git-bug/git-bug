@@ -12,6 +12,7 @@ import (
 
 	"github.com/99designs/gqlgen/graphql"
 	"github.com/git-bug/git-bug/api/graphql/models"
+	"github.com/git-bug/git-bug/entities/board"
 	"github.com/git-bug/git-bug/entities/bug"
 	"github.com/git-bug/git-bug/entity/dag"
 	"github.com/vektah/gqlparser/v2/ast"
@@ -268,6 +269,76 @@ func (ec *executionContext) _Operation(ctx context.Context, sel ast.SelectionSet
 			return graphql.Null
 		}
 		return ec._BugAddCommentOperation(ctx, sel, obj)
+	case *dag.UnknownOperation[*board.Snapshot]:
+		if obj == nil {
+			return graphql.Null
+		}
+		return ec._BoardUnknownOperation(ctx, sel, obj)
+	case *board.SetTitleOperation:
+		if obj == nil {
+			return graphql.Null
+		}
+		return ec._BoardSetTitleOperation(ctx, sel, obj)
+	case *dag.SetMetadataOperation[*board.Snapshot]:
+		if obj == nil {
+			return graphql.Null
+		}
+		return ec._BoardSetMetadataOperation(ctx, sel, obj)
+	case *board.SetDescriptionOperation:
+		if obj == nil {
+			return graphql.Null
+		}
+		return ec._BoardSetDescriptionOperation(ctx, sel, obj)
+	case *board.RemoveItemOperation:
+		if obj == nil {
+			return graphql.Null
+		}
+		return ec._BoardRemoveItemOperation(ctx, sel, obj)
+	case *board.RemoveColumnOperation:
+		if obj == nil {
+			return graphql.Null
+		}
+		return ec._BoardRemoveColumnOperation(ctx, sel, obj)
+	case *board.MoveItemOperation:
+		if obj == nil {
+			return graphql.Null
+		}
+		return ec._BoardMoveItemOperation(ctx, sel, obj)
+	case *board.EditDraftOperation:
+		if obj == nil {
+			return graphql.Null
+		}
+		return ec._BoardEditDraftOperation(ctx, sel, obj)
+	case *board.EditColumnOperation:
+		if obj == nil {
+			return graphql.Null
+		}
+		return ec._BoardEditColumnOperation(ctx, sel, obj)
+	case *board.CreateOperation:
+		if obj == nil {
+			return graphql.Null
+		}
+		return ec._BoardCreateOperation(ctx, sel, obj)
+	case *board.ConvertDraftOperation:
+		if obj == nil {
+			return graphql.Null
+		}
+		return ec._BoardConvertDraftOperation(ctx, sel, obj)
+	case *board.AddItemEntityOperation:
+		if obj == nil {
+			return graphql.Null
+		}
+		return ec._BoardAddItemEntityOperation(ctx, sel, obj)
+	case *board.AddItemDraftOperation:
+		if obj == nil {
+			return graphql.Null
+		}
+		return ec._BoardAddItemDraftOperation(ctx, sel, obj)
+	case *board.AddColumnOperation:
+		if obj == nil {
+			return graphql.Null
+		}
+		return ec._BoardAddColumnOperation(ctx, sel, obj)
 	default:
 		if typedObj, ok := obj.(graphql.Marshaler); ok {
 			return typedObj

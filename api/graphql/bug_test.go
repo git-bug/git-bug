@@ -2,8 +2,6 @@ package graphql
 
 import (
 	"fmt"
-	"slices"
-	"strings"
 	"testing"
 	"time"
 
@@ -286,35 +284,6 @@ func TestBugHistory(t *testing.T) {
 	})
 	require.NoError(t, b.Commit(t.Context()))
 
-	type object = map[string]any
-
-	// requireNodes checks nodes against the expected ones, which leave out the ids and
-	// the author. They must be of all the types of the schema implementing the interface
-	// for a bug, so that a new type has to be added here.
-	requireNodes := func(t *testing.T, iface string, expected []object, nodes []object) {
-		for _, node := range nodes {
-			require.NotEmpty(t, node["id"])
-			require.Equal(t, object{"name": "René Descartes"}, node["author"])
-			delete(node, "id")
-			delete(node, "author")
-		}
-		require.Equal(t, expected, nodes)
-
-		var data struct {
-			Type struct {
-				PossibleTypes []struct{ Name string }
-			} `json:"__type"`
-		}
-		c.MustPost(fmt.Sprintf(`query { __type(name: %q) { possibleTypes { name } } }`, iface), &data)
-		for _, possible := range data.Type.PossibleTypes {
-			if strings.HasPrefix(possible.Name, "Bug") {
-				require.True(t, slices.ContainsFunc(nodes, func(node object) bool {
-					return node["__typename"] == possible.Name
-				}), "no %s", possible.Name)
-			}
-		}
-	}
-
 	t.Run("operations", func(t *testing.T) {
 		var data struct {
 			Repository struct {
@@ -337,7 +306,7 @@ func TestBugHistory(t *testing.T) {
 			... on BugSetMetadataOperation { target }
 		} } } } }`, bugId), &data)
 
-		requireNodes(t, "Operation", []object{
+		requireNodes(t, c, "Operation", "Bug", []object{
 			{"__typename": "BugCreateOperation", "title": "title", "message": "message"},
 			{"__typename": "BugSetTitleOperation", "title": "new title", "was": "title"},
 			{"__typename": "BugAddCommentOperation", "message": "comment"},
@@ -391,7 +360,7 @@ func TestBugHistory(t *testing.T) {
 				"history":    history,
 			}
 		}
-		requireNodes(t, "BugTimelineItem", []object{
+		requireNodes(t, c, "BugTimelineItem", "Bug", []object{
 			comment("BugCreateTimelineItem", "message", "edited"),
 			{"__typename": "BugSetTitleTimelineItem", "title": "new title", "was": "title"},
 			comment("BugAddCommentTimelineItem", "comment"),

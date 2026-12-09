@@ -12,6 +12,7 @@ enum EntityType {
   BUG
   IDENTITY
   CONFIG
+  BOARD
 }
 
 enum EntityEventType {

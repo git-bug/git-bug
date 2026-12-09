@@ -1,0 +1,359 @@
+extend type Mutation {
+    """Create a new board, with or without columns"""
+    boardCreate(input: BoardCreateInput!): BoardCreatePayload!
+    """Change a board's title"""
+    boardSetTitle(input: BoardSetTitleInput!): BoardSetTitlePayload!
+    """Change a board's description"""
+    boardSetDescription(input: BoardSetDescriptionInput!): BoardSetDescriptionPayload!
+    """Add a column to a board"""
+    boardAddColumn(input: BoardAddColumnInput!): BoardAddColumnPayload!
+    """Change the name of a column, or whether it is priority-ordered"""
+    boardEditColumn(input: BoardEditColumnInput!): BoardEditColumnPayload!
+    """Move a column among the others"""
+    boardMoveColumn(input: BoardMoveColumnInput!): BoardMoveColumnPayload!
+    """Remove a column. Its items stay on the board, without a column."""
+    boardRemoveColumn(input: BoardRemoveColumnInput!): BoardRemoveColumnPayload!
+    """Add a draft to a board"""
+    boardAddDraft(input: BoardAddDraftInput!): BoardAddDraftPayload!
+    """Add a bug to a board. If the board holds it already, nothing changes."""
+    boardAddBug(input: BoardAddBugInput!): BoardAddBugPayload!
+    """Move items to a column, between two of its items"""
+    boardMoveItems(input: BoardMoveItemsInput!): BoardMoveItemsPayload!
+    """Remove an item from a board. The bug it refers to, if any, is left as it is."""
+    boardRemoveItem(input: BoardRemoveItemInput!): BoardRemoveItemPayload!
+    """Change the title of a draft"""
+    boardEditDraft(input: BoardEditDraftInput!): BoardEditDraftPayload!
+    """Create a bug out of a draft, which becomes an item referring to it, at the same place"""
+    boardConvertDraft(input: BoardConvertDraftInput!): BoardConvertDraftPayload!
+}
+
+input BoardCreateInput {
+    """A unique identifier for the client performing the mutation."""
+    clientMutationId: String
+    """The name of the repository. If not set, the default repository is used."""
+    repoRef: String
+    """The title of the new board."""
+    title: String!
+    """The description of the new board."""
+    description: String
+    """The columns of the new board, in order. Null for none."""
+    columns: [BoardColumnInput!]
+}
+
+"""A column of a new board."""
+input BoardColumnInput {
+    """The name of the column."""
+    name: String!
+    """Whether the order of the items of the column is their priority."""
+    priorityOrdered: Boolean! = false
+}
+
+type BoardCreatePayload {
+    """A unique identifier for the client performing the mutation."""
+    clientMutationId: String
+    """The created board."""
+    board: Board!
+    """The operation creating the board."""
+    operation: BoardCreateOperation!
+}
+
+input BoardSetTitleInput {
+    """A unique identifier for the client performing the mutation."""
+    clientMutationId: String
+    """The name of the repository. If not set, the default repository is used."""
+    repoRef: String
+    """The board ID's prefix."""
+    prefix: String!
+    """The new title."""
+    title: String!
+}
+
+type BoardSetTitlePayload {
+    """A unique identifier for the client performing the mutation."""
+    clientMutationId: String
+    """The affected board."""
+    board: Board!
+    """The resulting operation."""
+    operation: BoardSetTitleOperation!
+}
+
+input BoardSetDescriptionInput {
+    """A unique identifier for the client performing the mutation."""
+    clientMutationId: String
+    """The name of the repository. If not set, the default repository is used."""
+    repoRef: String
+    """The board ID's prefix."""
+    prefix: String!
+    """The new description."""
+    description: String!
+}
+
+type BoardSetDescriptionPayload {
+    """A unique identifier for the client performing the mutation."""
+    clientMutationId: String
+    """The affected board."""
+    board: Board!
+    """The resulting operation."""
+    operation: BoardSetDescriptionOperation!
+}
+
+input BoardAddColumnInput {
+    """A unique identifier for the client performing the mutation."""
+    clientMutationId: String
+    """The name of the repository. If not set, the default repository is used."""
+    repoRef: String
+    """The board ID's prefix."""
+    prefix: String!
+    """The name of the column."""
+    name: String!
+    """Whether the order of the items of the column is their priority."""
+    priorityOrdered: Boolean! = false
+    """The column to put it after, as last seen. With both after and before null, it
+    goes at the end."""
+    after: CombinedId
+    """The column to put it before, as last seen. With only one of after and before
+    given or still there, it goes right next to it. If they changed order, it goes
+    right after `after`."""
+    before: CombinedId
+}
+
+type BoardAddColumnPayload {
+    """A unique identifier for the client performing the mutation."""
+    clientMutationId: String
+    """The affected board."""
+    board: Board!
+    """The added column."""
+    column: BoardColumn!
+    """The resulting operation."""
+    operation: BoardAddColumnOperation!
+}
+
+input BoardEditColumnInput {
+    """A unique identifier for the client performing the mutation."""
+    clientMutationId: String
+    """The name of the repository. If not set, the default repository is used."""
+    repoRef: String
+    """The board ID's prefix."""
+    prefix: String!
+    """The column to change."""
+    column: CombinedId!
+    """The new name. Null to keep it."""
+    name: String
+    """Whether the order of the items of the column is their priority. Null to keep it."""
+    priorityOrdered: Boolean
+}
+
+type BoardEditColumnPayload {
+    """A unique identifier for the client performing the mutation."""
+    clientMutationId: String
+    """The affected board."""
+    board: Board!
+    """The resulting operation."""
+    operation: BoardEditColumnOperation!
+}
+
+input BoardMoveColumnInput {
+    """A unique identifier for the client performing the mutation."""
+    clientMutationId: String
+    """The name of the repository. If not set, the default repository is used."""
+    repoRef: String
+    """The board ID's prefix."""
+    prefix: String!
+    """The column to move."""
+    column: CombinedId!
+    """The column to put it after, as last seen. With both after and before null, it
+    goes at the end."""
+    after: CombinedId
+    """The column to put it before, as last seen. With only one of after and before
+    given or still there, it goes right next to it. If they changed order, it goes
+    right after `after`."""
+    before: CombinedId
+}
+
+type BoardMoveColumnPayload {
+    """A unique identifier for the client performing the mutation."""
+    clientMutationId: String
+    """The affected board."""
+    board: Board!
+    """The resulting operation."""
+    operation: BoardEditColumnOperation!
+}
+
+input BoardRemoveColumnInput {
+    """A unique identifier for the client performing the mutation."""
+    clientMutationId: String
+    """The name of the repository. If not set, the default repository is used."""
+    repoRef: String
+    """The board ID's prefix."""
+    prefix: String!
+    """The column to remove."""
+    column: CombinedId!
+}
+
+type BoardRemoveColumnPayload {
+    """A unique identifier for the client performing the mutation."""
+    clientMutationId: String
+    """The affected board."""
+    board: Board!
+    """The resulting operation."""
+    operation: BoardRemoveColumnOperation!
+}
+
+input BoardAddDraftInput {
+    """A unique identifier for the client performing the mutation."""
+    clientMutationId: String
+    """The name of the repository. If not set, the default repository is used."""
+    repoRef: String
+    """The board ID's prefix."""
+    prefix: String!
+    """The title of the draft."""
+    title: String!
+    """The column to put it in. Null for none: on the board, but not placed in it."""
+    column: CombinedId
+    """The item of the column to put it after, as last seen. With both after and before
+    null, it goes at the bottom."""
+    after: CombinedId
+    """The item of the column to put it before, as last seen. With only one of after and
+    before given or still there, it goes right next to it. If they changed order, it
+    goes right after `after`."""
+    before: CombinedId
+}
+
+type BoardAddDraftPayload {
+    """A unique identifier for the client performing the mutation."""
+    clientMutationId: String
+    """The affected board."""
+    board: Board!
+    """The added item."""
+    item: BoardItem!
+    """The resulting operation."""
+    operation: BoardAddItemDraftOperation!
+}
+
+input BoardAddBugInput {
+    """A unique identifier for the client performing the mutation."""
+    clientMutationId: String
+    """The name of the repository. If not set, the default repository is used."""
+    repoRef: String
+    """The board ID's prefix."""
+    prefix: String!
+    """The bug ID's prefix."""
+    bugPrefix: String!
+    """The column to put it in. Null for none: on the board, but not placed in it."""
+    column: CombinedId
+    """The item of the column to put it after, as last seen. With both after and before
+    null, it goes at the bottom."""
+    after: CombinedId
+    """The item of the column to put it before, as last seen. With only one of after and
+    before given or still there, it goes right next to it. If they changed order, it
+    goes right after `after`."""
+    before: CombinedId
+}
+
+type BoardAddBugPayload {
+    """A unique identifier for the client performing the mutation."""
+    clientMutationId: String
+    """The affected board."""
+    board: Board!
+    """The item holding the bug: the added one, or the one that held it already."""
+    item: BoardItem!
+    """The resulting operation. Null when the board held the bug already."""
+    operation: BoardAddItemEntityOperation
+}
+
+input BoardMoveItemsInput {
+    """A unique identifier for the client performing the mutation."""
+    clientMutationId: String
+    """The name of the repository. If not set, the default repository is used."""
+    repoRef: String
+    """The board ID's prefix."""
+    prefix: String!
+    """The items to move, in the order to put them in."""
+    items: [CombinedId!]!
+    """The column to move them to. Null for none: on the board, but not placed in it."""
+    column: CombinedId
+    """The item of the column to put them after, as last seen. With both after and
+    before null, they go at the bottom."""
+    after: CombinedId
+    """The item of the column to put them before, as last seen. With only one of after
+    and before given or still there, they go right next to it. If they changed order,
+    they go right after `after`."""
+    before: CombinedId
+}
+
+type BoardMoveItemsPayload {
+    """A unique identifier for the client performing the mutation."""
+    clientMutationId: String
+    """The affected board."""
+    board: Board!
+    """The resulting operations, one per item, in the order of the items."""
+    operations: [BoardMoveItemOperation!]!
+}
+
+input BoardRemoveItemInput {
+    """A unique identifier for the client performing the mutation."""
+    clientMutationId: String
+    """The name of the repository. If not set, the default repository is used."""
+    repoRef: String
+    """The board ID's prefix."""
+    prefix: String!
+    """The item to remove."""
+    item: CombinedId!
+}
+
+type BoardRemoveItemPayload {
+    """A unique identifier for the client performing the mutation."""
+    clientMutationId: String
+    """The affected board."""
+    board: Board!
+    """The resulting operation."""
+    operation: BoardRemoveItemOperation!
+}
+
+input BoardEditDraftInput {
+    """A unique identifier for the client performing the mutation."""
+    clientMutationId: String
+    """The name of the repository. If not set, the default repository is used."""
+    repoRef: String
+    """The board ID's prefix."""
+    prefix: String!
+    """The draft to change."""
+    item: CombinedId!
+    """The new title."""
+    title: String!
+}
+
+type BoardEditDraftPayload {
+    """A unique identifier for the client performing the mutation."""
+    clientMutationId: String
+    """The affected board."""
+    board: Board!
+    """The resulting operation."""
+    operation: BoardEditDraftOperation!
+}
+
+input BoardConvertDraftInput {
+    """A unique identifier for the client performing the mutation."""
+    clientMutationId: String
+    """The name of the repository. If not set, the default repository is used."""
+    repoRef: String
+    """The board ID's prefix."""
+    prefix: String!
+    """The draft to convert. Its title becomes the title of the bug."""
+    item: CombinedId!
+    """The first message of the bug."""
+    message: String
+}
+
+type BoardConvertDraftPayload {
+    """A unique identifier for the client performing the mutation."""
+    clientMutationId: String
+    """The affected board."""
+    board: Board!
+    """The created bug."""
+    bug: Bug!
+    """The operation creating the bug."""
+    bugOperation: BugCreateOperation!
+    """The resulting operation on the board."""
+    operation: BoardConvertDraftOperation!
+}

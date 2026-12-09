@@ -13,6 +13,7 @@ autobind:
   - "github.com/git-bug/git-bug/repository"
   - "github.com/git-bug/git-bug/entity"
   - "github.com/git-bug/git-bug/entities/common"
+  - "github.com/git-bug/git-bug/entities/board"
   - "github.com/git-bug/git-bug/entities/bug"
   - "github.com/git-bug/git-bug/entities/identity"
 
@@ -27,3 +28,5 @@ models:
     model: github.com/git-bug/git-bug/api/graphql/models.IdentityWrapper
   Bug:
     model: github.com/git-bug/git-bug/api/graphql/models.BugWrapper
+  Board:
+    model: github.com/git-bug/git-bug/api/graphql/models.BoardWrapper

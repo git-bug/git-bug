@@ -379,6 +379,16 @@ func TestMutations(t *testing.T) {
 		before := b.LastCommit()
 		bugs := rc.Bugs().AllIds()
 
+		board, _, err := rc.Boards().New(t.Context(), "title", "")
+		require.NoError(t, err)
+		column, _, err := board.AddColumn(t.Context(), "column", false, "", "")
+		require.NoError(t, err)
+		draft, _, err := board.AddItemDraft(t.Context(), "draft", "", "", "")
+		require.NoError(t, err)
+		require.NoError(t, board.Commit(t.Context()))
+		boardBefore := board.LastCommit()
+		boards := rc.Boards().AllIds()
+
 		// a valid input for each mutation, that only the lack of a user can refuse
 		inputs := map[string]string{
 			"bugCreate":              `title: "title", message: "message"`,
@@ -390,6 +400,20 @@ func TestMutations(t *testing.T) {
 			"bugStatusOpen":          fmt.Sprintf(`prefix: %q`, b.Id()),
 			"bugStatusClose":         fmt.Sprintf(`prefix: %q`, b.Id()),
 			"bugSetTitle":            fmt.Sprintf(`prefix: %q, title: "new title"`, b.Id()),
+
+			"boardCreate":         `title: "title"`,
+			"boardSetTitle":       fmt.Sprintf(`prefix: %q, title: "new title"`, board.Id()),
+			"boardSetDescription": fmt.Sprintf(`prefix: %q, description: "description"`, board.Id()),
+			"boardAddColumn":      fmt.Sprintf(`prefix: %q, name: "new column"`, board.Id()),
+			"boardEditColumn":     fmt.Sprintf(`prefix: %q, column: %q, name: "renamed"`, board.Id(), column),
+			"boardMoveColumn":     fmt.Sprintf(`prefix: %q, column: %q`, board.Id(), column),
+			"boardRemoveColumn":   fmt.Sprintf(`prefix: %q, column: %q`, board.Id(), column),
+			"boardAddDraft":       fmt.Sprintf(`prefix: %q, title: "new draft"`, board.Id()),
+			"boardAddBug":         fmt.Sprintf(`prefix: %q, bugPrefix: %q`, board.Id(), b.Id()),
+			"boardMoveItems":      fmt.Sprintf(`prefix: %q, items: [%q], column: %q`, board.Id(), draft, column),
+			"boardRemoveItem":     fmt.Sprintf(`prefix: %q, item: %q`, board.Id(), draft),
+			"boardEditDraft":      fmt.Sprintf(`prefix: %q, item: %q, title: "edited"`, board.Id(), draft),
+			"boardConvertDraft":   fmt.Sprintf(`prefix: %q, item: %q`, board.Id(), draft),
 		}
 		// a new mutation has to be added above
 		require.ElementsMatch(t, mutations(), slices.Collect(maps.Keys(inputs)))
@@ -405,6 +429,11 @@ func TestMutations(t *testing.T) {
 		require.NoError(t, err)
 		require.Equal(t, before, b.LastCommit())
 		require.ElementsMatch(t, bugs, rc.Bugs().AllIds())
+
+		board, err = rc.Boards().Resolve(t.Context(), board.Id())
+		require.NoError(t, err)
+		require.Equal(t, boardBefore, board.LastCommit())
+		require.ElementsMatch(t, boards, rc.Boards().AllIds())
 	})
 
 	t.Run("refused without an input", func(t *testing.T) {
@@ -463,5 +492,38 @@ func TestRequestErrors(t *testing.T) {
 			require.Equal(t, tt.status, rec.Code)
 			require.JSONEq(t, tt.response, rec.Body.String())
 		})
+	}
+}
+
+// object is a GraphQL object, as decoded from a response.
+type object = map[string]any
+
+// requireNodes checks nodes against the expected ones, which leave out the ids and the
+// author, always René Descartes. They must be of all the types of the schema
+// implementing the interface with this prefix, so that a new type has to be added to
+// the test.
+func requireNodes(t *testing.T, c *client.Client, iface string, prefix string, expected []object, nodes []object) {
+	t.Helper()
+
+	for _, node := range nodes {
+		require.NotEmpty(t, node["id"])
+		require.Equal(t, object{"name": "René Descartes"}, node["author"])
+		delete(node, "id")
+		delete(node, "author")
+	}
+	require.Equal(t, expected, nodes)
+
+	var data struct {
+		Type struct {
+			PossibleTypes []struct{ Name string }
+		} `json:"__type"`
+	}
+	c.MustPost(fmt.Sprintf(`query { __type(name: %q) { possibleTypes { name } } }`, iface), &data)
+	for _, possible := range data.Type.PossibleTypes {
+		if strings.HasPrefix(possible.Name, prefix) {
+			require.True(t, slices.ContainsFunc(nodes, func(node object) bool {
+				return node["__typename"] == possible.Name
+			}), "no %s", possible.Name)
+		}
 	}
 }

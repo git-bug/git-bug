@@ -112,6 +112,7 @@ export type BugStatusOpenInput = {
 };
 
 export type EntityType =
+  | 'BOARD'
   | 'BUG'
   | 'CONFIG'
   | 'IDENTITY';
