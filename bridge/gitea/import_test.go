@@ -393,7 +393,7 @@ func TestImportMatchesByAllFiveMetadataKeys(t *testing.T) {
 				metadata[metaKeyGiteaBaseURL] = baseURL
 			}
 
-			author, err := backend.Identities().NewRaw(
+			author, err := backend.Identities().NewRaw(t.Context(),
 				"Existing User",
 				"existing@example.com",
 				"existing-user",
@@ -482,7 +482,7 @@ func TestImportLabelReconcileScopedToImportedBug(t *testing.T) {
 
 	_ = runImport(t, gi, backend)
 
-	manualAuthor, err := backend.Identities().NewRaw(
+	manualAuthor, err := backend.Identities().NewRaw(t.Context(),
 		"Manual User",
 		"manual@example.com",
 		"manual-user",
@@ -1524,7 +1524,7 @@ func TestImportIdentityScopedToInstance(t *testing.T) {
 func TestImportReusesConfiguredUserIdentity(t *testing.T) {
 	server := (&giteatest.FakeAPI{Owner: "owner", Project: "project"}).NewServer(t)
 	gi, backend := setupImporter(t, server.URL)
-	configured, err := backend.Identities().NewRaw("Test User", "", "testuser", "", nil,
+	configured, err := backend.Identities().NewRaw(t.Context(), "Test User", "", "testuser", "", nil,
 		map[string]string{metaKeyGiteaLogin: "testuser"})
 	require.NoError(t, err)
 
@@ -1949,7 +1949,7 @@ func TestImportDoesNotRevertLocalStatusChange(t *testing.T) {
 	srv := fa.NewServer(t)
 
 	gi, backend := setupImporter(t, srv.URL)
-	user, err := backend.Identities().New("Local User", "local@example.com")
+	user, err := backend.Identities().New(t.Context(), "Local User", "local@example.com")
 	require.NoError(t, err)
 	require.NoError(t, backend.SetUserIdentity(t.Context(), user))
 
@@ -1998,7 +1998,7 @@ func TestImportDoesNotRevertLocalCommentEdit(t *testing.T) {
 	srv := fa.NewServer(t)
 
 	gi, backend := setupImporter(t, srv.URL)
-	user, err := backend.Identities().New("Local User", "local@example.com")
+	user, err := backend.Identities().New(t.Context(), "Local User", "local@example.com")
 	require.NoError(t, err)
 	require.NoError(t, backend.SetUserIdentity(t.Context(), user))
 
@@ -2105,7 +2105,7 @@ func TestImportLocallyRestoredLabelNotRemoved(t *testing.T) {
 	srv := fa.NewServer(t)
 
 	gi, backend := setupImporter(t, srv.URL)
-	user, err := backend.Identities().New("Local User", "local@example.com")
+	user, err := backend.Identities().New(t.Context(), "Local User", "local@example.com")
 	require.NoError(t, err)
 	require.NoError(t, backend.SetUserIdentity(t.Context(), user))
 

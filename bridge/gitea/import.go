@@ -651,7 +651,7 @@ func (gi *giteaImporter) ensurePerson(ctx context.Context, repo *cache.RepoCache
 		return nil, err
 	}
 
-	i, err = repo.Identities().NewRaw(
+	i, err = repo.Identities().NewRaw(ctx,
 		user.FullName,
 		user.Email,
 		user.UserName,
@@ -705,7 +705,7 @@ func (gi *giteaImporter) deletedIdentity(ctx context.Context, repo *cache.RepoCa
 	if i != nil || err != nil {
 		return i, err
 	}
-	i, err = repo.Identities().NewRaw(
+	i, err = repo.Identities().NewRaw(ctx,
 		"Ghost",
 		"ghost@example.com",
 		DeletedIdentity,

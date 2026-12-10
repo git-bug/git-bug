@@ -15,9 +15,12 @@ import (
 	"github.com/git-bug/git-bug/repository"
 )
 
+// failingIndexRepo fails reading the cache index when fail is set, and
+// updating git references, and so committing, when failRefs is set.
 type failingIndexRepo struct {
 	repository.Repo
-	fail bool
+	fail     bool
+	failRefs bool
 }
 
 func TestImportDoesNotReportUncommittedOperations(t *testing.T) {
@@ -35,13 +38,22 @@ func TestImportDoesNotReportUncommittedOperations(t *testing.T) {
 	importer := setupImporterOnExistingBackend(t, srv.URL, backend)
 	require.Empty(t, collectErrors(runImport(t, importer, backend)))
 	fa.TimelineByIssue = map[int64][]*gitea.TimelineComment{1: {{ID: 10, Type: "comment", Body: "new", Poster: issue.Poster, Created: issue.Created.Add(time.Hour), Updated: issue.Created.Add(time.Hour)}}}
-	repo.fail = true
+	// A failed index refresh doesn't fail a commit, which is in git already,
+	// so fail the commit itself.
+	repo.failRefs = true
 	results := runImport(t, setupImporterOnExistingBackend(t, srv.URL, backend), backend)
 	require.NotEmpty(t, collectErrors(results))
 	for _, result := range results {
 		require.NotEqual(t, core.ImportEventComment, result.Event, "failed persistence must not be reported as a successful import")
 	}
-	repo.fail = false
+	repo.failRefs = false
+}
+
+func (r *failingIndexRepo) UpdateRef(ctx context.Context, namespace string, key string, old repository.Hash, commit repository.Hash) error {
+	if r.failRefs {
+		return fmt.Errorf("reference update unavailable")
+	}
+	return r.Repo.UpdateRef(ctx, namespace, key, old, commit)
 }
 
 func (r *failingIndexRepo) GetIndex(name string, version uint) (repository.Index, error) {
@@ -77,16 +89,14 @@ func TestExportKeepsRemoteContentAfterRefreshFailure(t *testing.T) {
 				require.NoError(t, err)
 				require.NoError(t, b.Commit(t.Context()))
 			}
+			// The cache leaves a failed refresh after a commit to its
+			// worker rather than failing the commit, so the export goes on.
 			repo.fail = true
 			results, err := exporter.ExportAll(context.Background(), backend, time.Time{})
 			require.NoError(t, err)
-			var errors int
 			for result := range results {
-				if result.Err != nil {
-					errors++
-				}
+				require.NoError(t, result.Err)
 			}
-			require.Positive(t, errors)
 			require.Len(t, fa.Issues, 1, "a successfully tracked issue must survive an index refresh failure")
 			if comment {
 				require.Len(t, fa.TimelineByIssue[1], 1)
@@ -113,7 +123,7 @@ func TestImportStatusReconcilesAfterSupersedingRemoteEvent(t *testing.T) {
 	importer, backend := setupImporter(t, srv.URL)
 	require.Empty(t, collectErrors(runImport(t, importer, backend)))
 	b := onlyBug(t, backend)
-	user, err := backend.Identities().New("Local", "local@example.com")
+	user, err := backend.Identities().New(t.Context(), "Local", "local@example.com")
 	require.NoError(t, err)
 	_, err = b.CloseRaw(user, issue.Created.Add(time.Hour).Unix(), nil)
 	require.NoError(t, err)

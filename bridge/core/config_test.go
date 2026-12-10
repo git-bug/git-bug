@@ -53,7 +53,7 @@ func TestFinishConfigDanglingUserIdentityWithExisting(t *testing.T) {
 	const metaKey = "test-login"
 
 	// Create an identity tagged with the login metadata in the repository
-	existing, err := backend.Identities().NewFromGitUserRaw(map[string]string{
+	existing, err := backend.Identities().NewFromGitUserRaw(t.Context(), map[string]string{
 		metaKey: "jdoe",
 	})
 	require.NoError(t, err)

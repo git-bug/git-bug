@@ -18,7 +18,7 @@ func TestForeignIssueSkipWithoutCredentials(t *testing.T) {
 	backend, err := cache.NewRepoCacheNoEvents(repo, nil)
 	require.NoError(t, err)
 	defer backend.Close()
-	author, err := backend.Identities().New("Alice", "alice@example.com")
+	author, err := backend.Identities().New(t.Context(), "Alice", "alice@example.com")
 	require.NoError(t, err)
 	b, _, err := backend.Bugs().NewRaw(author, time.Now().Unix(), "Foreign", "Body", nil, map[string]string{
 		metaKeyGitlabId: "1", metaKeyGitlabBaseUrl: "https://gitlab.com/", metaKeyGitlabProject: "other",

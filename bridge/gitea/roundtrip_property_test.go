@@ -119,7 +119,7 @@ func storeRoundTripToken(t testLike, repo repository.Repo, serverURL string) {
 
 func seedRoundTripBug(t testLike, backend *cache.RepoCache, spec roundTripBug) {
 	t.Helper()
-	author, err := backend.Identities().NewRaw(
+	author, err := backend.Identities().NewRaw(t.Context(),
 		"Test User",
 		"testuser@example.com",
 		"testuser",

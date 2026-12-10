@@ -598,15 +598,15 @@ func TestCacheAllClient_MultipleLogins(t *testing.T) {
 	require.NoError(t, err)
 	defer backend.Close()
 
-	alice, err := backend.Identities().New("Alice", "alice@example.com")
+	alice, err := backend.Identities().New(t.Context(), "Alice", "alice@example.com")
 	require.NoError(t, err)
 	alice.SetMetadata(metaKeyGithubLogin, "alice")
-	require.NoError(t, alice.Commit())
+	require.NoError(t, alice.Commit(t.Context()))
 
-	bob, err := backend.Identities().New("Bob", "bob@example.com")
+	bob, err := backend.Identities().New(t.Context(), "Bob", "bob@example.com")
 	require.NoError(t, err)
 	bob.SetMetadata(metaKeyGithubLogin, "bob")
-	require.NoError(t, bob.Commit())
+	require.NoError(t, bob.Commit(t.Context()))
 
 	tokenAlice := auth.NewToken(target, "alice-secret-token")
 	tokenAlice.SetMetadata(auth.MetaKeyLogin, "alice")

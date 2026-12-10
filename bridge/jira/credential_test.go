@@ -43,10 +43,10 @@ func TestTokenCredentials(t *testing.T) {
 	password.SetMetadata(auth.MetaKeyLogin, "alice")
 	password.SetMetadata(auth.MetaKeyBaseURL, server.URL)
 	require.NoError(t, auth.Store(repo, password))
-	identity, err := backend.Identities().New("Alice", "alice@example.com")
+	identity, err := backend.Identities().New(t.Context(), "Alice", "alice@example.com")
 	require.NoError(t, err)
 	identity.SetMetadata(metaKeyJiraLogin, "alice")
-	require.NoError(t, identity.Commit())
+	require.NoError(t, identity.Commit(t.Context()))
 	conf := core.Configuration{confKeyBaseUrl: server.URL + "/", confKeyDefaultLogin: "alice", confKeyCredentialType: "TOKEN", confKeyProject: "TEST"}
 	conf[confKeyCredentialID] = token.ID().String()
 	importer := &jiraImporter{}
@@ -133,10 +133,10 @@ func TestSessionCredentialsIgnoreNewerToken(t *testing.T) {
 		credential.SetMetadata(auth.MetaKeyBaseURL, server.URL)
 		require.NoError(t, auth.Store(repo, credential))
 	}
-	identity, err := backend.Identities().New("Alice", "alice@example.com")
+	identity, err := backend.Identities().New(t.Context(), "Alice", "alice@example.com")
 	require.NoError(t, err)
 	identity.SetMetadata(metaKeyJiraLogin, "alice")
-	require.NoError(t, identity.Commit())
+	require.NoError(t, identity.Commit(t.Context()))
 	conf := core.Configuration{confKeyBaseUrl: server.URL, confKeyDefaultLogin: "alice", confKeyCredentialType: "SESSION"}
 	require.NoError(t, (&jiraImporter{}).Init(context.Background(), backend, conf))
 	exporter := &jiraExporter{conf: conf, identityClient: make(map[entity.Id]*Client)}

@@ -19,7 +19,7 @@ func TestExportReportsSkippedIssues(t *testing.T) {
 	repo, backend := newRoundTripRepo(t, t)
 	storeRoundTripToken(t, repo, srv.URL)
 	seedRoundTripBug(t, backend, roundTripBug{Title: "mine", Body: "body"})
-	other, err := backend.Identities().NewRaw("Other", "", "other", "", nil, nil)
+	other, err := backend.Identities().NewRaw(t.Context(), "Other", "", "other", "", nil, nil)
 	require.NoError(t, err)
 	theirs, _, err := backend.Bugs().NewRaw(other, time.Now().Unix(), "theirs", "body", nil, nil)
 	require.NoError(t, err)
@@ -53,7 +53,7 @@ func TestExportReportsSyncedIssuesAsUpToDate(t *testing.T) {
 	repo, backend := newRoundTripRepo(t, t)
 	storeRoundTripToken(t, repo, srv.URL)
 	seedRoundTripBug(t, backend, roundTripBug{Title: "mine", Body: "body"})
-	other, err := backend.Identities().NewRaw("Other", "", "other", "", nil, nil)
+	other, err := backend.Identities().NewRaw(t.Context(), "Other", "", "other", "", nil, nil)
 	require.NoError(t, err)
 	// Imported from this repository and unchanged since.
 	b, _, err := backend.Bugs().NewRaw(other, time.Now().Unix(), "synced", "body", nil, map[string]string{
@@ -85,7 +85,7 @@ func TestExportDoesNotSelectIdentityFromOtherInstance(t *testing.T) {
 	storeRoundTripToken(t, repo, srv.URL)
 
 	// Create an identity with matching login "testuser", but scoped to a different instance.
-	_, err := backend.Identities().NewRaw(
+	_, err := backend.Identities().NewRaw(t.Context(),
 		"Test User",
 		"testuser@example.com",
 		"testuser",
@@ -118,7 +118,7 @@ func TestExportIncrementalLabels(t *testing.T) {
 	storeRoundTripToken(t, repo, srv.URL)
 
 	// User identity for exporter
-	user, err := backend.Identities().NewRaw(
+	user, err := backend.Identities().NewRaw(t.Context(),
 		"Test User",
 		"testuser@example.com",
 		"testuser",
@@ -150,7 +150,7 @@ func TestExportIncrementalLabels(t *testing.T) {
 	require.NoError(t, err)
 
 	// A different author's label change must not be published along with ours.
-	other, err := backend.Identities().NewRaw("Other", "", "other", "", nil, nil)
+	other, err := backend.Identities().NewRaw(t.Context(), "Other", "", "other", "", nil, nil)
 	require.NoError(t, err)
 	_, _, err = b.ChangeLabelsRaw(other, now.Add(time.Minute).Unix(), []string{"other-label"}, nil, nil)
 	require.NoError(t, err)

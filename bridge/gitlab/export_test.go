@@ -393,15 +393,15 @@ func TestGitlabCacheAllClient_MultipleLogins(t *testing.T) {
 	require.NoError(t, err)
 	defer backend.Close()
 
-	alice, err := backend.Identities().New("Alice", "alice@example.com")
+	alice, err := backend.Identities().New(t.Context(), "Alice", "alice@example.com")
 	require.NoError(t, err)
 	alice.SetMetadata(metaKeyGitlabLogin, "alice")
-	require.NoError(t, alice.Commit())
+	require.NoError(t, alice.Commit(t.Context()))
 
-	bob, err := backend.Identities().New("Bob", "bob@example.com")
+	bob, err := backend.Identities().New(t.Context(), "Bob", "bob@example.com")
 	require.NoError(t, err)
 	bob.SetMetadata(metaKeyGitlabLogin, "bob")
-	require.NoError(t, bob.Commit())
+	require.NoError(t, bob.Commit(t.Context()))
 
 	var lastToken string
 	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
