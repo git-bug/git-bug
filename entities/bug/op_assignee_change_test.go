@@ -220,4 +220,22 @@ func TestChangeAssignees(t *testing.T) {
 
 		requireRefused(t, b, nil, []entity.Id{rene.Id()})
 	})
+
+	t.Run("in both lists, not assigned after", func(t *testing.T) {
+		b := newBug(t, rene.Id())
+		both := []entity.Id{rene.Id(), absent}
+		results, op, err := ChangeAssignees(b, rene, unix, both, both, nil)
+		require.NoError(t, err)
+		require.Equal(t, []AssigneeChangeResult{
+			{Assignee: rene.Id(), Status: AssigneeChangeAlreadyAssigned},
+			{Assignee: absent, Status: AssigneeChangeDuplicateInOp},
+			{Assignee: rene.Id(), Status: AssigneeChangeRemoved},
+			{Assignee: absent, Status: AssigneeChangeNotAssigned},
+		}, results)
+		require.Empty(t, op.Added)
+		require.Equal(t, []entity.Id{rene.Id()}, op.Removed)
+		require.Empty(t, b.Compile().Assignees)
+
+		requireRefused(t, b, []entity.Id{absent}, []entity.Id{absent})
+	})
 }

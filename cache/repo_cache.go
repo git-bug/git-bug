@@ -22,8 +22,9 @@ import (
 // 4: entities make their IDs from data, not git commit
 // 5: record the commit each excerpt was built from
 // 6: excerpts in JSON, in a SQLite DB
+// 7: bug excerpts record assignees and dependencies
 // TODO: if entities evolve independently, consider make that versioning per entity
-const formatVersion = 6
+const formatVersion = 7
 
 // The maximum number of bugs loaded in memory. After that, eviction will be done.
 const defaultMaxLoadedBugs = 1000
