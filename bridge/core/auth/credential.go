@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/url"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -19,8 +20,11 @@ const (
 	keyringKeyKind       = "kind"
 	keyringKeyTarget     = "target"
 	keyringKeyCreateTime = "createtime"
-	keyringKeySalt       = "salt"
-	keyringKeyPrefixMeta = "meta."
+	// keyringKeyCreateTimeNsec holds the nanoseconds of the create time
+	// within its second. Older readers ignore it and see whole seconds.
+	keyringKeyCreateTimeNsec = "createtime-nsec"
+	keyringKeySalt           = "salt"
+	keyringKeyPrefixMeta     = "meta."
 
 	MetaKeyLogin   = "login"
 	MetaKeyBaseURL = "base-url"
@@ -210,7 +214,11 @@ func Store(repo repository.RepoKeyring, cred Credential) error {
 
 	confs[keyringKeyKind] = string(cred.Kind())
 	confs[keyringKeyTarget] = cred.Target()
-	confs[keyringKeyCreateTime] = cred.CreateTime().UTC().Format(time.RFC3339Nano)
+	// Unix seconds, as every git-bug release reads them, and the rest of
+	// the second apart, so that List can order credentials created within
+	// the same second.
+	confs[keyringKeyCreateTime] = strconv.FormatInt(cred.CreateTime().Unix(), 10)
+	confs[keyringKeyCreateTimeNsec] = strconv.Itoa(cred.CreateTime().Nanosecond())
 	confs[keyringKeySalt] = base64.StdEncoding.EncodeToString(cred.Salt())
 
 	for key, val := range cred.Metadata() {
