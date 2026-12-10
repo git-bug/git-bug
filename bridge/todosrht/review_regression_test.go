@@ -32,7 +32,7 @@ func reviewBackend(t *testing.T) (*cache.RepoCache, *cache.IdentityCache) {
 	backend, err := cache.NewRepoCacheNoEvents(repo, nil)
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, backend.Close()) })
-	user, err := backend.Identities().New("Tester", "tester@example.org")
+	user, err := backend.Identities().New(t.Context(), "Tester", "tester@example.org")
 	require.NoError(t, err)
 	require.NoError(t, backend.SetUserIdentity(t.Context(), user))
 	return backend, user
@@ -55,7 +55,7 @@ func TestCredentialSelectionRequiresExactInstance(t *testing.T) {
 	backend, user := reviewBackend(t)
 	baseURL := "https://instance-b.sr.ht"
 	user.SetMetadata(identityLoginKey(baseURL), "tester")
-	require.NoError(t, user.Commit())
+	require.NoError(t, user.Commit(t.Context()))
 	for _, base := range []string{"", "https://instance-a.sr.ht", baseURL} {
 		token := auth.NewToken(target, "token-for-"+base)
 		token.SetMetadata(auth.MetaKeyLogin, "tester")
@@ -254,7 +254,7 @@ func TestRemoteCheckpointsSurviveReload(t *testing.T) {
 	backend, err := cache.NewRepoCacheNoEvents(repo, nil)
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, backend.Close()) })
-	user, err := backend.Identities().New("Tester", "tester@example.org")
+	user, err := backend.Identities().New(t.Context(), "Tester", "tester@example.org")
 	require.NoError(t, err)
 	require.NoError(t, backend.SetUserIdentity(t.Context(), user))
 	b, _, err := backend.Bugs().NewRaw(user, 1000, "Original", "Body", nil, map[string]string{
@@ -335,7 +335,7 @@ func mappedReviewBug(t *testing.T, backend *cache.RepoCache) *cache.BugCache {
 
 func TestExportStopsAtMissingCredentials(t *testing.T) {
 	backend, user := reviewBackend(t)
-	other, err := backend.Identities().New("Other", "other@example.org")
+	other, err := backend.Identities().New(t.Context(), "Other", "other@example.org")
 	require.NoError(t, err)
 	b := mappedReviewBug(t, backend)
 	_, err = b.CloseRaw(other, 1001, nil)

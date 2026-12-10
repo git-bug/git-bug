@@ -23,11 +23,11 @@ func TestImporterReusesExportedBug(t *testing.T) {
 	repo := repository.NewMockRepo()
 	backend, err := cache.NewRepoCacheNoEvents(repo, nil)
 	require.NoError(t, err)
-	author, err := backend.Identities().New("Tester", "tester@example.com")
+	author, err := backend.Identities().New(t.Context(), "Tester", "tester@example.com")
 	require.NoError(t, err)
 	author.SetMetadata(metaKeyTodoSourceHutLogin, "mcepl")
 	author.SetMetadata(metaKeyTodoSourceHutBaseUrl, "https://todo.sr.ht")
-	require.NoError(t, author.Commit())
+	require.NoError(t, author.Commit(t.Context()))
 	require.NoError(t, backend.SetUserIdentity(t.Context(), author))
 	b, _, err := backend.Bugs().New(t.Context(), "Local issue", "Body")
 	require.NoError(t, err)
@@ -59,10 +59,10 @@ func TestExportRejectsUnverifiedTicketID(t *testing.T) {
 	backend, err := cache.NewRepoCacheNoEvents(repo, nil)
 	require.NoError(t, err)
 
-	author, err := backend.Identities().New("Tester", "tester@example.com")
+	author, err := backend.Identities().New(t.Context(), "Tester", "tester@example.com")
 	require.NoError(t, err)
 	author.SetMetadata(metaKeyTodoSourceHutLogin, "tester")
-	require.NoError(t, author.Commit())
+	require.NoError(t, author.Commit(t.Context()))
 	require.NoError(t, backend.SetUserIdentity(t.Context(), author))
 
 	mockClient := &MockClient{}
@@ -137,10 +137,10 @@ func TestImportReconcilesRemoteEdits(t *testing.T) {
 	backend, err := cache.NewRepoCacheNoEvents(repo, nil)
 	require.NoError(t, err)
 
-	author, err := backend.Identities().New("Tester", "tester@example.com")
+	author, err := backend.Identities().New(t.Context(), "Tester", "tester@example.com")
 	require.NoError(t, err)
 	author.SetMetadata(metaKeyTodoSourceHutLogin, "tester")
-	require.NoError(t, author.Commit())
+	require.NoError(t, author.Commit(t.Context()))
 	require.NoError(t, backend.SetUserIdentity(t.Context(), author))
 
 	b, _, err := backend.Bugs().New(t.Context(), "Old Subject", "Old Body")
@@ -230,7 +230,7 @@ func TestImportReconcilesRemoteEdits(t *testing.T) {
 func TestImportCommentRevisions(t *testing.T) {
 	backend, err := cache.NewRepoCacheNoEvents(repository.NewMockRepo(), nil)
 	require.NoError(t, err)
-	author, err := backend.Identities().New("Tester", "tester@example.com")
+	author, err := backend.Identities().New(t.Context(), "Tester", "tester@example.com")
 	require.NoError(t, err)
 	require.NoError(t, backend.SetUserIdentity(t.Context(), author))
 	b, _, err := backend.Bugs().New(t.Context(), "Ticket", "Body")
@@ -273,10 +273,10 @@ func TestImportMultiChangeEvents(t *testing.T) {
 	backend, err := cache.NewRepoCacheNoEvents(repo, nil)
 	require.NoError(t, err)
 
-	author, err := backend.Identities().New("Tester", "tester@example.com")
+	author, err := backend.Identities().New(t.Context(), "Tester", "tester@example.com")
 	require.NoError(t, err)
 	author.SetMetadata(metaKeyTodoSourceHutLogin, "tester")
-	require.NoError(t, author.Commit())
+	require.NoError(t, author.Commit(t.Context()))
 	require.NoError(t, backend.SetUserIdentity(t.Context(), author))
 
 	b, _, err := backend.Bugs().New(t.Context(), "Bug", "Initial message")
@@ -355,10 +355,10 @@ func TestExportLabelIdempotency(t *testing.T) {
 	backend, err := cache.NewRepoCacheNoEvents(repo, nil)
 	require.NoError(t, err)
 
-	author, err := backend.Identities().New("Tester", "tester@example.com")
+	author, err := backend.Identities().New(t.Context(), "Tester", "tester@example.com")
 	require.NoError(t, err)
 	author.SetMetadata(metaKeyTodoSourceHutLogin, "tester")
-	require.NoError(t, author.Commit())
+	require.NoError(t, author.Commit(t.Context()))
 	require.NoError(t, backend.SetUserIdentity(t.Context(), author))
 
 	b, _, err := backend.Bugs().New(t.Context(), "Bug with labels", "Desc")
@@ -481,7 +481,7 @@ func TestIdentitiesSeparatedByBaseURL(t *testing.T) {
 	require.NoError(t, err)
 
 	// Create user1 on instance A
-	userA, err := backend.Identities().NewRaw(
+	userA, err := backend.Identities().NewRaw(t.Context(),
 		"Alice", "alice@example.com", "alice", "", nil,
 		map[string]string{
 			metaKeyTodoSourceHutLogin:   "alice",
@@ -491,7 +491,7 @@ func TestIdentitiesSeparatedByBaseURL(t *testing.T) {
 	require.NoError(t, err)
 
 	// Create user1 on instance B
-	userB, err := backend.Identities().NewRaw(
+	userB, err := backend.Identities().NewRaw(t.Context(),
 		"Alice B", "alice@example.org", "alice", "", nil,
 		map[string]string{
 			metaKeyTodoSourceHutLogin:   "alice",
@@ -524,7 +524,7 @@ func TestIdentitiesSeparatedByBaseURL(t *testing.T) {
 
 	// An older identity with only a login is ambiguous and must not be
 	// attributed to a newly configured instance.
-	legacy, err := backend.Identities().NewRaw("Legacy", "legacy@example.org", "alice", "", nil,
+	legacy, err := backend.Identities().NewRaw(t.Context(), "Legacy", "legacy@example.org", "alice", "", nil,
 		map[string]string{metaKeyTodoSourceHutLogin: "alice"})
 	require.NoError(t, err)
 	importerB.conf[confKeyBaseUrl] = "https://instance-c.sr.ht"
@@ -536,7 +536,7 @@ func TestIdentitiesSeparatedByBaseURL(t *testing.T) {
 func TestUnsupportedEventWarnsOnce(t *testing.T) {
 	backend, err := cache.NewRepoCacheNoEvents(repository.NewMockRepo(), nil)
 	require.NoError(t, err)
-	author, err := backend.Identities().New("Tester", "tester@example.com")
+	author, err := backend.Identities().New(t.Context(), "Tester", "tester@example.com")
 	require.NoError(t, err)
 	require.NoError(t, backend.SetUserIdentity(t.Context(), author))
 	b, _, err := backend.Bugs().New(t.Context(), "Ticket", "Body")

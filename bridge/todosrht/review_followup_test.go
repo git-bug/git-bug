@@ -91,7 +91,7 @@ func TestWhitespaceOnlyLocalEditDoesNotConflict(t *testing.T) {
 
 func TestUnsupportedCommentEditNeedsNoCredentials(t *testing.T) {
 	backend, user := reviewBackend(t)
-	other, err := backend.Identities().New("Other", "other@example.org")
+	other, err := backend.Identities().New(t.Context(), "Other", "other@example.org")
 	require.NoError(t, err)
 	b := mappedReviewBug(t, backend)
 	comment, op, err := b.AddComment(t.Context(), "Existing exported comment")

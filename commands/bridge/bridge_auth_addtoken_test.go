@@ -19,7 +19,7 @@ import (
 
 func TestAddSourceHutTokenEnablesContributorExport(t *testing.T) {
 	env := envtest.NewEnv(t)
-	contributor, err := env.Backend.Identities().New("Contributor", "contributor@example.org")
+	contributor, err := env.Backend.Identities().New(t.Context(), "Contributor", "contributor@example.org")
 	require.NoError(t, err)
 	var submitted bool
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -73,11 +73,11 @@ func TestAddSourceHutTokenEnablesContributorExport(t *testing.T) {
 
 func TestAddSourceHutTokenRejectsDuplicateIdentityMapping(t *testing.T) {
 	env := envtest.NewEnv(t)
-	imported, err := env.Backend.Identities().NewRaw("Imported", "", "tester", "", nil, map[string]string{
+	imported, err := env.Backend.Identities().NewRaw(t.Context(), "Imported", "", "tester", "", nil, map[string]string{
 		"todosrht-login:https://todo.sr.ht": "tester",
 	})
 	require.NoError(t, err)
-	local, err := env.Backend.Identities().New("Local", "local@example.org")
+	local, err := env.Backend.Identities().New(t.Context(), "Local", "local@example.org")
 	require.NoError(t, err)
 	opts := bridgeAuthAddTokenOptions{target: "todosrht", login: "tester", user: local.Id().String(), baseURL: "https://todo.sr.ht"}
 	err = runBridgeAuthAddToken(env, opts, []string{"test-token"})
@@ -97,7 +97,7 @@ func TestAddTokenValidatesScopeBeforeChangingIdentity(t *testing.T) {
 	for _, baseURL := range []string{"", "http://remote.example.org"} {
 		t.Run(baseURL, func(t *testing.T) {
 			env := envtest.NewEnv(t)
-			user, err := env.Backend.Identities().New("Tester", "tester@example.org")
+			user, err := env.Backend.Identities().New(t.Context(), "Tester", "tester@example.org")
 			require.NoError(t, err)
 			require.NoError(t, env.Backend.SetUserIdentity(t.Context(), user))
 			before := user.ImmutableMetadata()
@@ -112,7 +112,7 @@ func TestAddTokenValidatesScopeBeforeChangingIdentity(t *testing.T) {
 
 func TestAddTokenPreservesOtherBridges(t *testing.T) {
 	env := envtest.NewEnv(t)
-	user, err := env.Backend.Identities().New("Tester", "tester@example.org")
+	user, err := env.Backend.Identities().New(t.Context(), "Tester", "tester@example.org")
 	require.NoError(t, err)
 	require.NoError(t, env.Backend.SetUserIdentity(t.Context(), user))
 	options := bridgeAuthAddTokenOptions{target: "github", login: "tester"}

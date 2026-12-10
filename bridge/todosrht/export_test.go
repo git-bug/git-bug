@@ -29,13 +29,13 @@ func TestExporter(t *testing.T) {
 	}
 
 	// Set the user identity in the backend first
-	author, err := backend.Identities().New("Test User", "test@example.com")
+	author, err := backend.Identities().New(t.Context(), "Test User", "test@example.com")
 	require.NoError(t, err)
 
 	// Set metadata on identity for cacheAllClient to find it
 	author.SetMetadata(auth.MetaKeyLogin, "test-user")
 	author.SetMetadata(metaKeyTodoSourceHutLogin, "test-user")
-	err = author.Commit()
+	err = author.Commit(t.Context())
 	require.NoError(t, err)
 
 	// Store a token for author so that Init() can find it

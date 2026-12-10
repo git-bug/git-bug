@@ -232,7 +232,7 @@ func (ji *todosrhtImporter) ensurePerson(ctx context.Context, repo *cache.RepoCa
 		metadata["url"] = externalUrl // Store external URL if available
 	}
 
-	i, err = repo.Identities().NewRaw(
+	i, err = repo.Identities().NewRaw(ctx,
 		// Use username or canonical name for display, email for email
 		func() string {
 			if username != "" {
@@ -401,7 +401,7 @@ func (ji *todosrhtImporter) ensureSyncPerson(ctx context.Context, repo *cache.Re
 	if err == nil || !entity.IsErrNotFound(err) {
 		return person, err
 	}
-	person, err = repo.Identities().NewRaw("SourceHut synchronization", "", "", "", nil, map[string]string{key: baseURL})
+	person, err = repo.Identities().NewRaw(ctx, "SourceHut synchronization", "", "", "", nil, map[string]string{key: baseURL})
 	if err == nil {
 		ji.out <- core.NewImportIdentity(person.Id())
 	}

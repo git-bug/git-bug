@@ -28,22 +28,22 @@ func TestImporter(t *testing.T) {
 	}
 
 	// Set up identities in repository for both user and submitter
-	userIdentity, err := backend.Identities().New("Test User", "test@example.com")
+	userIdentity, err := backend.Identities().New(t.Context(), "Test User", "test@example.com")
 	require.NoError(t, err)
 	userIdentity.SetMetadata(auth.MetaKeyLogin, "test-user")
 	userIdentity.SetMetadata(metaKeyTodoSourceHutLogin, "test-user")
 	userIdentity.SetMetadata(metaKeyTodoSourceHutBaseUrl, conf[confKeyBaseUrl])
-	err = userIdentity.Commit()
+	err = userIdentity.Commit(t.Context())
 	require.NoError(t, err)
 	err = backend.SetUserIdentity(t.Context(), userIdentity)
 	require.NoError(t, err)
 
-	submitterIdentity, err := backend.Identities().New("Submitter", "submitter@example.com")
+	submitterIdentity, err := backend.Identities().New(t.Context(), "Submitter", "submitter@example.com")
 	require.NoError(t, err)
 	submitterIdentity.SetMetadata(auth.MetaKeyLogin, "submitter")
 	submitterIdentity.SetMetadata(metaKeyTodoSourceHutLogin, "submitter")
 	submitterIdentity.SetMetadata(metaKeyTodoSourceHutBaseUrl, conf[confKeyBaseUrl])
-	err = submitterIdentity.Commit()
+	err = submitterIdentity.Commit(t.Context())
 	require.NoError(t, err)
 
 	mockClient := &MockClient{}
