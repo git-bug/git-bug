@@ -10,6 +10,7 @@ import (
 	"github.com/git-bug/git-bug/bridge/core"
 	"github.com/git-bug/git-bug/bridge/core/auth"
 	"github.com/git-bug/git-bug/cache"
+	"github.com/git-bug/git-bug/entities/bug"
 	"github.com/git-bug/git-bug/entity"
 	"github.com/git-bug/git-bug/util/text"
 )
@@ -400,7 +401,7 @@ func (gi *githubImporter) ensureTimelineItem(ctx context.Context, repo *cache.Re
 
 func (gi *githubImporter) ensureCommentEdit(ctx context.Context, repo *cache.RepoCache, b *cache.BugCache, ghTargetId githubv4.ID, edit *userContentEdit) error {
 	// find comment
-	target, err := b.ResolveOperationWithMetadata(metaKeyGithubId, parseId(ghTargetId))
+	target, err := resolveText(b, parseId(ghTargetId))
 	if err != nil {
 		return err
 	}
@@ -451,7 +452,7 @@ func (gi *githubImporter) ensureComment(ctx context.Context, repo *cache.RepoCac
 		return err
 	}
 
-	_, err = b.ResolveOperationWithMetadata(metaKeyGithubId, parseId(comment.Id))
+	_, err = resolveText(b, parseId(comment.Id))
 	if err == nil {
 		return nil
 	}
@@ -579,6 +580,38 @@ func (gi *githubImporter) getGhost(ctx context.Context, repo *cache.RepoCache) (
 			metaKeyGithubLogin: string(user.Login),
 		},
 	)
+}
+
+// resolveText finds the operation that created the text with this Github id:
+// the creation of the issue (with its body), or a comment. That's what a comment
+// imported again is, and what an edition from Github applies to.
+//
+// Only those are looked at: other operations may carry the same Github id, as
+// the exporter marks an exported change with the id of what it changed on
+// Github (the issue for a change of title, status, labels or body, the comment
+// for a comment edition).
+func resolveText(b *cache.BugCache, ghTargetId string) (entity.Id, error) {
+	var matching []entity.Id
+	// Metadata can be added to an operation by a SetMetadataOperation, which only
+	// takes effect when applied. Go through the snapshot to make sure it has been.
+	for _, op := range b.Snapshot().AllOperations() {
+		switch op.(type) {
+		case *bug.CreateOperation, *bug.AddCommentOperation:
+		default:
+			continue
+		}
+		if id, ok := op.GetMetadata(metaKeyGithubId); ok && id == ghTargetId {
+			matching = append(matching, op.Id())
+		}
+	}
+	switch len(matching) {
+	case 0:
+		return "", cache.ErrNoMatchingOp
+	case 1:
+		return matching[0], nil
+	default:
+		return "", entity.NewErrMultipleMatch("operation", matching)
+	}
 }
 
 // parseId converts the unusable githubv4.ID (an interface{}) into a string
