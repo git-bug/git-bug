@@ -203,6 +203,50 @@ func TestListLegacyTimestamp(t *testing.T) {
 	assert.Equal(t, tokenOld.ID(), creds[1].ID())
 }
 
+func TestStoreCreateTimeReadableByReleases(t *testing.T) {
+	repo := repository.NewMockRepo()
+
+	token := NewToken("gitea", "value")
+	token.createTime = time.Unix(1700001000, 500000000)
+	require.NoError(t, Store(repo, token))
+
+	item, err := repo.Keyring().Get(keyringKeyPrefix + token.ID().String())
+	require.NoError(t, err)
+	var data map[string]string
+	require.NoError(t, json.Unmarshal(item.Data, &data))
+	// git-bug releases parse the create time as an integer number of seconds
+	assert.Equal(t, "1700001000", data[keyringKeyCreateTime])
+	assert.Equal(t, "500000000", data[keyringKeyCreateTimeNsec])
+
+	loaded, err := LoadWithId(repo, token.ID())
+	require.NoError(t, err)
+	assert.True(t, token.createTime.Equal(loaded.CreateTime()))
+}
+
+func TestLoadRFC3339CreateTime(t *testing.T) {
+	// as stored by some development builds
+	repo := repository.NewMockRepo()
+
+	token := NewToken("gitea", "value")
+	rawItem := map[string]string{
+		keyringKeyKind:       string(token.Kind()),
+		keyringKeyTarget:     token.Target(),
+		keyringKeyCreateTime: "2026-10-05T06:45:45.752486401Z",
+		keyringKeySalt:       base64.StdEncoding.EncodeToString(token.Salt()),
+		keyringKeyTokenValue: token.Value,
+	}
+	data, err := json.Marshal(rawItem)
+	require.NoError(t, err)
+	require.NoError(t, repo.Keyring().Set(repository.Item{
+		Key:  keyringKeyPrefix + token.ID().String(),
+		Data: data,
+	}))
+
+	loaded, err := LoadWithId(repo, token.ID())
+	require.NoError(t, err)
+	assert.True(t, time.Date(2026, 10, 5, 6, 45, 45, 752486401, time.UTC).Equal(loaded.CreateTime()))
+}
+
 func TestListBaseURLNormalization(t *testing.T) {
 	repo := repository.NewMockRepo()
 
