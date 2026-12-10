@@ -18,9 +18,9 @@ func TestPendingChangeWithoutTokenIsReported(t *testing.T) {
 	backend, err := cache.NewRepoCacheNoEvents(repotest.NewGoGitRepo(t, false), nil)
 	require.NoError(t, err)
 	defer backend.Close()
-	author, err := backend.Identities().New("Author", "author@example.org")
+	author, err := backend.Identities().New(t.Context(), "Author", "author@example.org")
 	require.NoError(t, err)
-	other, err := backend.Identities().New("Other", "other@example.org")
+	other, err := backend.Identities().New(t.Context(), "Other", "other@example.org")
 	require.NoError(t, err)
 	b, _, err := backend.Bugs().NewRaw(author, time.Now().Unix(), "Mapped", "Body", nil, map[string]string{
 		metaKeyGithubId: "issue-node", metaKeyGithubUrl: "https://github.com/owner/project/issues/1",

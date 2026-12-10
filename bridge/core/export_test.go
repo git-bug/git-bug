@@ -16,10 +16,11 @@ func TestSkipReasonNoTokenActor(t *testing.T) {
 	author, err := identity.NewIdentity(repository.NewMockRepo(), "Jane", "jane@example.com")
 	require.NoError(t, err)
 
-	synced := bug.NewSetTitleOp(author, 1, "synced", "")
+	synced := bug.NewSetTitleOp(author, 1, "synced")
 	synced.SetMetadata("remote-id", "1")
-	local := bug.NewSetTitleOp(author, 2, "local", "synced")
-	noop := dag.NewNoOpOp[*bug.Snapshot](bug.NoOpOp, author, 3)
+	local := bug.NewSetTitleOp(author, 2, "local")
+	// doesn't change the snapshot, so it needs no remote counterpart
+	noop := dag.NewSetMetadataOp[*bug.Snapshot](bug.SetMetadataOp, author, 3, synced.Id(), map[string]string{"k": "v"})
 
 	assert.Equal(t, ReasonNothingExported,
 		SkipReasonNoTokenActor([]dag.Operation{synced, noop}, "remote-id"),
