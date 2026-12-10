@@ -100,7 +100,8 @@ func (a *AssigneeChangeTimelineItem) IsAuthored() {}
 
 // ChangeAssignees is a convenience function to change the assignees of a bug. It
 // reports what it does with each identity given, and fails if that changes
-// nothing.
+// nothing. As with the operation, an identity both added and removed is not
+// assigned after the change.
 func ChangeAssignees(b Mutable, author identity.Interface, unixTime int64, add, remove []entity.Id, metadata map[string]string) ([]AssigneeChangeResult, *AssigneeChangeOperation, error) {
 	var added, removed []entity.Id
 	var results []AssigneeChangeResult
@@ -113,6 +114,9 @@ func ChangeAssignees(b Mutable, author identity.Interface, unixTime int64, add, 
 			results = append(results, AssigneeChangeResult{Assignee: id, Status: AssigneeChangeDuplicateInOp})
 		case snap.HasAssignee(id):
 			results = append(results, AssigneeChangeResult{Assignee: id, Status: AssigneeChangeAlreadyAssigned})
+		case slices.Contains(remove, id):
+			// removed as well: not assigned, it is left out of both lists
+			results = append(results, AssigneeChangeResult{Assignee: id, Status: AssigneeChangeDuplicateInOp})
 		default:
 			added = append(added, id)
 			results = append(results, AssigneeChangeResult{Assignee: id, Status: AssigneeChangeAdded})

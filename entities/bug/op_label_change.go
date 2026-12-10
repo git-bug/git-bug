@@ -119,7 +119,8 @@ func (l *LabelChangeTimelineItem) IsAuthored() {}
 
 // ChangeLabels is a convenience function to change labels on a bug. A label to
 // add that the config doesn't allow is refused, as the operation would be judged
-// by it, see LabelChangeOperation.Apply.
+// by it, see LabelChangeOperation.Apply. As with the operation, a label both
+// added and removed is not set after the change.
 func ChangeLabels(b Mutable, author identity.Interface, unixTime int64, add, remove []string, metadata map[string]string) ([]LabelChangeResult, *LabelChangeOperation, error) {
 	var added, removed []common.Label
 	var results []LabelChangeResult
@@ -130,45 +131,33 @@ func ChangeLabels(b Mutable, author identity.Interface, unixTime int64, add, rem
 
 	for _, str := range add {
 		label := common.Label(str)
-
-		// check for duplicate
-		if labelExist(added, label) {
+		switch {
+		case slices.Contains(added, label):
 			results = append(results, LabelChangeResult{Label: label, Status: LabelChangeDuplicateInOp})
-			continue
-		}
-
-		// check that the label doesn't already exist
-		if labelExist(snap.Labels, label) {
+		case slices.Contains(snap.Labels, label):
 			results = append(results, LabelChangeResult{Label: label, Status: LabelChangeAlreadySet})
-			continue
-		}
-
-		if !allowed.Allowed(label) {
+		case !allowed.Allowed(label):
 			results = append(results, LabelChangeResult{Label: label, Status: LabelChangeNotAllowed})
-			continue
+		case slices.Contains(remove, str):
+			// removed as well: not set, it is left out of both lists
+			results = append(results, LabelChangeResult{Label: label, Status: LabelChangeDuplicateInOp})
+		default:
+			added = append(added, label)
+			results = append(results, LabelChangeResult{Label: label, Status: LabelChangeAdded})
 		}
-
-		added = append(added, label)
-		results = append(results, LabelChangeResult{Label: label, Status: LabelChangeAdded})
 	}
 
 	for _, str := range remove {
 		label := common.Label(str)
-
-		// check for duplicate
-		if labelExist(removed, label) {
+		switch {
+		case slices.Contains(removed, label):
 			results = append(results, LabelChangeResult{Label: label, Status: LabelChangeDuplicateInOp})
-			continue
-		}
-
-		// check that the label actually exist
-		if !labelExist(snap.Labels, label) {
+		case !slices.Contains(snap.Labels, label):
 			results = append(results, LabelChangeResult{Label: label, Status: LabelChangeDoesntExist})
-			continue
+		default:
+			removed = append(removed, label)
+			results = append(results, LabelChangeResult{Label: label, Status: LabelChangeRemoved})
 		}
-
-		removed = append(removed, label)
-		results = append(results, LabelChangeResult{Label: label, Status: LabelChangeRemoved})
 	}
 
 	if len(added) == 0 && len(removed) == 0 {
@@ -176,15 +165,14 @@ func ChangeLabels(b Mutable, author identity.Interface, unixTime int64, add, rem
 	}
 
 	op := NewLabelChangeOperation(author, unixTime, added, removed)
-	for key, val := range metadata {
-		op.SetMetadata(key, val)
+	for key, value := range metadata {
+		op.SetMetadata(key, value)
 	}
 	if err := op.Validate(); err != nil {
 		return nil, nil, err
 	}
 
 	b.Append(op)
-
 	return results, op, nil
 }
 
@@ -216,10 +204,6 @@ func ForceChangeLabels(b Mutable, author identity.Interface, unixTime int64, add
 	b.Append(op)
 
 	return op, nil
-}
-
-func labelExist(labels []common.Label, label common.Label) bool {
-	return slices.Contains(labels, label)
 }
 
 type LabelChangeStatus int

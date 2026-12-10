@@ -57,6 +57,39 @@ func TestLabelChangeApply(t *testing.T) {
 	})
 }
 
+func TestChangeLabels(t *testing.T) {
+	repo := repository.NewMockRepo()
+	rene, err := identity.NewIdentity(repo, "René Descartes", "rene@descartes.fr")
+	require.NoError(t, err)
+	unix := time.Now().Unix()
+
+	t.Run("in both lists, not set after", func(t *testing.T) {
+		b, _, err := Create(rene, unix, "title", "message", nil, nil)
+		require.NoError(t, err)
+		b.Append(NewLabelChangeOperation(rene, unix, []common.Label{"set"}, nil))
+
+		both := []string{"set", "unset"}
+		results, op, err := ChangeLabels(b, rene, unix, both, both, nil)
+		require.NoError(t, err)
+		require.Equal(t, []LabelChangeResult{
+			{Label: "set", Status: LabelChangeAlreadySet},
+			{Label: "unset", Status: LabelChangeDuplicateInOp},
+			{Label: "set", Status: LabelChangeRemoved},
+			{Label: "unset", Status: LabelChangeDoesntExist},
+		}, results)
+		require.Empty(t, op.Added)
+		require.Equal(t, []common.Label{"set"}, op.Removed)
+		require.Empty(t, b.Compile().Labels)
+
+		// nothing else changing, it is refused
+		before := len(b.Operations())
+		_, op, err = ChangeLabels(b, rene, unix, []string{"unset"}, []string{"unset"}, nil)
+		require.Error(t, err)
+		require.Nil(t, op)
+		require.Len(t, b.Operations(), before)
+	})
+}
+
 // A label change is judged by the allowed labels of its era, see config.md §9.3
 // in the spec.
 func TestLabelChangeAllowed(t *testing.T) {
