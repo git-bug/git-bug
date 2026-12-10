@@ -673,9 +673,11 @@ func (gi *giteaImporter) ensurePerson(ctx context.Context, repo *cache.RepoCache
 
 // Legacy identities carry only a username and cannot safely be assigned to
 // an instance. Keep them intact; create scoped identities on the next import.
-// scopedLogin identifies a remote account on one Gitea instance.
+// scopedLogin identifies a remote account on one Gitea instance. Identity
+// metadata must be text without control characters, so a space separates
+// the parts: neither a normalized URL nor a Gitea login can contain one.
 func scopedLogin(baseURL, login string) string {
-	return baseURL + "\x00" + login
+	return baseURL + " " + login
 }
 
 func (gi *giteaImporter) getCachedIdentity(ctx context.Context, repo *cache.RepoCache, loginName string) (*cache.IdentityCache, error) {
