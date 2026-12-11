@@ -14,6 +14,8 @@ import { Route as RepoRouteImport } from './routes/$repo'
 import { Route as RepoIndexRouteImport } from './routes/$repo/index'
 import { Route as RepoCodeRouteImport } from './routes/$repo/_code'
 import { Route as RepoIssuesRouteImport } from './routes/$repo/_issues'
+import { Route as RepoBoardsIndexRouteImport } from './routes/$repo/boards/index'
+import { Route as RepoBoardsIdRouteImport } from './routes/$repo/boards/$id'
 import { Route as RepoCommitHashRouteImport } from './routes/$repo/commit/$hash'
 import { Route as RepoCodeCommitsRefRouteImport } from './routes/$repo/_code/commits/$ref'
 import { Route as RepoIssuesIssuesIndexRouteImport } from './routes/$repo/_issues/issues/index'
@@ -44,6 +46,16 @@ const RepoCodeRoute = RepoCodeRouteImport.update({
 } as any)
 const RepoIssuesRoute = RepoIssuesRouteImport.update({
   id: '/_issues',
+  getParentRoute: () => RepoRoute,
+} as any)
+const RepoBoardsIndexRoute = RepoBoardsIndexRouteImport.update({
+  id: '/boards/',
+  path: '/boards/',
+  getParentRoute: () => RepoRoute,
+} as any)
+const RepoBoardsIdRoute = RepoBoardsIdRouteImport.update({
+  id: '/boards/$id',
+  path: '/boards/$id',
   getParentRoute: () => RepoRoute,
 } as any)
 const RepoCommitHashRoute = RepoCommitHashRouteImport.update({
@@ -91,7 +103,9 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/$repo': typeof RepoRouteWithChildren
   '/$repo/': typeof RepoIndexRoute
+  '/$repo/boards/$id': typeof RepoBoardsIdRoute
   '/$repo/commit/$hash': typeof RepoCommitHashRoute
+  '/$repo/boards/': typeof RepoBoardsIndexRoute
   '/$repo/commits/$ref': typeof RepoCodeCommitsRefRoute
   '/$repo/issues/$id': typeof RepoIssuesIssuesIdRoute
   '/$repo/issues/new': typeof RepoIssuesIssuesNewRoute
@@ -103,7 +117,9 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/$repo': typeof RepoIndexRoute
+  '/$repo/boards/$id': typeof RepoBoardsIdRoute
   '/$repo/commit/$hash': typeof RepoCommitHashRoute
+  '/$repo/boards': typeof RepoBoardsIndexRoute
   '/$repo/commits/$ref': typeof RepoCodeCommitsRefRoute
   '/$repo/issues/$id': typeof RepoIssuesIssuesIdRoute
   '/$repo/issues/new': typeof RepoIssuesIssuesNewRoute
@@ -119,7 +135,9 @@ export interface FileRoutesById {
   '/$repo/_code': typeof RepoCodeRouteWithChildren
   '/$repo/_issues': typeof RepoIssuesRouteWithChildren
   '/$repo/': typeof RepoIndexRoute
+  '/$repo/boards/$id': typeof RepoBoardsIdRoute
   '/$repo/commit/$hash': typeof RepoCommitHashRoute
+  '/$repo/boards/': typeof RepoBoardsIndexRoute
   '/$repo/_code/commits/$ref': typeof RepoCodeCommitsRefRoute
   '/$repo/_issues/issues/$id': typeof RepoIssuesIssuesIdRoute
   '/$repo/_issues/issues/new': typeof RepoIssuesIssuesNewRoute
@@ -134,7 +152,9 @@ export interface FileRouteTypes {
     | '/'
     | '/$repo'
     | '/$repo/'
+    | '/$repo/boards/$id'
     | '/$repo/commit/$hash'
+    | '/$repo/boards/'
     | '/$repo/commits/$ref'
     | '/$repo/issues/$id'
     | '/$repo/issues/new'
@@ -146,7 +166,9 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/$repo'
+    | '/$repo/boards/$id'
     | '/$repo/commit/$hash'
+    | '/$repo/boards'
     | '/$repo/commits/$ref'
     | '/$repo/issues/$id'
     | '/$repo/issues/new'
@@ -161,7 +183,9 @@ export interface FileRouteTypes {
     | '/$repo/_code'
     | '/$repo/_issues'
     | '/$repo/'
+    | '/$repo/boards/$id'
     | '/$repo/commit/$hash'
+    | '/$repo/boards/'
     | '/$repo/_code/commits/$ref'
     | '/$repo/_issues/issues/$id'
     | '/$repo/_issues/issues/new'
@@ -211,6 +235,20 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/$repo'
       preLoaderRoute: typeof RepoIssuesRouteImport
+      parentRoute: typeof RepoRoute
+    }
+    '/$repo/boards/': {
+      id: '/$repo/boards/'
+      path: '/boards'
+      fullPath: '/$repo/boards/'
+      preLoaderRoute: typeof RepoBoardsIndexRouteImport
+      parentRoute: typeof RepoRoute
+    }
+    '/$repo/boards/$id': {
+      id: '/$repo/boards/$id'
+      path: '/boards/$id'
+      fullPath: '/$repo/boards/$id'
+      preLoaderRoute: typeof RepoBoardsIdRouteImport
       parentRoute: typeof RepoRoute
     }
     '/$repo/commit/$hash': {
@@ -310,14 +348,18 @@ interface RepoRouteChildren {
   RepoCodeRoute: typeof RepoCodeRouteWithChildren
   RepoIssuesRoute: typeof RepoIssuesRouteWithChildren
   RepoIndexRoute: typeof RepoIndexRoute
+  RepoBoardsIdRoute: typeof RepoBoardsIdRoute
   RepoCommitHashRoute: typeof RepoCommitHashRoute
+  RepoBoardsIndexRoute: typeof RepoBoardsIndexRoute
 }
 
 const RepoRouteChildren: RepoRouteChildren = {
   RepoCodeRoute: RepoCodeRouteWithChildren,
   RepoIssuesRoute: RepoIssuesRouteWithChildren,
   RepoIndexRoute: RepoIndexRoute,
+  RepoBoardsIdRoute: RepoBoardsIdRoute,
   RepoCommitHashRoute: RepoCommitHashRoute,
+  RepoBoardsIndexRoute: RepoBoardsIndexRoute,
 }
 
 const RepoRouteWithChildren = RepoRoute._addFileChildren(RepoRouteChildren)
