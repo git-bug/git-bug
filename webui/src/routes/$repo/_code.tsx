@@ -20,6 +20,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 export type CodeViewMode = "tree" | "blob" | "commits";
 
 export const Route = createFileRoute("/$repo/_code")({
+  staticData: { section: "code" },
   component: CodeLayout,
   pendingComponent: CodeLayoutSkeleton,
 });

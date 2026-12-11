@@ -37,6 +37,7 @@ const COMMIT_QUERY = graphql(`
 `);
 
 export const Route = createFileRoute("/$repo/commit/$hash")({
+  staticData: { section: "code" },
   component: RouteComponent,
   pendingComponent: CommitPageSkeleton,
   loader: async ({ context: { preloadQuery, ref }, params: { hash } }) => {
