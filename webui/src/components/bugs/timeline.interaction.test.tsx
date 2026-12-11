@@ -247,14 +247,14 @@ describe("Timeline — mutation variables", () => {
     await waitFor(() => expect(screen.queryByRole("textbox")).toBeNull());
   });
 
-  it("works with null repoRef (default repo)", async () => {
+  it("passes a null repoRef for the default repo slug", async () => {
     const matchVars = vi.fn().mockReturnValue(true);
     const mock = {
       request: { query: BugEditCommentDocument, variables: matchVars },
       result: { data: { bugEditComment: { bug: { id: "1" } } } },
     };
 
-    renderTimeline([makeAddComment({ id: COMMENT_ID, message: "Old" })], [mock], null);
+    renderTimeline([makeAddComment({ id: COMMENT_ID, message: "Old" })], [mock], "_");
 
     fireEvent.click(screen.getByRole("button", { name: "Edit" }));
     fireEvent.change(screen.getByRole("textbox"), { target: { value: "New" } });

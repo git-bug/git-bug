@@ -366,7 +366,13 @@ function CommentBody({ data: item, repo }: { data: CommentData; repo: string | n
       return;
     }
     void editComment({
-      variables: { input: { targetPrefix: item.id, message: editValue.trim(), repoRef: repo } },
+      variables: {
+        input: {
+          targetPrefix: item.id,
+          message: editValue.trim(),
+          repoRef: repo === "_" ? null : repo,
+        },
+      },
     }).then((result) => {
       if (!result.error) setEditing(false);
     });
