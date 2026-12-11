@@ -2,6 +2,7 @@ package cache
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 	"sync"
@@ -52,6 +53,8 @@ type cacheMgmt interface {
 	// refsChanged asks for a sync of what the references of the namespace with these
 	// keys hold, as reported by the repository changes, in the background.
 	refsChanged(keys []string)
+	// syncAll brings every entity up to date with the repository, now.
+	syncAll(progress func(BuildEvent)) error
 	Close() error
 }
 
@@ -331,6 +334,21 @@ func (c *RepoCache) stopFollowingChanges() {
 	}
 	c.muChanges.Unlock()
 	c.changesFollowerDone.Wait()
+}
+
+// Sync brings the cache up to date with the repository now, with the changes
+// made outside of it (by another process, or the git binary), rather than
+// when its change source reports them, if it has one: that can take a few
+// seconds. It's for answering from what the repository has right now, e.g.
+// just after another process has changed it.
+func (c *RepoCache) Sync() error {
+	var errs []error
+	for _, subcache := range c.subcaches {
+		if err := subcache.syncAll(nil); err != nil {
+			errs = append(errs, err)
+		}
+	}
+	return errors.Join(errs...)
 }
 
 func (c *RepoCache) Close() error {

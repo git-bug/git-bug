@@ -1547,6 +1547,30 @@ func TestSubCacheWorker(t *testing.T) {
 		})
 	})
 
+	t.Run("Sync brings the cache up to date now", func(t *testing.T) {
+		synctest.Test(t, func(t *testing.T) {
+			repo, c, rene, _, _ := setup(t)
+			// made outside, and not reported by the source
+			id := createOutside(t, repo, rene)
+			require.False(t, hasExcerpt(t, c, id))
+			require.NoError(t, c.Sync())
+			require.True(t, hasExcerpt(t, c, id))
+
+			// loaded before the change, to see it brought up to date
+			b, err := c.Bugs().Resolve(t.Context(), id)
+			require.NoError(t, err)
+			changeOutside(t, repo, rene, id, "markeroutside")
+			require.Equal(t, 1, lenComments(t, c, id))
+			require.Empty(t, searchBugs(t, c, "markeroutside"))
+			require.Len(t, b.Snapshot().Comments, 1)
+
+			require.NoError(t, c.Sync())
+			require.Equal(t, 2, lenComments(t, c, id))
+			require.Equal(t, []entity.Id{id}, searchBugs(t, c, "markeroutside"))
+			require.Len(t, b.Snapshot().Comments, 2)
+		})
+	})
+
 	t.Run("Close ends the subscription", func(t *testing.T) {
 		repo := repository.NewMockRepo()
 		source := newChanSource()
