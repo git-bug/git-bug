@@ -20,7 +20,7 @@ func TestForeignIssueSkipWithoutCredentials(t *testing.T) {
 	defer backend.Close()
 	author, err := backend.Identities().New(t.Context(), "Alice", "alice@example.com")
 	require.NoError(t, err)
-	b, _, err := backend.Bugs().NewRaw(author, time.Now().Unix(), "Foreign", "Body", nil, map[string]string{
+	b, _, err := backend.Bugs().NewRaw(t.Context(), author, time.Now().Unix(), "Foreign", "Body", nil, map[string]string{
 		metaKeyGitlabId: "1", metaKeyGitlabBaseUrl: "https://gitlab.com/", metaKeyGitlabProject: "other",
 	})
 	require.NoError(t, err)

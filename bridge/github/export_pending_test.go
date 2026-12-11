@@ -23,7 +23,7 @@ func TestPendingChangeWithoutTokenIsReported(t *testing.T) {
 	require.NoError(t, err)
 	other, err := backend.Identities().New(t.Context(), "Other", "other@example.org")
 	require.NoError(t, err)
-	b, _, err := backend.Bugs().NewRaw(author, time.Now().Unix(), "Mapped", "Body", nil, map[string]string{
+	b, _, err := backend.Bugs().NewRaw(t.Context(), author, time.Now().Unix(), "Mapped", "Body", nil, map[string]string{
 		metaKeyGithubId: "issue-node", metaKeyGithubUrl: "https://github.com/owner/project/issues/1",
 	})
 	require.NoError(t, err)
@@ -65,7 +65,7 @@ func TestUnsupportedChangeWithoutTokenIsNotBlamedOnToken(t *testing.T) {
 	require.NoError(t, err)
 	other, err := backend.Identities().New(t.Context(), "Other", "other@example.org")
 	require.NoError(t, err)
-	b, _, err := backend.Bugs().NewRaw(author, time.Now().Unix(), "Mapped", "Body", nil, map[string]string{
+	b, _, err := backend.Bugs().NewRaw(t.Context(), author, time.Now().Unix(), "Mapped", "Body", nil, map[string]string{
 		metaKeyGithubId: "issue-node", metaKeyGithubUrl: "https://github.com/owner/project/issues/1",
 	})
 	require.NoError(t, err)

@@ -24,7 +24,7 @@ func TestPendingChangeWithoutTokenIsReported(t *testing.T) {
 	require.NoError(t, err)
 	other, err := backend.Identities().New(t.Context(), "Other", "other@example.org")
 	require.NoError(t, err)
-	b, _, err := backend.Bugs().NewRaw(author, time.Now().Unix(), "Mapped", "Body", nil, map[string]string{
+	b, _, err := backend.Bugs().NewRaw(t.Context(), author, time.Now().Unix(), "Mapped", "Body", nil, map[string]string{
 		metaKeyGitlabId: "1", metaKeyGitlabBaseUrl: "https://gitlab.com/", metaKeyGitlabProject: "123",
 	})
 	require.NoError(t, err)
@@ -71,7 +71,7 @@ func TestUnsupportedChangeWithoutTokenIsNotBlamedOnToken(t *testing.T) {
 	require.NoError(t, err)
 	other, err := backend.Identities().New(t.Context(), "Other", "other@example.org")
 	require.NoError(t, err)
-	b, _, err := backend.Bugs().NewRaw(author, time.Now().Unix(), "Mapped", "Body", nil, map[string]string{
+	b, _, err := backend.Bugs().NewRaw(t.Context(), author, time.Now().Unix(), "Mapped", "Body", nil, map[string]string{
 		metaKeyGitlabId: "1", metaKeyGitlabBaseUrl: "https://gitlab.com/", metaKeyGitlabProject: "123",
 	})
 	require.NoError(t, err)
