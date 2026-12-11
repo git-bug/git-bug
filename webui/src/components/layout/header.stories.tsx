@@ -1,5 +1,5 @@
 // Sticky navigation bar. Two states: root page (logo only) and repo page
-// (logo + Code/Issues nav + New issue button + avatar).
+// (logo + Code/Issues/Boards/Settings nav + New issue button + avatar).
 import type { Meta, StoryObj } from "@storybook/react-vite";
 
 import { withApollo, withRepoRouter, withRouter } from "@/../.storybook/decorators";
@@ -19,7 +19,7 @@ export const RootPage: Story = {
   decorators: [withRouter, withApollo],
 };
 
-// Inside a repo — shows Code + Issues nav links, New issue button, and avatar.
+// Inside a repo — shows Code + Issues + Boards + Settings nav links, New issue button, and avatar.
 export const RepoPage: Story = {
   decorators: [withRepoRouter, withApollo],
 };

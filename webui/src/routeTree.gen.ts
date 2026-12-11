@@ -12,14 +12,20 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as RepoRouteImport } from './routes/$repo'
 import { Route as RepoIndexRouteImport } from './routes/$repo/index'
+import { Route as RepoBoardsRouteImport } from './routes/$repo/_boards'
 import { Route as RepoCodeRouteImport } from './routes/$repo/_code'
 import { Route as RepoIssuesRouteImport } from './routes/$repo/_issues'
+import { Route as RepoSettingsRouteImport } from './routes/$repo/_settings'
 import { Route as RepoCommitHashRouteImport } from './routes/$repo/commit/$hash'
+import { Route as RepoBoardsBoardsIndexRouteImport } from './routes/$repo/_boards/boards/index'
+import { Route as RepoBoardsBoardsIdRouteImport } from './routes/$repo/_boards/boards/$id'
 import { Route as RepoCodeCommitsRefRouteImport } from './routes/$repo/_code/commits/$ref'
 import { Route as RepoIssuesIssuesIndexRouteImport } from './routes/$repo/_issues/issues/index'
 import { Route as RepoIssuesIssuesIdRouteImport } from './routes/$repo/_issues/issues/$id'
 import { Route as RepoIssuesIssuesNewRouteImport } from './routes/$repo/_issues/issues/new'
 import { Route as RepoIssuesUserIdRouteImport } from './routes/$repo/_issues/user/$id'
+import { Route as RepoSettingsSettingsIndexRouteImport } from './routes/$repo/_settings/settings/index'
+import { Route as RepoSettingsSettingsLabelsRouteImport } from './routes/$repo/_settings/settings/labels'
 import { Route as RepoCodeBlobRefSplatRouteImport } from './routes/$repo/_code/blob/$ref/$'
 import { Route as RepoCodeTreeRefSplatRouteImport } from './routes/$repo/_code/tree/$ref/$'
 
@@ -38,6 +44,10 @@ const RepoIndexRoute = RepoIndexRouteImport.update({
   path: '/',
   getParentRoute: () => RepoRoute,
 } as any)
+const RepoBoardsRoute = RepoBoardsRouteImport.update({
+  id: '/_boards',
+  getParentRoute: () => RepoRoute,
+} as any)
 const RepoCodeRoute = RepoCodeRouteImport.update({
   id: '/_code',
   getParentRoute: () => RepoRoute,
@@ -46,10 +56,24 @@ const RepoIssuesRoute = RepoIssuesRouteImport.update({
   id: '/_issues',
   getParentRoute: () => RepoRoute,
 } as any)
+const RepoSettingsRoute = RepoSettingsRouteImport.update({
+  id: '/_settings',
+  getParentRoute: () => RepoRoute,
+} as any)
 const RepoCommitHashRoute = RepoCommitHashRouteImport.update({
   id: '/commit/$hash',
   path: '/commit/$hash',
   getParentRoute: () => RepoRoute,
+} as any)
+const RepoBoardsBoardsIndexRoute = RepoBoardsBoardsIndexRouteImport.update({
+  id: '/boards/',
+  path: '/boards/',
+  getParentRoute: () => RepoBoardsRoute,
+} as any)
+const RepoBoardsBoardsIdRoute = RepoBoardsBoardsIdRouteImport.update({
+  id: '/boards/$id',
+  path: '/boards/$id',
+  getParentRoute: () => RepoBoardsRoute,
 } as any)
 const RepoCodeCommitsRefRoute = RepoCodeCommitsRefRouteImport.update({
   id: '/commits/$ref',
@@ -76,6 +100,18 @@ const RepoIssuesUserIdRoute = RepoIssuesUserIdRouteImport.update({
   path: '/user/$id',
   getParentRoute: () => RepoIssuesRoute,
 } as any)
+const RepoSettingsSettingsIndexRoute =
+  RepoSettingsSettingsIndexRouteImport.update({
+    id: '/settings/',
+    path: '/settings/',
+    getParentRoute: () => RepoSettingsRoute,
+  } as any)
+const RepoSettingsSettingsLabelsRoute =
+  RepoSettingsSettingsLabelsRouteImport.update({
+    id: '/settings/labels',
+    path: '/settings/labels',
+    getParentRoute: () => RepoSettingsRoute,
+  } as any)
 const RepoCodeBlobRefSplatRoute = RepoCodeBlobRefSplatRouteImport.update({
   id: '/blob/$ref/$',
   path: '/blob/$ref/$',
@@ -92,11 +128,15 @@ export interface FileRoutesByFullPath {
   '/$repo': typeof RepoRouteWithChildren
   '/$repo/': typeof RepoIndexRoute
   '/$repo/commit/$hash': typeof RepoCommitHashRoute
+  '/$repo/boards/$id': typeof RepoBoardsBoardsIdRoute
   '/$repo/commits/$ref': typeof RepoCodeCommitsRefRoute
   '/$repo/issues/$id': typeof RepoIssuesIssuesIdRoute
   '/$repo/issues/new': typeof RepoIssuesIssuesNewRoute
   '/$repo/user/$id': typeof RepoIssuesUserIdRoute
+  '/$repo/settings/labels': typeof RepoSettingsSettingsLabelsRoute
+  '/$repo/boards/': typeof RepoBoardsBoardsIndexRoute
   '/$repo/issues/': typeof RepoIssuesIssuesIndexRoute
+  '/$repo/settings/': typeof RepoSettingsSettingsIndexRoute
   '/$repo/blob/$ref/$': typeof RepoCodeBlobRefSplatRoute
   '/$repo/tree/$ref/$': typeof RepoCodeTreeRefSplatRoute
 }
@@ -104,11 +144,15 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/$repo': typeof RepoIndexRoute
   '/$repo/commit/$hash': typeof RepoCommitHashRoute
+  '/$repo/boards/$id': typeof RepoBoardsBoardsIdRoute
   '/$repo/commits/$ref': typeof RepoCodeCommitsRefRoute
   '/$repo/issues/$id': typeof RepoIssuesIssuesIdRoute
   '/$repo/issues/new': typeof RepoIssuesIssuesNewRoute
   '/$repo/user/$id': typeof RepoIssuesUserIdRoute
+  '/$repo/settings/labels': typeof RepoSettingsSettingsLabelsRoute
+  '/$repo/boards': typeof RepoBoardsBoardsIndexRoute
   '/$repo/issues': typeof RepoIssuesIssuesIndexRoute
+  '/$repo/settings': typeof RepoSettingsSettingsIndexRoute
   '/$repo/blob/$ref/$': typeof RepoCodeBlobRefSplatRoute
   '/$repo/tree/$ref/$': typeof RepoCodeTreeRefSplatRoute
 }
@@ -116,15 +160,21 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/$repo': typeof RepoRouteWithChildren
+  '/$repo/_boards': typeof RepoBoardsRouteWithChildren
   '/$repo/_code': typeof RepoCodeRouteWithChildren
   '/$repo/_issues': typeof RepoIssuesRouteWithChildren
+  '/$repo/_settings': typeof RepoSettingsRouteWithChildren
   '/$repo/': typeof RepoIndexRoute
   '/$repo/commit/$hash': typeof RepoCommitHashRoute
+  '/$repo/_boards/boards/$id': typeof RepoBoardsBoardsIdRoute
   '/$repo/_code/commits/$ref': typeof RepoCodeCommitsRefRoute
   '/$repo/_issues/issues/$id': typeof RepoIssuesIssuesIdRoute
   '/$repo/_issues/issues/new': typeof RepoIssuesIssuesNewRoute
   '/$repo/_issues/user/$id': typeof RepoIssuesUserIdRoute
+  '/$repo/_settings/settings/labels': typeof RepoSettingsSettingsLabelsRoute
+  '/$repo/_boards/boards/': typeof RepoBoardsBoardsIndexRoute
   '/$repo/_issues/issues/': typeof RepoIssuesIssuesIndexRoute
+  '/$repo/_settings/settings/': typeof RepoSettingsSettingsIndexRoute
   '/$repo/_code/blob/$ref/$': typeof RepoCodeBlobRefSplatRoute
   '/$repo/_code/tree/$ref/$': typeof RepoCodeTreeRefSplatRoute
 }
@@ -135,11 +185,15 @@ export interface FileRouteTypes {
     | '/$repo'
     | '/$repo/'
     | '/$repo/commit/$hash'
+    | '/$repo/boards/$id'
     | '/$repo/commits/$ref'
     | '/$repo/issues/$id'
     | '/$repo/issues/new'
     | '/$repo/user/$id'
+    | '/$repo/settings/labels'
+    | '/$repo/boards/'
     | '/$repo/issues/'
+    | '/$repo/settings/'
     | '/$repo/blob/$ref/$'
     | '/$repo/tree/$ref/$'
   fileRoutesByTo: FileRoutesByTo
@@ -147,26 +201,36 @@ export interface FileRouteTypes {
     | '/'
     | '/$repo'
     | '/$repo/commit/$hash'
+    | '/$repo/boards/$id'
     | '/$repo/commits/$ref'
     | '/$repo/issues/$id'
     | '/$repo/issues/new'
     | '/$repo/user/$id'
+    | '/$repo/settings/labels'
+    | '/$repo/boards'
     | '/$repo/issues'
+    | '/$repo/settings'
     | '/$repo/blob/$ref/$'
     | '/$repo/tree/$ref/$'
   id:
     | '__root__'
     | '/'
     | '/$repo'
+    | '/$repo/_boards'
     | '/$repo/_code'
     | '/$repo/_issues'
+    | '/$repo/_settings'
     | '/$repo/'
     | '/$repo/commit/$hash'
+    | '/$repo/_boards/boards/$id'
     | '/$repo/_code/commits/$ref'
     | '/$repo/_issues/issues/$id'
     | '/$repo/_issues/issues/new'
     | '/$repo/_issues/user/$id'
+    | '/$repo/_settings/settings/labels'
+    | '/$repo/_boards/boards/'
     | '/$repo/_issues/issues/'
+    | '/$repo/_settings/settings/'
     | '/$repo/_code/blob/$ref/$'
     | '/$repo/_code/tree/$ref/$'
   fileRoutesById: FileRoutesById
@@ -199,6 +263,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof RepoIndexRouteImport
       parentRoute: typeof RepoRoute
     }
+    '/$repo/_boards': {
+      id: '/$repo/_boards'
+      path: ''
+      fullPath: '/$repo'
+      preLoaderRoute: typeof RepoBoardsRouteImport
+      parentRoute: typeof RepoRoute
+    }
     '/$repo/_code': {
       id: '/$repo/_code'
       path: ''
@@ -213,12 +284,33 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof RepoIssuesRouteImport
       parentRoute: typeof RepoRoute
     }
+    '/$repo/_settings': {
+      id: '/$repo/_settings'
+      path: ''
+      fullPath: '/$repo'
+      preLoaderRoute: typeof RepoSettingsRouteImport
+      parentRoute: typeof RepoRoute
+    }
     '/$repo/commit/$hash': {
       id: '/$repo/commit/$hash'
       path: '/commit/$hash'
       fullPath: '/$repo/commit/$hash'
       preLoaderRoute: typeof RepoCommitHashRouteImport
       parentRoute: typeof RepoRoute
+    }
+    '/$repo/_boards/boards/': {
+      id: '/$repo/_boards/boards/'
+      path: '/boards'
+      fullPath: '/$repo/boards/'
+      preLoaderRoute: typeof RepoBoardsBoardsIndexRouteImport
+      parentRoute: typeof RepoBoardsRoute
+    }
+    '/$repo/_boards/boards/$id': {
+      id: '/$repo/_boards/boards/$id'
+      path: '/boards/$id'
+      fullPath: '/$repo/boards/$id'
+      preLoaderRoute: typeof RepoBoardsBoardsIdRouteImport
+      parentRoute: typeof RepoBoardsRoute
     }
     '/$repo/_code/commits/$ref': {
       id: '/$repo/_code/commits/$ref'
@@ -255,6 +347,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof RepoIssuesUserIdRouteImport
       parentRoute: typeof RepoIssuesRoute
     }
+    '/$repo/_settings/settings/': {
+      id: '/$repo/_settings/settings/'
+      path: '/settings'
+      fullPath: '/$repo/settings/'
+      preLoaderRoute: typeof RepoSettingsSettingsIndexRouteImport
+      parentRoute: typeof RepoSettingsRoute
+    }
+    '/$repo/_settings/settings/labels': {
+      id: '/$repo/_settings/settings/labels'
+      path: '/settings/labels'
+      fullPath: '/$repo/settings/labels'
+      preLoaderRoute: typeof RepoSettingsSettingsLabelsRouteImport
+      parentRoute: typeof RepoSettingsRoute
+    }
     '/$repo/_code/blob/$ref/$': {
       id: '/$repo/_code/blob/$ref/$'
       path: '/blob/$ref/$'
@@ -271,6 +377,20 @@ declare module '@tanstack/react-router' {
     }
   }
 }
+
+interface RepoBoardsRouteChildren {
+  RepoBoardsBoardsIdRoute: typeof RepoBoardsBoardsIdRoute
+  RepoBoardsBoardsIndexRoute: typeof RepoBoardsBoardsIndexRoute
+}
+
+const RepoBoardsRouteChildren: RepoBoardsRouteChildren = {
+  RepoBoardsBoardsIdRoute: RepoBoardsBoardsIdRoute,
+  RepoBoardsBoardsIndexRoute: RepoBoardsBoardsIndexRoute,
+}
+
+const RepoBoardsRouteWithChildren = RepoBoardsRoute._addFileChildren(
+  RepoBoardsRouteChildren,
+)
 
 interface RepoCodeRouteChildren {
   RepoCodeCommitsRefRoute: typeof RepoCodeCommitsRefRoute
@@ -306,16 +426,34 @@ const RepoIssuesRouteWithChildren = RepoIssuesRoute._addFileChildren(
   RepoIssuesRouteChildren,
 )
 
+interface RepoSettingsRouteChildren {
+  RepoSettingsSettingsLabelsRoute: typeof RepoSettingsSettingsLabelsRoute
+  RepoSettingsSettingsIndexRoute: typeof RepoSettingsSettingsIndexRoute
+}
+
+const RepoSettingsRouteChildren: RepoSettingsRouteChildren = {
+  RepoSettingsSettingsLabelsRoute: RepoSettingsSettingsLabelsRoute,
+  RepoSettingsSettingsIndexRoute: RepoSettingsSettingsIndexRoute,
+}
+
+const RepoSettingsRouteWithChildren = RepoSettingsRoute._addFileChildren(
+  RepoSettingsRouteChildren,
+)
+
 interface RepoRouteChildren {
+  RepoBoardsRoute: typeof RepoBoardsRouteWithChildren
   RepoCodeRoute: typeof RepoCodeRouteWithChildren
   RepoIssuesRoute: typeof RepoIssuesRouteWithChildren
+  RepoSettingsRoute: typeof RepoSettingsRouteWithChildren
   RepoIndexRoute: typeof RepoIndexRoute
   RepoCommitHashRoute: typeof RepoCommitHashRoute
 }
 
 const RepoRouteChildren: RepoRouteChildren = {
+  RepoBoardsRoute: RepoBoardsRouteWithChildren,
   RepoCodeRoute: RepoCodeRouteWithChildren,
   RepoIssuesRoute: RepoIssuesRouteWithChildren,
+  RepoSettingsRoute: RepoSettingsRouteWithChildren,
   RepoIndexRoute: RepoIndexRoute,
   RepoCommitHashRoute: RepoCommitHashRoute,
 }

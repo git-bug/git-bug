@@ -1,7 +1,7 @@
-// Sticky top navigation bar. Adapts based on whether we're on the repo picker
-// page (root) or inside a specific repo:
-//   - Root: shows logo only, no Code/Issues links
-//   - Repo: shows Code + Issues nav links scoped to the current repo slug
+// Sticky top navigation bar, spanning the whole window. Adapts based on whether
+// we're on the repo picker page (root) or inside a specific repo:
+//   - Root: shows logo only, no Code/Issues/Boards/Settings links
+//   - Repo: shows Code + Issues + Boards + Settings nav links scoped to the current repo slug
 
 import { Link, useParams, useRouterState } from "@tanstack/react-router";
 import { Check, Contrast, Plus } from "lucide-react";
@@ -26,9 +26,12 @@ export function Header() {
 
   return (
     <header className="border-border bg-background/95 sticky top-0 z-50 border-b backdrop-blur">
-      <div className="mx-auto flex h-14 max-w-screen-xl items-center gap-6 px-4">
+      <div className="flex flex-wrap items-center gap-x-3 px-4 sm:flex-nowrap sm:gap-x-4 md:gap-x-6">
         {/* Logo always goes to the repo picker root */}
-        <Link to="/" className="text-foreground flex items-center gap-2 font-semibold">
+        <Link
+          to="/"
+          className="text-foreground flex h-14 shrink-0 items-center gap-2 font-semibold"
+        >
           <Logo className="size-5" />
           <span>git-bug</span>
         </Link>
@@ -96,25 +99,29 @@ export function Header() {
   );
 }
 
-const navLinkBase = "rounded-md px-3 py-1.5 text-sm font-medium transition-colors";
-const navLinkActive = "bg-accent text-accent-foreground";
-const navLinkInactive = "text-muted-foreground hover:bg-accent hover:text-accent-foreground";
+// Match only exact URLs automatically. The route section also marks the
+// current tab on nested pages and after redirects.
+const navLinkProps = {
+  activeOptions: { exact: true },
+  className:
+    "flex-auto rounded-md px-2 py-2 text-center text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground aria-[current=page]:bg-accent aria-[current=page]:text-accent-foreground sm:flex-none sm:px-3 sm:py-1.5",
+};
 
 export function RepoNav({ repo }: { repo: string }) {
-  // Determine which section is active from the matched route IDs.
-  // The _code layout match means we're in the code browser; _issues means issues.
-  const matchedIds = useRouterState({
-    select: (s) => s.matches.map((m) => m.routeId),
+  const section = useRouterState({
+    select: (s) => s.matches.find((m) => m.staticData.section)?.staticData.section,
   });
-  const isCodeActive = matchedIds.some((id) => id.includes("/_code"));
-  const isIssuesActive = matchedIds.some((id) => id.includes("/_issues"));
 
   return (
-    <nav className="flex items-center gap-1">
+    <nav
+      aria-label="Repository"
+      className="order-last flex w-full min-w-0 items-center gap-1 overflow-x-auto pb-2 sm:order-none sm:w-auto sm:py-1"
+    >
       <Link
         to="/$repo"
         params={{ repo }}
-        className={cn(navLinkBase, isCodeActive ? navLinkActive : navLinkInactive)}
+        aria-current={section === "code" ? "page" : undefined}
+        {...navLinkProps}
       >
         Code
       </Link>
@@ -122,9 +129,27 @@ export function RepoNav({ repo }: { repo: string }) {
         to="/$repo/issues"
         params={{ repo }}
         search={{ q: "status:open", after: "" }}
-        className={cn(navLinkBase, isIssuesActive ? navLinkActive : navLinkInactive)}
+        aria-current={section === "issues" ? "page" : undefined}
+        {...navLinkProps}
       >
         Issues
+      </Link>
+      <Link
+        to="/$repo/boards"
+        params={{ repo }}
+        search={section === "boards" ? {} : { open: "last" }}
+        aria-current={section === "boards" ? "page" : undefined}
+        {...navLinkProps}
+      >
+        Boards
+      </Link>
+      <Link
+        to="/$repo/settings"
+        params={{ repo }}
+        aria-current={section === "settings" ? "page" : undefined}
+        {...navLinkProps}
+      >
+        Settings
       </Link>
     </nav>
   );
