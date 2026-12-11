@@ -154,7 +154,7 @@ func Ls(env *execenv.Env) ValidArgsFunction {
 			ids := env.Backend.Identities().AllIds()
 			completions = make([]string, len(ids))
 			for i, id := range ids {
-				user, err := env.Backend.Identities().ResolveExcerpt(id)
+				user, err := env.Backend.Identities().ResolveExcerpt(env.Ctx, id)
 				if err != nil {
 					return HandleError(err)
 				}
@@ -211,7 +211,7 @@ func User(env *execenv.Env) ValidArgsFunction {
 		ids := env.Backend.Identities().AllIds()
 		completions = make([]string, len(ids))
 		for i, id := range ids {
-			user, err := env.Backend.Identities().ResolveExcerpt(id)
+			user, err := env.Backend.Identities().ResolveExcerpt(env.Ctx, id)
 			if err != nil {
 				return HandleError(err)
 			}
@@ -233,7 +233,7 @@ func UserForQuery(env *execenv.Env) ValidArgsFunction {
 		ids := env.Backend.Identities().AllIds()
 		completions = make([]string, len(ids))
 		for i, id := range ids {
-			user, err := env.Backend.Identities().ResolveExcerpt(id)
+			user, err := env.Backend.Identities().ResolveExcerpt(env.Ctx, id)
 			if err != nil {
 				return HandleError(err)
 			}

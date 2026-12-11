@@ -33,7 +33,7 @@ func (r mutationResolver) getBug(ctx context.Context, repoRef *string, bugPrefix
 		return nil, nil, err
 	}
 
-	b, err := unitOfWorkFromCtx(ctx).resolveBug(ctx, repo, bugPrefix)
+	b, err := repo.Bugs().ResolvePrefix(ctx, bugPrefix)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -51,7 +51,7 @@ func (r mutationResolver) BugCreate(ctx context.Context, input models.BugCreateI
 		return nil, err
 	}
 
-	b, op, err := repo.Bugs().NewRaw(author,
+	b, op, err := repo.Bugs().NewRaw(ctx, author,
 		time.Now().Unix(),
 		text.CleanupOneLine(input.Title),
 		text.Cleanup(input.Message),
@@ -60,7 +60,6 @@ func (r mutationResolver) BugCreate(ctx context.Context, input models.BugCreateI
 	if err != nil {
 		return nil, err
 	}
-	unitOfWorkFromCtx(ctx).trackBug(repo, b)
 
 	return &models.BugCreatePayload{
 		ClientMutationID: input.ClientMutationID,
@@ -168,7 +167,7 @@ func (r mutationResolver) BugEditComment(ctx context.Context, input models.BugEd
 		return nil, err
 	}
 
-	b, target, err := unitOfWorkFromCtx(ctx).resolveBugComment(ctx, repo, input.TargetPrefix)
+	b, target, err := repo.Bugs().ResolveComment(ctx, input.TargetPrefix)
 	if err != nil {
 		return nil, err
 	}

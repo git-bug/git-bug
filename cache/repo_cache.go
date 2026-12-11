@@ -121,18 +121,12 @@ func NewRepoCache(r repository.Repo, changes repository.ChangeSource) (*RepoCach
 	c.subcaches = append(c.subcaches, c.boards)
 
 	c.resolvers = entity.Resolvers{
-		&IdentityCache{}: entity.ResolverFunc[*IdentityCache](c.identities.Resolve),
-		&IdentityExcerpt{}: entity.ResolverFunc[*IdentityExcerpt](func(_ context.Context, id entity.Id) (*IdentityExcerpt, error) {
-			return c.identities.ResolveExcerpt(id)
-		}),
-		&BugCache{}: entity.ResolverFunc[*BugCache](c.bugs.Resolve),
-		&BugExcerpt{}: entity.ResolverFunc[*BugExcerpt](func(_ context.Context, id entity.Id) (*BugExcerpt, error) {
-			return c.bugs.ResolveExcerpt(id)
-		}),
-		&BoardCache{}: entity.ResolverFunc[*BoardCache](c.boards.Resolve),
-		&BoardExcerpt{}: entity.ResolverFunc[*BoardExcerpt](func(_ context.Context, id entity.Id) (*BoardExcerpt, error) {
-			return c.boards.ResolveExcerpt(id)
-		}),
+		&IdentityCache{}:   entity.ResolverFunc[*IdentityCache](c.identities.Resolve),
+		&IdentityExcerpt{}: entity.ResolverFunc[*IdentityExcerpt](c.identities.ResolveExcerpt),
+		&BugCache{}:        entity.ResolverFunc[*BugCache](c.bugs.Resolve),
+		&BugExcerpt{}:      entity.ResolverFunc[*BugExcerpt](c.bugs.ResolveExcerpt),
+		&BoardCache{}:      entity.ResolverFunc[*BoardCache](c.boards.Resolve),
+		&BoardExcerpt{}:    entity.ResolverFunc[*BoardExcerpt](c.boards.ResolveExcerpt),
 	}
 
 	// small buffer so that the functions below can emit an event without blocking

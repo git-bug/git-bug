@@ -149,7 +149,7 @@ func runBug(env *execenv.Env, opts bugOptions, args []string) error {
 
 	excerpts := make([]*cache.BugExcerpt, len(allIds))
 	for i, id := range allIds {
-		b, err := env.Backend.Bugs().ResolveExcerpt(id)
+		b, err := env.Backend.Bugs().ResolveExcerpt(env.Ctx, id)
 		if err != nil {
 			return err
 		}
@@ -195,7 +195,7 @@ func repairQuery(args []string) string {
 func bugsJsonFormatter(env *execenv.Env, excerpts []*cache.BugExcerpt) error {
 	jsonBugs := make([]cmdjson.BugExcerpt, len(excerpts))
 	for i, b := range excerpts {
-		jsonBug, err := cmdjson.NewBugExcerpt(env.Backend, b)
+		jsonBug, err := cmdjson.NewBugExcerpt(env.Ctx, env.Backend, b)
 		if err != nil {
 			return err
 		}
@@ -232,7 +232,7 @@ func bugsDefaultFormatter(env *execenv.Env, excerpts []*cache.BugExcerpt) error 
 	widthAuthor := widthRemaining
 
 	for _, b := range excerpts {
-		author, err := env.Backend.Identities().ResolveExcerpt(b.AuthorId)
+		author, err := env.Backend.Identities().ResolveExcerpt(env.Ctx, b.AuthorId)
 		if err != nil {
 			return err
 		}
@@ -299,7 +299,7 @@ func bugsOrgmodeFormatter(env *execenv.Env, excerpts []*cache.BugExcerpt) error 
 			title = b.Title
 		}
 
-		author, err := env.Backend.Identities().ResolveExcerpt(b.AuthorId)
+		author, err := env.Backend.Identities().ResolveExcerpt(env.Ctx, b.AuthorId)
 		if err != nil {
 			return err
 		}
@@ -327,7 +327,7 @@ func bugsOrgmodeFormatter(env *execenv.Env, excerpts []*cache.BugExcerpt) error 
 
 		env.Out.Printf("** Actors:\n")
 		for _, element := range b.Actors {
-			actor, err := env.Backend.Identities().ResolveExcerpt(element)
+			actor, err := env.Backend.Identities().ResolveExcerpt(env.Ctx, element)
 			if err != nil {
 				return err
 			}
@@ -340,7 +340,7 @@ func bugsOrgmodeFormatter(env *execenv.Env, excerpts []*cache.BugExcerpt) error 
 
 		env.Out.Printf("** Participants:\n")
 		for _, element := range b.Participants {
-			participant, err := env.Backend.Identities().ResolveExcerpt(element)
+			participant, err := env.Backend.Identities().ResolveExcerpt(env.Ctx, element)
 			if err != nil {
 				return err
 			}

@@ -19,7 +19,7 @@ type BoardWrapper interface {
 	LastEdit() time.Time
 	Title() string
 	Description() string
-	Actors() ([]IdentityWrapper, error)
+	Actors(ctx context.Context) ([]IdentityWrapper, error)
 	CreatedAt() time.Time
 
 	// Repo is the repository of the board, the one its bugs are resolved in.
@@ -50,8 +50,8 @@ func NewLazyBoard(cache *cache.RepoCache, excerpt *cache.BoardExcerpt) *lazyBoar
 	}
 }
 
-func (lb *lazyBoard) identity(id entity.Id) (IdentityWrapper, error) {
-	i, err := lb.cache.Identities().ResolveExcerpt(id)
+func (lb *lazyBoard) identity(ctx context.Context, id entity.Id) (IdentityWrapper, error) {
+	i, err := lb.cache.Identities().ResolveExcerpt(ctx, id)
 	if err != nil {
 		return nil, err
 	}
@@ -74,10 +74,10 @@ func (lb *lazyBoard) Description() string {
 	return lb.excerpt.Description
 }
 
-func (lb *lazyBoard) Actors() ([]IdentityWrapper, error) {
+func (lb *lazyBoard) Actors(ctx context.Context) ([]IdentityWrapper, error) {
 	result := make([]IdentityWrapper, len(lb.excerpt.Actors))
 	for i, actorId := range lb.excerpt.Actors {
-		actor, err := lb.identity(actorId)
+		actor, err := lb.identity(ctx, actorId)
 		if err != nil {
 			return nil, err
 		}
@@ -102,12 +102,12 @@ func (lb *lazyBoard) Snapshot(ctx context.Context) (*board.Snapshot, error) {
 		return lb.snap, nil
 	}
 
-	b, err := lb.cache.Boards().Resolve(ctx, lb.excerpt.Id())
+	snap, err := lb.cache.Boards().ResolveSnapshot(ctx, lb.excerpt.Id())
 	if err != nil {
 		return nil, err
 	}
 
-	lb.snap = b.Snapshot()
+	lb.snap = snap
 	return lb.snap, nil
 }
 
@@ -142,7 +142,7 @@ func (l *loadedBoard) Description() string {
 	return l.snap.Description
 }
 
-func (l *loadedBoard) Actors() ([]IdentityWrapper, error) {
+func (l *loadedBoard) Actors(context.Context) ([]IdentityWrapper, error) {
 	res := make([]IdentityWrapper, len(l.snap.Actors))
 	for i, actor := range l.snap.Actors {
 		res[i] = NewLoadedIdentity(actor)

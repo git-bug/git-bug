@@ -96,7 +96,7 @@ func searchBugs(t *testing.T, c *RepoCache, term string) []entity.Id {
 
 func lenComments(t *testing.T, c *RepoCache, id entity.Id) int {
 	t.Helper()
-	excerpt, err := c.Bugs().ResolveExcerpt(id)
+	excerpt, err := c.Bugs().ResolveExcerpt(t.Context(), id)
 	require.NoError(t, err)
 	return excerpt.LenComments
 }
@@ -153,7 +153,7 @@ func TestSubCacheDerived(t *testing.T) {
 		other, err := c.Identities().NewRaw(t.Context(), "Blaise Pascal", "blaise@pascal.fr", "bpascal", "", nil,
 			map[string]string{"origin": "test"})
 		require.NoError(t, err)
-		b, _, err := c.Bugs().NewRaw(rene, time.Now().Unix(), "title", "message", nil,
+		b, _, err := c.Bugs().NewRaw(t.Context(), rene, time.Now().Unix(), "title", "message", nil,
 			map[string]string{"origin": "test"})
 		require.NoError(t, err)
 		require.NoError(t, b.Commit(t.Context()))
@@ -165,7 +165,7 @@ func TestSubCacheDerived(t *testing.T) {
 		require.NoError(t, err)
 		require.NoError(t, b.Commit(t.Context()))
 
-		bugExcerpt, err := c.Bugs().ResolveExcerpt(b.Id())
+		bugExcerpt, err := c.Bugs().ResolveExcerpt(t.Context(), b.Id())
 		require.NoError(t, err)
 		raw, err := json.Marshal(bugExcerpt)
 		require.NoError(t, err)
@@ -173,7 +173,7 @@ func TestSubCacheDerived(t *testing.T) {
 		require.True(t, ok)
 		require.Equal(t, bugExcerpt, decodedBug)
 
-		identityExcerpt, err := c.Identities().ResolveExcerpt(other.Id())
+		identityExcerpt, err := c.Identities().ResolveExcerpt(t.Context(), other.Id())
 		require.NoError(t, err)
 		raw, err = json.Marshal(identityExcerpt)
 		require.NoError(t, err)
@@ -264,13 +264,13 @@ func TestSubCacheDerived(t *testing.T) {
 		require.NoError(t, rene.Mutate(repo, func(m *identity.Mutator) {
 			m.Name = "René"
 		}))
-		excerpt, err := c.Identities().ResolveExcerpt(rene.Id())
+		excerpt, err := c.Identities().ResolveExcerpt(t.Context(), rene.Id())
 		require.NoError(t, err)
 		require.Equal(t, "René Descartes", excerpt.Name)
 		requireDerivedBuiltFromRefs(t, repo, c)
 
 		require.NoError(t, rene.CommitAsNeeded(t.Context()))
-		excerpt, err = c.Identities().ResolveExcerpt(rene.Id())
+		excerpt, err = c.Identities().ResolveExcerpt(t.Context(), rene.Id())
 		require.NoError(t, err)
 		require.Equal(t, "René", excerpt.Name)
 		requireDerivedBuiltFromRefs(t, repo, c)
@@ -636,7 +636,7 @@ func TestSubCacheDerived(t *testing.T) {
 
 		require.Error(t, c.bugs.syncAll(nil))
 		require.Empty(t, obs.removed)
-		_, err = c.Bugs().ResolveExcerpt(b.Id())
+		_, err = c.Bugs().ResolveExcerpt(t.Context(), b.Id())
 		require.NoError(t, err)
 	})
 
@@ -1071,7 +1071,7 @@ func TestSubCacheWorker(t *testing.T) {
 	}
 	hasExcerpt := func(t *testing.T, c *RepoCache, id entity.Id) bool {
 		t.Helper()
-		_, err := c.Bugs().ResolveExcerpt(id)
+		_, err := c.Bugs().ResolveExcerpt(t.Context(), id)
 		return err == nil
 	}
 	workerErr := func(c *RepoCache) error {
@@ -1410,7 +1410,7 @@ func TestSubCacheWorker(t *testing.T) {
 					return b.Id()
 				},
 				hasExcerpt: func(c *RepoCache, id entity.Id) bool {
-					_, err := c.Bugs().ResolveExcerpt(id)
+					_, err := c.Bugs().ResolveExcerpt(t.Context(), id)
 					return err == nil
 				},
 			},
@@ -1423,7 +1423,7 @@ func TestSubCacheWorker(t *testing.T) {
 					return i.Id()
 				},
 				hasExcerpt: func(c *RepoCache, id entity.Id) bool {
-					_, err := c.Identities().ResolveExcerpt(id)
+					_, err := c.Identities().ResolveExcerpt(t.Context(), id)
 					return err == nil
 				},
 			},
@@ -1792,7 +1792,7 @@ func TestQueryDoesntBlockSyncs(t *testing.T) {
 	case <-time.After(5 * time.Second):
 		t.Fatal("the sync waits for the search")
 	}
-	_, err = c.Bugs().ResolveExcerpt(b.Id())
+	_, err = c.Bugs().ResolveExcerpt(t.Context(), b.Id())
 	require.NoError(t, err)
 
 	release()
@@ -1834,7 +1834,7 @@ func TestSettersDontRace(t *testing.T) {
 				require.NoError(t, c.SetUserIdentity(t.Context(), rene))
 			},
 			read: func(t *testing.T, c *RepoCache, rene *IdentityCache) {
-				_, err := c.GetUserIdentityExcerpt()
+				_, err := c.GetUserIdentityExcerpt(t.Context())
 				require.NoError(t, err)
 			},
 		},

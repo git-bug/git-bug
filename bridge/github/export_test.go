@@ -154,7 +154,7 @@ func TestExportUnsupported(t *testing.T) {
 
 	// a bug already exported, changed since
 	unix := time.Now().Unix()
-	b, _, err := backend.Bugs().NewRaw(author, unix, "title", "message", nil, map[string]string{
+	b, _, err := backend.Bugs().NewRaw(t.Context(), author, unix, "title", "message", nil, map[string]string{
 		metaKeyGithubId:  "1",
 		metaKeyGithubUrl: "https://github.com/owner/project/issues/1",
 	})

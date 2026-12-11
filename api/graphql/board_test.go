@@ -564,7 +564,7 @@ func TestBoards(t *testing.T) {
 
 		// created an hour ago, with two actors and every type of item, in a column or not
 		hourAgo := time.Now().Add(-time.Hour).Unix()
-		cached, _, err := rc.Boards().NewRaw(blaise, hourAgo, "title", "description", nil)
+		cached, _, err := rc.Boards().NewRaw(t.Context(), blaise, hourAgo, "title", "description", nil)
 		require.NoError(t, err)
 		_, column, err := cached.AddColumnRaw(rene, hourAgo, "Todo", true, "", "", nil)
 		require.NoError(t, err)

@@ -3,6 +3,7 @@ package cache
 import (
 	"time"
 
+	"github.com/git-bug/git-bug/entities/board"
 	"github.com/git-bug/git-bug/entity"
 	"github.com/git-bug/git-bug/util/lamport"
 )
@@ -24,18 +25,18 @@ type BoardExcerpt struct {
 	Actors      []entity.Id
 }
 
-func newBoardExcerpt(b *sharedBoard) *BoardExcerpt {
-	snap := b.Compile()
-
+// newBoardExcerpt builds the excerpt of the board in state snap, whose committed
+// state has the lamport times createTime and editTime.
+func newBoardExcerpt(snap *board.Snapshot, createTime, editTime lamport.Time) *BoardExcerpt {
 	actorsIds := make([]entity.Id, 0, len(snap.Actors))
 	for _, actor := range snap.Actors {
 		actorsIds = append(actorsIds, actor.Id())
 	}
 
 	return &BoardExcerpt{
-		id:                b.Id(),
-		CreateLamportTime: b.CreateLamportTime(),
-		EditLamportTime:   b.EditLamportTime(),
+		id:                snap.Id(),
+		CreateLamportTime: createTime,
+		EditLamportTime:   editTime,
 		CreateUnixTime:    snap.CreateTime.Unix(),
 		EditUnixTime:      snap.EditTime().Unix(),
 		Title:             snap.Title,

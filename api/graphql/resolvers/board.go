@@ -20,7 +20,7 @@ func (boardResolver) HumanID(_ context.Context, obj models.BoardWrapper) (string
 	return obj.Id().Human(), nil
 }
 
-func (boardResolver) Actors(_ context.Context, obj models.BoardWrapper, after *string, before *string, first *int, last *int) (*models.IdentityConnection, error) {
+func (boardResolver) Actors(ctx context.Context, obj models.BoardWrapper, after *string, before *string, first *int, last *int) (*models.IdentityConnection, error) {
 	input := models.ConnectionInput{
 		Before: before,
 		After:  after,
@@ -44,7 +44,7 @@ func (boardResolver) Actors(_ context.Context, obj models.BoardWrapper, after *s
 		}, nil
 	}
 
-	actors, err := obj.Actors()
+	actors, err := obj.Actors(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -127,13 +127,17 @@ var _ graph.BoardBugItemResolver = &boardBugItemResolver{}
 
 type boardBugItemResolver struct{}
 
-// Bug returns the bug, nil if it is not in the repository.
+// Bug returns the bug, nil if it is not in the repository. In the payload of a
+// mutation, it is the bug as the request left it, see CommitMutations.
 func (boardBugItemResolver) Bug(ctx context.Context, obj *models.BoardBugItem) (models.BugWrapper, error) {
-	b, err := linkedBug(ctx, obj.Repo(), obj.BugId())
+	excerpt, err := obj.Repo().Bugs().ResolveExcerpt(ctx, obj.BugId())
 	if entity.IsErrNotFound(err) {
 		return nil, nil
 	}
-	return b, err
+	if err != nil {
+		return nil, err
+	}
+	return models.NewLazyBug(obj.Repo(), excerpt), nil
 }
 
 // Title returns the title of the bug, nil if it is not in the repository.

@@ -236,7 +236,7 @@ func (ji *jiraImporter) ensureIssue(ctx context.Context, repo *cache.RepoCache, 
 
 	if entity.IsErrNotFound(err) {
 		b, _, err = repo.Bugs().NewRaw(
-			author,
+			ctx, author,
 			issue.Fields.Created.Unix(),
 			text.CleanupOneLine(issue.Fields.Summary),
 			text.Cleanup(issue.Fields.Description),

@@ -32,6 +32,14 @@ func NewRepoCacheBoard(repo repository.Repo,
 		return newBoardCache(shared, repo, resolvers, getUserIdentity, onCommit)
 	}
 
+	makeExcerpt := func(b *sharedBoard) *BoardExcerpt {
+		return newBoardExcerpt(b.Compile(), b.CreateLamportTime(), b.EditLamportTime())
+	}
+	// the view compiles what it staged on top of the committed state
+	makeViewExcerpt := func(b *BoardCache) *BoardExcerpt {
+		return newBoardExcerpt(b.Compile(), b.CreateLamportTime(), b.EditLamportTime())
+	}
+
 	// the text of the board: its title, its description and its drafts
 	makeIndexData := func(b *sharedBoard) []string {
 		snap := b.Compile()
@@ -66,12 +74,28 @@ func NewRepoCacheBoard(repo repository.Repo,
 
 	sc := NewSubCache[*sharedBoard, *BoardExcerpt, *BoardCache](
 		repo, resolvers, getUserIdentity,
-		makeView, newBoardExcerpt, makeIndexData, nil, actions,
+		makeView, makeExcerpt, makeViewExcerpt, makeIndexData, nil, actions,
 		board.Typename, board.Namespace,
 		formatVersion, defaultMaxLoadedBugs,
 	)
 
 	return &RepoCacheBoard{SubCache: sc}
+}
+
+// ResolveSnapshot returns the state of the board matching the exact given id, to
+// read it. Within a unit of work holding a view of the board, it is the state of
+// that view, see UnitOfWork; reading doesn't add the board to the unit of work,
+// only Resolve does, to change it. The snapshot is shared and must not be
+// modified.
+func (c *RepoCacheBoard) ResolveSnapshot(ctx context.Context, id entity.Id) (*board.Snapshot, error) {
+	if view, ok := c.heldView(ctx, id); ok {
+		return view.Snapshot(), nil
+	}
+	shared, err := c.loaded(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	return shared.Compile(), nil
 }
 
 // New creates a new board, with no column.
@@ -84,12 +108,13 @@ func (c *RepoCacheBoard) New(ctx context.Context, title string, description stri
 		return nil, nil, err
 	}
 
-	return c.NewRaw(author, time.Now().Unix(), title, description, nil)
+	return c.NewRaw(ctx, author, time.Now().Unix(), title, description, nil)
 }
 
 // NewRaw creates a new board, with metadata for the Create operation, see New.
-// Until committed, the board is only known to the returned view.
-func (c *RepoCacheBoard) NewRaw(author identity.Interface, unixTime int64, title string, description string, metadata map[string]string) (*BoardCache, *board.CreateOperation, error) {
+// Until committed, the board is only known to the returned view, or within a unit
+// of work, to the unit of work, which it joins, see UnitOfWork.
+func (c *RepoCacheBoard) NewRaw(ctx context.Context, author identity.Interface, unixTime int64, title string, description string, metadata map[string]string) (*BoardCache, *board.CreateOperation, error) {
 	op := board.NewCreateOp(author, unixTime, title, description)
 	for key, val := range metadata {
 		op.SetMetadata(key, val)
@@ -100,5 +125,5 @@ func (c *RepoCacheBoard) NewRaw(author identity.Interface, unixTime int64, title
 
 	cached := c.newView(newSharedBoard(board.NewBoard()))
 	cached.Append(op)
-	return cached, op, nil
+	return c.join(ctx, cached), op, nil
 }

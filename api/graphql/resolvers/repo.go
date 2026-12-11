@@ -67,7 +67,7 @@ func (repoResolver) AllBugs(ctx context.Context, obj *models.Repository, after *
 		nodes := make([]models.BugWrapper, len(lazyBugEdges))
 
 		for i, lazyBugEdge := range lazyBugEdges {
-			excerpt, err := obj.Repo.Bugs().ResolveExcerpt(lazyBugEdge.Id)
+			excerpt, err := obj.Repo.Bugs().ResolveExcerpt(ctx, lazyBugEdge.Id)
 			if err != nil {
 				return nil, err
 			}
@@ -92,8 +92,8 @@ func (repoResolver) AllBugs(ctx context.Context, obj *models.Repository, after *
 	return connections.Connection(source, edger, conMaker, input)
 }
 
-func (repoResolver) Bug(_ context.Context, obj *models.Repository, prefix string) (models.BugWrapper, error) {
-	excerpt, err := obj.Repo.Bugs().ResolveExcerptPrefix(prefix)
+func (repoResolver) Bug(ctx context.Context, obj *models.Repository, prefix string) (models.BugWrapper, error) {
+	excerpt, err := obj.Repo.Bugs().ResolveExcerptPrefix(ctx, prefix)
 	if entity.IsErrNotFound(err) {
 		return nil, nil
 	}
@@ -104,7 +104,7 @@ func (repoResolver) Bug(_ context.Context, obj *models.Repository, prefix string
 	return models.NewLazyBug(obj.Repo, excerpt), nil
 }
 
-func (repoResolver) AllBoards(_ context.Context, obj *models.Repository, after *string, before *string, first *int, last *int) (*models.BoardConnection, error) {
+func (repoResolver) AllBoards(ctx context.Context, obj *models.Repository, after *string, before *string, first *int, last *int) (*models.BoardConnection, error) {
 	input := models.ConnectionInput{
 		Before: before,
 		After:  after,
@@ -114,7 +114,7 @@ func (repoResolver) AllBoards(_ context.Context, obj *models.Repository, after *
 
 	var excerpts []*cache.BoardExcerpt
 	for _, id := range obj.Repo.Boards().AllIds() {
-		excerpt, err := obj.Repo.Boards().ResolveExcerpt(id)
+		excerpt, err := obj.Repo.Boards().ResolveExcerpt(ctx, id)
 		if err != nil {
 			return nil, err
 		}
@@ -151,8 +151,8 @@ func (repoResolver) AllBoards(_ context.Context, obj *models.Repository, after *
 	return connections.Connection(excerpts, edger, conMaker, input)
 }
 
-func (repoResolver) Board(_ context.Context, obj *models.Repository, prefix string) (models.BoardWrapper, error) {
-	excerpt, err := obj.Repo.Boards().ResolveExcerptPrefix(prefix)
+func (repoResolver) Board(ctx context.Context, obj *models.Repository, prefix string) (models.BoardWrapper, error) {
+	excerpt, err := obj.Repo.Boards().ResolveExcerptPrefix(ctx, prefix)
 	if entity.IsErrNotFound(err) {
 		return nil, nil
 	}
@@ -163,7 +163,7 @@ func (repoResolver) Board(_ context.Context, obj *models.Repository, prefix stri
 	return models.NewLazyBoard(obj.Repo, excerpt), nil
 }
 
-func (repoResolver) AllIdentities(_ context.Context, obj *models.Repository, after *string, before *string, first *int, last *int) (*models.IdentityConnection, error) {
+func (repoResolver) AllIdentities(ctx context.Context, obj *models.Repository, after *string, before *string, first *int, last *int) (*models.IdentityConnection, error) {
 	input := models.ConnectionInput{
 		Before: before,
 		After:  after,
@@ -188,7 +188,7 @@ func (repoResolver) AllIdentities(_ context.Context, obj *models.Repository, aft
 		nodes := make([]models.IdentityWrapper, len(lazyIdentityEdges))
 
 		for k, lazyIdentityEdge := range lazyIdentityEdges {
-			excerpt, err := obj.Repo.Identities().ResolveExcerpt(lazyIdentityEdge.Id)
+			excerpt, err := obj.Repo.Identities().ResolveExcerpt(ctx, lazyIdentityEdge.Id)
 			if err != nil {
 				return nil, err
 			}
@@ -213,8 +213,8 @@ func (repoResolver) AllIdentities(_ context.Context, obj *models.Repository, aft
 	return connections.Connection(source, edger, conMaker, input)
 }
 
-func (repoResolver) Identity(_ context.Context, obj *models.Repository, prefix string) (models.IdentityWrapper, error) {
-	excerpt, err := obj.Repo.Identities().ResolveExcerptPrefix(prefix)
+func (repoResolver) Identity(ctx context.Context, obj *models.Repository, prefix string) (models.IdentityWrapper, error) {
+	excerpt, err := obj.Repo.Identities().ResolveExcerptPrefix(ctx, prefix)
 	if entity.IsErrNotFound(err) {
 		return nil, nil
 	}

@@ -1,6 +1,8 @@
 package cmdjson
 
 import (
+	"context"
+
 	"github.com/git-bug/git-bug/cache"
 	"github.com/git-bug/git-bug/entities/bug"
 	"github.com/git-bug/git-bug/entities/common"
@@ -83,7 +85,7 @@ type BugExcerpt struct {
 	Metadata map[string]string `json:"metadata"`
 }
 
-func NewBugExcerpt(backend *cache.RepoCache, excerpt *cache.BugExcerpt) (BugExcerpt, error) {
+func NewBugExcerpt(ctx context.Context, backend *cache.RepoCache, excerpt *cache.BugExcerpt) (BugExcerpt, error) {
 	jsonBug := BugExcerpt{
 		Id:         excerpt.Id().String(),
 		HumanId:    excerpt.Id().Human(),
@@ -96,7 +98,7 @@ func NewBugExcerpt(backend *cache.RepoCache, excerpt *cache.BugExcerpt) (BugExce
 		Metadata:   excerpt.CreateMetadata,
 	}
 
-	author, err := backend.Identities().ResolveExcerpt(excerpt.AuthorId)
+	author, err := backend.Identities().ResolveExcerpt(ctx, excerpt.AuthorId)
 	if err != nil {
 		return BugExcerpt{}, err
 	}
@@ -104,7 +106,7 @@ func NewBugExcerpt(backend *cache.RepoCache, excerpt *cache.BugExcerpt) (BugExce
 
 	jsonBug.Actors = make([]Identity, len(excerpt.Actors))
 	for i, element := range excerpt.Actors {
-		actor, err := backend.Identities().ResolveExcerpt(element)
+		actor, err := backend.Identities().ResolveExcerpt(ctx, element)
 		if err != nil {
 			return BugExcerpt{}, err
 		}
@@ -113,7 +115,7 @@ func NewBugExcerpt(backend *cache.RepoCache, excerpt *cache.BugExcerpt) (BugExce
 
 	jsonBug.Participants = make([]Identity, len(excerpt.Participants))
 	for i, element := range excerpt.Participants {
-		participant, err := backend.Identities().ResolveExcerpt(element)
+		participant, err := backend.Identities().ResolveExcerpt(ctx, element)
 		if err != nil {
 			return BugExcerpt{}, err
 		}

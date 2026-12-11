@@ -68,6 +68,14 @@ func NewRepoCacheBug(repo repository.Repo,
 		return newBugCache(shared, repo, resolvers, getUserIdentity, onCommit)
 	}
 
+	makeExcerpt := func(b *sharedBug) *BugExcerpt {
+		return newBugExcerpt(b.Compile(), b.CreateLamportTime(), b.EditLamportTime())
+	}
+	// the view compiles what it staged on top of the committed state
+	makeViewExcerpt := func(b *BugCache) *BugExcerpt {
+		return newBugExcerpt(b.Compile(), b.CreateLamportTime(), b.EditLamportTime())
+	}
+
 	makeIndexData := func(b *sharedBug) []string {
 		snap := b.Compile()
 		var res []string
@@ -105,12 +113,27 @@ func NewRepoCacheBug(repo repository.Repo,
 
 	sc := NewSubCache[*sharedBug, *BugExcerpt, *BugCache](
 		repo, resolvers, getUserIdentity,
-		makeView, newBugExcerpt, makeIndexData, stale, actions,
+		makeView, makeExcerpt, makeViewExcerpt, makeIndexData, stale, actions,
 		bug.Typename, bug.Namespace,
 		formatVersion, defaultMaxLoadedBugs,
 	)
 
 	return &RepoCacheBug{SubCache: sc, config: cfg}
+}
+
+// ResolveSnapshot returns the state of the bug matching the exact given id, to
+// read it. Within a unit of work holding a view of the bug, it is the state of
+// that view, see UnitOfWork; reading doesn't add the bug to the unit of work, only
+// Resolve does, to change it. The snapshot is shared and must not be modified.
+func (c *RepoCacheBug) ResolveSnapshot(ctx context.Context, id entity.Id) (*bug.Snapshot, error) {
+	if view, ok := c.heldView(ctx, id); ok {
+		return view.Snapshot(), nil
+	}
+	shared, err := c.loaded(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	return shared.Compile(), nil
 }
 
 // ResolveBugCreateMetadata retrieve a bug that has the exact given metadata on
@@ -130,31 +153,27 @@ func (c *RepoCacheBug) ResolveComment(ctx context.Context, prefix string) (*BugC
 	bugCandidate := make([]entity.Id, 0, 5)
 
 	// build a list of possible matching bugs
-	c.muMaps.RLock()
-	for _, excerpt := range c.excerpts {
+	c.eachExcerpt(ctx, func(excerpt *BugExcerpt) {
 		if excerpt.Id().HasPrefix(bugPrefix) {
 			bugCandidate = append(bugCandidate, excerpt.Id())
 		}
-	}
-	c.muMaps.RUnlock()
+	})
 
 	matchingBugIds := make([]entity.Id, 0, 5)
 	matchingCommentId := entity.UnsetCombinedId
-	var matchingBug *BugCache
 
 	// search for matching comments
 	// searching every bug candidate allow for some collision with the bug prefix only,
 	// before being refined with the full comment prefix
 	for _, bugId := range bugCandidate {
-		b, err := c.Resolve(ctx, bugId)
+		snap, err := c.ResolveSnapshot(ctx, bugId)
 		if err != nil {
 			return nil, entity.UnsetCombinedId, err
 		}
 
-		for _, comment := range b.Snapshot().Comments {
+		for _, comment := range snap.Comments {
 			if comment.CombinedId().HasPrefix(prefix) {
 				matchingBugIds = append(matchingBugIds, bugId)
-				matchingBug = b
 				matchingCommentId = comment.CombinedId()
 			}
 		}
@@ -166,10 +185,17 @@ func (c *RepoCacheBug) ResolveComment(ctx context.Context, prefix string) (*BugC
 		return nil, entity.UnsetCombinedId, errors.New("comment doesn't exist")
 	}
 
-	return matchingBug, matchingCommentId, nil
+	// the candidates are only read: the bug holding the comment is the one to
+	// change
+	b, err := c.Resolve(ctx, matchingBugIds[0])
+	if err != nil {
+		return nil, entity.UnsetCombinedId, err
+	}
+	return b, matchingCommentId, nil
 }
 
-// Query return the id of all Bug matching the given Query
+// Query return the id of all Bug matching the given Query. It works on the
+// committed state, even within a unit of work: the search index has nothing else.
 func (c *RepoCacheBug) Query(ctx context.Context, q *query.Query) ([]entity.Id, error) {
 	if q == nil {
 		return c.AllIds(), nil
@@ -286,28 +312,38 @@ func (c *RepoCacheBug) KnownLabels() []common.Label {
 
 // Dependents returns the ids of the bugs that have the given bug as a
 // dependency, sorted. The given bug doesn't have to be in the repository.
-func (c *RepoCacheBug) Dependents(id entity.Id) []entity.Id {
-	c.muMaps.RLock()
-	defer c.muMaps.RUnlock()
-
+// Within a unit of work, it sees the views of the unit of work, see UnitOfWork.
+func (c *RepoCacheBug) Dependents(ctx context.Context, id entity.Id) []entity.Id {
 	var res []entity.Id
-	for _, excerpt := range c.excerpts {
+	c.eachExcerpt(ctx, func(excerpt *BugExcerpt) {
 		if slices.Contains(excerpt.Dependencies, id) {
 			res = append(res, excerpt.Id())
 		}
-	}
+	})
 	slices.Sort(res)
 	return res
 }
 
 // Ready returns whether a bug is ready: open, with all its dependencies closed.
 // A dependency that isn't in the repository isn't known to be closed, so a bug
-// that has one isn't ready.
-func (c *RepoCacheBug) Ready(id entity.Id) (bool, error) {
+// that has one isn't ready. Within a unit of work, it sees the views of the unit
+// of work, see UnitOfWork.
+func (c *RepoCacheBug) Ready(ctx context.Context, id entity.Id) (bool, error) {
+	// the committed excerpts are read in one go, for the bug and its dependencies
+	// to come from the same state
+	held := c.heldExcerpts(ctx)
 	c.muMaps.RLock()
 	defer c.muMaps.RUnlock()
 
-	excerpt, ok := c.excerpts[id]
+	excerptOf := func(id entity.Id) (*BugExcerpt, bool) {
+		if excerpt, ok := held[id]; ok {
+			return excerpt, true
+		}
+		excerpt, ok := c.excerpts[id]
+		return excerpt, ok
+	}
+
+	excerpt, ok := excerptOf(id)
 	if !ok {
 		return false, entity.NewErrNotFound(c.typename)
 	}
@@ -315,7 +351,7 @@ func (c *RepoCacheBug) Ready(id entity.Id) (bool, error) {
 		return false, nil
 	}
 	for _, dependency := range excerpt.Dependencies {
-		d, ok := c.excerpts[dependency]
+		d, ok := excerptOf(dependency)
 		if !ok || d.Status != common.ClosedStatus {
 			return false, nil
 		}
@@ -339,14 +375,15 @@ func (c *RepoCacheBug) NewWithFiles(ctx context.Context, title string, message s
 		return nil, nil, err
 	}
 
-	return c.NewRaw(author, time.Now().Unix(), title, message, files, nil)
+	return c.NewRaw(ctx, author, time.Now().Unix(), title, message, files, nil)
 }
 
 // NewRaw create a new bug with attached files for the message, as
 // well as metadata for the Create operation.
 // The creation is staged, like any operation: Commit writes the new bug in the
-// repository. Until then, the bug is only known to the returned view.
-func (c *RepoCacheBug) NewRaw(author identity.Interface, unixTime int64, title string, message string, files []repository.Hash, metadata map[string]string) (*BugCache, *bug.CreateOperation, error) {
+// repository. Until then, the bug is only known to the returned view, or within a
+// unit of work, to the unit of work, which it joins, see UnitOfWork.
+func (c *RepoCacheBug) NewRaw(ctx context.Context, author identity.Interface, unixTime int64, title string, message string, files []repository.Hash, metadata map[string]string) (*BugCache, *bug.CreateOperation, error) {
 	op := bug.NewCreateOp(author, unixTime, title, message, files)
 	for key, val := range metadata {
 		op.SetMetadata(key, val)
@@ -357,5 +394,5 @@ func (c *RepoCacheBug) NewRaw(author identity.Interface, unixTime int64, title s
 
 	cached := c.newView(newSharedBug(bug.NewBug(), c.config))
 	cached.Append(op)
-	return cached, op, nil
+	return c.join(ctx, cached), op, nil
 }

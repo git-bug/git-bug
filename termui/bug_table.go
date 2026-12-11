@@ -265,7 +265,7 @@ func (bt *bugTable) doPaginate(max int) error {
 	bt.excerpts = make([]*cache.BugExcerpt, len(ids))
 
 	for i, id := range ids {
-		excerpt, err := bt.repo.Bugs().ResolveExcerpt(id)
+		excerpt, err := bt.repo.Bugs().ResolveExcerpt(ui.ctx, id)
 		if err != nil {
 			return err
 		}
@@ -319,7 +319,7 @@ func (bt *bugTable) render(v *gocui.View, maxX int) {
 			labelsTxt.WriteString(lc256.Unescape())
 		}
 
-		author, err := bt.repo.Identities().ResolveExcerpt(excerpt.AuthorId)
+		author, err := bt.repo.Identities().ResolveExcerpt(ui.ctx, excerpt.AuthorId)
 		if err != nil {
 			panic(err)
 		}

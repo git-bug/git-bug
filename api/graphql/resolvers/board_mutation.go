@@ -22,7 +22,7 @@ func (r mutationResolver) getBoard(ctx context.Context, repoRef *string, boardPr
 		return nil, nil, err
 	}
 
-	b, err := unitOfWorkFromCtx(ctx).resolveBoard(ctx, repo, boardPrefix)
+	b, err := repo.Boards().ResolvePrefix(ctx, boardPrefix)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -103,7 +103,7 @@ func (r mutationResolver) BoardCreate(ctx context.Context, input models.BoardCre
 	}
 
 	unixTime := time.Now().Unix()
-	b, op, err := repo.Boards().NewRaw(author,
+	b, op, err := repo.Boards().NewRaw(ctx, author,
 		unixTime,
 		text.CleanupOneLine(input.Title),
 		description,
@@ -117,7 +117,6 @@ func (r mutationResolver) BoardCreate(ctx context.Context, input models.BoardCre
 			return nil, fmt.Errorf("column %d: %w", i+1, err)
 		}
 	}
-	unitOfWorkFromCtx(ctx).trackBoard(repo, b)
 
 	return &models.BoardCreatePayload{
 		ClientMutationID: input.ClientMutationID,
@@ -353,7 +352,7 @@ func (r mutationResolver) BoardAddBug(ctx context.Context, input models.BoardAdd
 		return nil, err
 	}
 
-	excerpt, err := repo.Bugs().ResolveExcerptPrefix(input.BugPrefix)
+	excerpt, err := repo.Bugs().ResolveExcerptPrefix(ctx, input.BugPrefix)
 	if err != nil {
 		return nil, err
 	}
@@ -530,11 +529,10 @@ func (r mutationResolver) BoardConvertDraft(ctx context.Context, input models.Bo
 	}
 
 	unixTime := time.Now().Unix()
-	created, bugOp, err := repo.Bugs().NewRaw(author, unixTime, item.Title, message, nil, nil)
+	created, bugOp, err := repo.Bugs().NewRaw(ctx, author, unixTime, item.Title, message, nil, nil)
 	if err != nil {
 		return nil, err
 	}
-	unitOfWorkFromCtx(ctx).trackBug(repo, created)
 
 	ref := board.Reference{Namespace: bug.Namespace, Id: created.Id()}
 	op, err := b.ConvertDraftRaw(author, unixTime, item.Id, ref, nil)

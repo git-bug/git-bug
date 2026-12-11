@@ -446,12 +446,12 @@ func TestViews(t *testing.T) {
 
 		// a sync while the rename is pending derives from the committed state
 		require.NoError(t, c.identities.syncAll(nil))
-		excerpt, err := c.Identities().ResolveExcerpt(rene.Id())
+		excerpt, err := c.Identities().ResolveExcerpt(t.Context(), rene.Id())
 		require.NoError(t, err)
 		require.Equal(t, "René Descartes", excerpt.Name)
 
 		require.NoError(t, rene.Commit(t.Context()))
-		excerpt, err = c.Identities().ResolveExcerpt(rene.Id())
+		excerpt, err = c.Identities().ResolveExcerpt(t.Context(), rene.Id())
 		require.NoError(t, err)
 		require.Equal(t, "René Descartes, renamed", excerpt.Name)
 		resolved, err := c.Identities().Resolve(t.Context(), rene.Id())
@@ -472,7 +472,7 @@ func TestViews(t *testing.T) {
 		require.NoError(t, read.Commit(t.Context(), repo))
 
 		require.NoError(t, c.identities.sync(rene.Id()))
-		excerpt, err := c.Identities().ResolveExcerpt(rene.Id())
+		excerpt, err := c.Identities().ResolveExcerpt(t.Context(), rene.Id())
 		require.NoError(t, err)
 		require.Equal(t, "René Descartes, renamed", excerpt.Name)
 		resolved, err := c.Identities().Resolve(t.Context(), rene.Id())

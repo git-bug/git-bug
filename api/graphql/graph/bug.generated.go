@@ -359,7 +359,7 @@ func (ec *executionContext) _Bug_author(ctx context.Context, field graphql.Colle
 			return ec.fieldContext_Bug_author(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.Author()
+			return obj.Author(ctx)
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v models.IdentityWrapper) graphql.Marshaler {
@@ -872,10 +872,11 @@ func (ec *executionContext) _Bug(ctx context.Context, sel ast.SelectionSet, obj 
 				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "author":
-			out.Values[i] = ec._Bug_author(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				atomic.AddUint32(&out.Invalids, 1)
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Bug_author(ctx, field, obj)
+				})
 		case "createdAt":
 			out.Values[i] = ec._Bug_createdAt(ctx, field, obj)
 			if out.Values[i] == graphql.Null {

@@ -436,7 +436,7 @@ func TestConfigJudgesBugs(t *testing.T) {
 			resolved, err := c.Bugs().Resolve(t.Context(), b.Id())
 			require.NoError(t, err)
 			require.Equal(t, []common.Label{"bug", "kept"}, resolved.Snapshot().Labels)
-			excerpt, err := c.Bugs().ResolveExcerpt(b.Id())
+			excerpt, err := c.Bugs().ResolveExcerpt(t.Context(), b.Id())
 			require.NoError(t, err)
 			require.Equal(t, []common.Label{"bug", "kept"}, excerpt.Labels)
 		}
@@ -502,7 +502,7 @@ func TestConfigJudgesBugs(t *testing.T) {
 
 			require.Equal(t, []observerEvent{{bug.Typename, b.Id()}}, obs.updated)
 			require.Empty(t, b.Snapshot().Labels)
-			excerpt, err := c.Bugs().ResolveExcerpt(b.Id())
+			excerpt, err := c.Bugs().ResolveExcerpt(t.Context(), b.Id())
 			require.NoError(t, err)
 			require.Empty(t, excerpt.Labels)
 
@@ -510,7 +510,7 @@ func TestConfigJudgesBugs(t *testing.T) {
 			other, err := NewRepoCacheNoEvents(repo, nil)
 			require.NoError(t, err)
 			t.Cleanup(func() { require.NoError(t, other.Close()) })
-			excerpt, err = other.Bugs().ResolveExcerpt(b.Id())
+			excerpt, err = other.Bugs().ResolveExcerpt(t.Context(), b.Id())
 			require.NoError(t, err)
 			require.Empty(t, excerpt.Labels)
 		})

@@ -44,7 +44,7 @@ func TestBugAssigneesAndDependencies(t *testing.T) {
 
 		requireExcerpt := func(c *RepoCache) {
 			t.Helper()
-			excerpt, err := c.Bugs().ResolveExcerpt(b.Id())
+			excerpt, err := c.Bugs().ResolveExcerpt(t.Context(), b.Id())
 			require.NoError(t, err)
 			require.Equal(t, []entity.Id{rene.Id()}, excerpt.Assignees)
 			require.Equal(t, []entity.Id{dependency.Id()}, excerpt.Dependencies)
@@ -66,11 +66,11 @@ func TestBugAssigneesAndDependencies(t *testing.T) {
 		require.NoError(t, err)
 		require.NoError(t, b.Commit(t.Context()))
 
-		excerpt, err := c.Bugs().ResolveExcerpt(b.Id())
+		excerpt, err := c.Bugs().ResolveExcerpt(t.Context(), b.Id())
 		require.NoError(t, err)
 		require.Empty(t, excerpt.Assignees)
 		require.Empty(t, excerpt.Dependencies)
-		require.Empty(t, c.Bugs().Dependents(dependency.Id()))
+		require.Empty(t, c.Bugs().Dependents(t.Context(), dependency.Id()))
 	})
 
 	t.Run("dependents", func(t *testing.T) {
@@ -78,15 +78,15 @@ func TestBugAssigneesAndDependencies(t *testing.T) {
 		dependency := newBug(t)
 		first, second := newBug(t, dependency.Id()), newBug(t, dependency.Id(), absent)
 
-		require.Equal(t, slices.Sorted(slices.Values([]entity.Id{first.Id(), second.Id()})), c.Bugs().Dependents(dependency.Id()))
-		require.Equal(t, []entity.Id{second.Id()}, c.Bugs().Dependents(absent))
-		require.Empty(t, c.Bugs().Dependents(first.Id()))
+		require.Equal(t, slices.Sorted(slices.Values([]entity.Id{first.Id(), second.Id()})), c.Bugs().Dependents(t.Context(), dependency.Id()))
+		require.Equal(t, []entity.Id{second.Id()}, c.Bugs().Dependents(t.Context(), absent))
+		require.Empty(t, c.Bugs().Dependents(t.Context(), first.Id()))
 	})
 
 	t.Run("ready", func(t *testing.T) {
 		requireReady := func(want bool, id entity.Id) {
 			t.Helper()
-			ready, err := c.Bugs().Ready(id)
+			ready, err := c.Bugs().Ready(t.Context(), id)
 			require.NoError(t, err)
 			require.Equal(t, want, ready)
 		}
@@ -108,7 +108,7 @@ func TestBugAssigneesAndDependencies(t *testing.T) {
 		// waiting for a bug that isn't in the repository
 		requireReady(false, newBug(t, absent(t)).Id())
 
-		_, err = c.Bugs().Ready(absent(t))
+		_, err = c.Bugs().Ready(t.Context(), absent(t))
 		require.True(t, entity.IsErrNotFound(err))
 	})
 }
