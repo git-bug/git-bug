@@ -27,6 +27,12 @@ Status legend: done / partial / todo / n/a
 | title-editor | n/a (mutation only)                         | n/a                                                      | done    | done              | done           | Uses `useAuth`                                                  |
 | label-editor | partial (uses `LabelFields` via LabelBadge) | n/a                                                      | done    | done              | todo           | Demo story with local state                                     |
 
+## Board Components (`src/components/boards/`)
+
+| Component      | Fragments                                  | Split/Compound | Stories | Interaction Tests     | Snapshot Tests | Notes                       |
+| -------------- | ------------------------------------------ | -------------- | ------- | --------------------- | -------------- | --------------------------- |
+| board-switcher | done (`BoardSwitcherBoards` on connection) | n/a            | done    | done (`Opened` story) | done           | Uses `withRouter` decorator |
+
 ## Code Components (`src/components/code/`)
 
 | Component       | Fragments                                  | Split/Compound               | Stories | Interaction Tests                           | Snapshot Tests | Notes                                                      |
@@ -71,16 +77,22 @@ All built on @base-ui/react. Fragment/split columns are n/a for these.
 
 ## Route Pages (no stories expected, but may need component extraction)
 
-| Route                         | Fragments                                                 | Extractable UI             | Notes                                                     |
-| ----------------------------- | --------------------------------------------------------- | -------------------------- | --------------------------------------------------------- |
-| `/$repo/_issues/issues/$id`   | done (spreads BugSummary, IdentitySummary, TimelineItems) | todo: participants list    | Accesses participant fields directly                      |
-| `/$repo/_issues/issues/index` | done (spreads BugSummary)                                 | todo: completion providers | Large file, complex query parsing                         |
-| `/$repo/_issues/user/$id`     | partial (spreads BugSummary, IdentitySummary)             | todo: profile header       | Accesses identity fields directly                         |
-| `/$repo/_code/tree/$ref/$`    | todo                                                      | n/a                        | Accesses tree/commit fields directly, data from 2 queries |
-| `/$repo/commit/$hash`         | todo                                                      | todo: commit header        | Accesses all commit fields directly                       |
-| `/$repo/_code`                | done (uses RefSelectorRefs via preload)                   | n/a                        | Layout route                                              |
-| `/$repo/_issues`              | done (preloads labels with LabelFields)                   | n/a                        | Layout route                                              |
-| `/$repo`                      | done (REFS_QUERY with RefSelectorRefs)                    | n/a                        | Layout route                                              |
+| Route                              | Fragments                                                 | Extractable UI             | Notes                                                     |
+| ---------------------------------- | --------------------------------------------------------- | -------------------------- | --------------------------------------------------------- |
+| `/$repo/_issues/issues/$id`        | done (spreads BugSummary, IdentitySummary, TimelineItems) | todo: participants list    | Accesses participant fields directly                      |
+| `/$repo/_issues/issues/index`      | done (spreads BugSummary)                                 | todo: completion providers | Large file, complex query parsing                         |
+| `/$repo/_issues/user/$id`          | partial (spreads BugSummary, IdentitySummary)             | todo: profile header       | Accesses identity fields directly                         |
+| `/$repo/_code/tree/$ref/$`         | todo                                                      | n/a                        | Accesses tree/commit fields directly, data from 2 queries |
+| `/$repo/commit/$hash`              | todo                                                      | todo: commit header        | Accesses all commit fields directly                       |
+| `/$repo/_code`                     | done (uses RefSelectorRefs via preload)                   | n/a                        | Layout route                                              |
+| `/$repo/_issues`                   | done (preloads labels with LabelFields)                   | n/a                        | Layout route                                              |
+| `/$repo/_boards/boards/$id`        | done (BoardSwitcherBoards for the switcher)               | n/a                        | The board is a placeholder                                |
+| `/$repo/_boards/boards/index`      | n/a                                                       | n/a                        | Accesses board fields directly                            |
+| `/$repo/_boards`                   | n/a                                                       | n/a                        | Layout route, groups the board pages for the Boards tab   |
+| `/$repo/_settings/settings/labels` | n/a                                                       | n/a                        | Placeholder                                               |
+| `/$repo/_settings/settings/index`  | n/a                                                       | n/a                        | Redirects to the first section                            |
+| `/$repo/_settings`                 | n/a                                                       | n/a                        | Layout route, lists the sections on the left              |
+| `/$repo`                           | done (REFS_QUERY with RefSelectorRefs)                    | n/a                        | Layout route                                              |
 
 ## Infrastructure
 

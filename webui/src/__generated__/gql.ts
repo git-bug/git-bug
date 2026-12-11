@@ -14,6 +14,7 @@ import type { TypedDocumentNode as DocumentNode } from '@graphql-typed-document-
  * Learn more about it here: https://the-guild.dev/graphql/codegen/plugins/presets/preset-client#reducing-bundle-size
  */
 type Documents = {
+    "\n  fragment BoardSwitcherBoards on BoardConnection {\n    nodes {\n      id\n      humanId\n      title\n    }\n  }\n": typeof types.BoardSwitcherBoardsFragmentDoc,
     "\n  mutation BugAddComment($input: BugAddCommentInput!) {\n    bugAddComment(input: $input) {\n      bug {\n        id\n      }\n    }\n  }\n": typeof types.BugAddCommentDocument,
     "\n  mutation BugAddCommentAndClose($input: BugAddCommentAndCloseInput!) {\n    bugAddCommentAndClose(input: $input) {\n      bug {\n        id\n      }\n    }\n  }\n": typeof types.BugAddCommentAndCloseDocument,
     "\n  mutation BugAddCommentAndReopen($input: BugAddCommentAndReopenInput!) {\n    bugAddCommentAndReopen(input: $input) {\n      bug {\n        id\n      }\n    }\n  }\n": typeof types.BugAddCommentAndReopenDocument,
@@ -42,6 +43,9 @@ type Documents = {
     "\n  query UserIdentity {\n    repository {\n      name\n      userIdentity {\n        ...IdentitySummary\n        id\n        humanId\n        displayName\n        avatarUrl\n        name\n        email\n        login\n      }\n    }\n  }\n": typeof types.UserIdentityDocument,
     "\n  subscription EntitiesChanged($ref: String, $type: EntityType!, $ids: [ID!]) {\n    entitiesChanged(repoRef: $ref, type: $type, ids: $ids) {\n      id\n    }\n  }\n": typeof types.EntitiesChangedDocument,
     "\n  query CodePageRefs($repo: String) {\n    repository(ref: $repo) {\n      name\n      head {\n        shortName\n      }\n      refs {\n        ...RefSelectorRefs\n      }\n    }\n  }\n": typeof types.CodePageRefsDocument,
+    "\n  query BoardDetail($ref: String, $prefix: String!) {\n    repository(ref: $ref) {\n      name\n      board(prefix: $prefix) {\n        id\n        title\n        description\n      }\n    }\n  }\n": typeof types.BoardDetailDocument,
+    "\n  query BoardSwitcher($ref: String) {\n    repository(ref: $ref) {\n      name\n      allBoards {\n        ...BoardSwitcherBoards\n      }\n    }\n  }\n": typeof types.BoardSwitcherDocument,
+    "\n  query BoardList($ref: String) {\n    repository(ref: $ref) {\n      name\n      allBoards {\n        nodes {\n          id\n          humanId\n          title\n          description\n        }\n      }\n    }\n  }\n": typeof types.BoardListDocument,
     "\n  query CodePageBlob($repo: String, $ref: String!, $path: String!) {\n    repository(ref: $repo) {\n      name\n      blob(ref: $ref, path: $path) {\n        ...FileViewerBlob\n      }\n    }\n  }\n": typeof types.CodePageBlobDocument,
     "\n  query CodePageTree($repo: String, $ref: String!, $path: String) {\n    repository(ref: $repo) {\n      name\n      tree(ref: $ref, path: $path) {\n        name\n        type\n        hash\n      }\n    }\n  }\n": typeof types.CodePageTreeDocument,
     "\n  query CodePageLastCommits($repo: String, $ref: String!, $path: String, $names: [String!]!) {\n    repository(ref: $repo) {\n      name\n      lastCommits(ref: $ref, path: $path, names: $names) {\n        name\n        commit {\n          hash\n          shortHash\n          message\n          date\n        }\n      }\n    }\n  }\n": typeof types.CodePageLastCommitsDocument,
@@ -55,6 +59,7 @@ type Documents = {
     "\n  query CommitPageDetail($repo: String, $hash: String!) {\n    repository(ref: $repo) {\n      name\n      commit(hash: $hash) {\n        hash\n        shortHash\n        message\n        fullMessage\n        authorName\n        authorEmail\n        date\n        parents\n        files {\n          nodes {\n            path\n            oldPath\n            status\n          }\n        }\n      }\n    }\n  }\n": typeof types.CommitPageDetailDocument,
 };
 const documents: Documents = {
+    "\n  fragment BoardSwitcherBoards on BoardConnection {\n    nodes {\n      id\n      humanId\n      title\n    }\n  }\n": types.BoardSwitcherBoardsFragmentDoc,
     "\n  mutation BugAddComment($input: BugAddCommentInput!) {\n    bugAddComment(input: $input) {\n      bug {\n        id\n      }\n    }\n  }\n": types.BugAddCommentDocument,
     "\n  mutation BugAddCommentAndClose($input: BugAddCommentAndCloseInput!) {\n    bugAddCommentAndClose(input: $input) {\n      bug {\n        id\n      }\n    }\n  }\n": types.BugAddCommentAndCloseDocument,
     "\n  mutation BugAddCommentAndReopen($input: BugAddCommentAndReopenInput!) {\n    bugAddCommentAndReopen(input: $input) {\n      bug {\n        id\n      }\n    }\n  }\n": types.BugAddCommentAndReopenDocument,
@@ -83,6 +88,9 @@ const documents: Documents = {
     "\n  query UserIdentity {\n    repository {\n      name\n      userIdentity {\n        ...IdentitySummary\n        id\n        humanId\n        displayName\n        avatarUrl\n        name\n        email\n        login\n      }\n    }\n  }\n": types.UserIdentityDocument,
     "\n  subscription EntitiesChanged($ref: String, $type: EntityType!, $ids: [ID!]) {\n    entitiesChanged(repoRef: $ref, type: $type, ids: $ids) {\n      id\n    }\n  }\n": types.EntitiesChangedDocument,
     "\n  query CodePageRefs($repo: String) {\n    repository(ref: $repo) {\n      name\n      head {\n        shortName\n      }\n      refs {\n        ...RefSelectorRefs\n      }\n    }\n  }\n": types.CodePageRefsDocument,
+    "\n  query BoardDetail($ref: String, $prefix: String!) {\n    repository(ref: $ref) {\n      name\n      board(prefix: $prefix) {\n        id\n        title\n        description\n      }\n    }\n  }\n": types.BoardDetailDocument,
+    "\n  query BoardSwitcher($ref: String) {\n    repository(ref: $ref) {\n      name\n      allBoards {\n        ...BoardSwitcherBoards\n      }\n    }\n  }\n": types.BoardSwitcherDocument,
+    "\n  query BoardList($ref: String) {\n    repository(ref: $ref) {\n      name\n      allBoards {\n        nodes {\n          id\n          humanId\n          title\n          description\n        }\n      }\n    }\n  }\n": types.BoardListDocument,
     "\n  query CodePageBlob($repo: String, $ref: String!, $path: String!) {\n    repository(ref: $repo) {\n      name\n      blob(ref: $ref, path: $path) {\n        ...FileViewerBlob\n      }\n    }\n  }\n": types.CodePageBlobDocument,
     "\n  query CodePageTree($repo: String, $ref: String!, $path: String) {\n    repository(ref: $repo) {\n      name\n      tree(ref: $ref, path: $path) {\n        name\n        type\n        hash\n      }\n    }\n  }\n": types.CodePageTreeDocument,
     "\n  query CodePageLastCommits($repo: String, $ref: String!, $path: String, $names: [String!]!) {\n    repository(ref: $repo) {\n      name\n      lastCommits(ref: $ref, path: $path, names: $names) {\n        name\n        commit {\n          hash\n          shortHash\n          message\n          date\n        }\n      }\n    }\n  }\n": types.CodePageLastCommitsDocument,
@@ -110,6 +118,10 @@ const documents: Documents = {
  */
 export function graphql(source: string): unknown;
 
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  fragment BoardSwitcherBoards on BoardConnection {\n    nodes {\n      id\n      humanId\n      title\n    }\n  }\n"): (typeof documents)["\n  fragment BoardSwitcherBoards on BoardConnection {\n    nodes {\n      id\n      humanId\n      title\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
@@ -222,6 +234,18 @@ export function graphql(source: "\n  subscription EntitiesChanged($ref: String, 
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  query CodePageRefs($repo: String) {\n    repository(ref: $repo) {\n      name\n      head {\n        shortName\n      }\n      refs {\n        ...RefSelectorRefs\n      }\n    }\n  }\n"): (typeof documents)["\n  query CodePageRefs($repo: String) {\n    repository(ref: $repo) {\n      name\n      head {\n        shortName\n      }\n      refs {\n        ...RefSelectorRefs\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query BoardDetail($ref: String, $prefix: String!) {\n    repository(ref: $ref) {\n      name\n      board(prefix: $prefix) {\n        id\n        title\n        description\n      }\n    }\n  }\n"): (typeof documents)["\n  query BoardDetail($ref: String, $prefix: String!) {\n    repository(ref: $ref) {\n      name\n      board(prefix: $prefix) {\n        id\n        title\n        description\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query BoardSwitcher($ref: String) {\n    repository(ref: $ref) {\n      name\n      allBoards {\n        ...BoardSwitcherBoards\n      }\n    }\n  }\n"): (typeof documents)["\n  query BoardSwitcher($ref: String) {\n    repository(ref: $ref) {\n      name\n      allBoards {\n        ...BoardSwitcherBoards\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query BoardList($ref: String) {\n    repository(ref: $ref) {\n      name\n      allBoards {\n        nodes {\n          id\n          humanId\n          title\n          description\n        }\n      }\n    }\n  }\n"): (typeof documents)["\n  query BoardList($ref: String) {\n    repository(ref: $ref) {\n      name\n      allBoards {\n        nodes {\n          id\n          humanId\n          title\n          description\n        }\n      }\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

@@ -1,7 +1,7 @@
-// Sticky top navigation bar. Adapts based on whether we're on the repo picker
-// page (root) or inside a specific repo:
-//   - Root: shows logo only, no Code/Issues links
-//   - Repo: shows Code + Issues nav links scoped to the current repo slug
+// Sticky top navigation bar, spanning the whole window. Adapts based on whether
+// we're on the repo picker page (root) or inside a specific repo:
+//   - Root: shows logo only, no Code/Issues/Boards/Settings links
+//   - Repo: shows Code + Issues + Boards + Settings nav links scoped to the current repo slug
 
 import { Link, useParams, useRouterState } from "@tanstack/react-router";
 import { Check, Contrast, Plus } from "lucide-react";
@@ -26,9 +26,9 @@ export function Header() {
 
   return (
     <header className="border-border bg-background/95 sticky top-0 z-50 border-b backdrop-blur">
-      <div className="mx-auto flex h-14 max-w-screen-xl items-center gap-6 px-4">
+      <div className="flex h-14 items-center gap-6 px-4">
         {/* Logo always goes to the repo picker root */}
-        <Link to="/" className="text-foreground flex items-center gap-2 font-semibold">
+        <Link to="/" className="text-foreground flex shrink-0 items-center gap-2 font-semibold">
           <Logo className="size-5" />
           <span>git-bug</span>
         </Link>
@@ -102,15 +102,20 @@ const navLinkInactive = "text-muted-foreground hover:bg-accent hover:text-accent
 
 export function RepoNav({ repo }: { repo: string }) {
   // Determine which section is active from the matched route IDs.
-  // The _code layout match means we're in the code browser; _issues means issues.
+  // The _code layout match means we're in the code browser; _issues means issues,
+  // _boards the boards, and _settings the settings.
   const matchedIds = useRouterState({
     select: (s) => s.matches.map((m) => m.routeId),
   });
   const isCodeActive = matchedIds.some((id) => id.includes("/_code"));
   const isIssuesActive = matchedIds.some((id) => id.includes("/_issues"));
+  const isBoardsActive = matchedIds.some((id) => id.includes("/_boards"));
+  const isSettingsActive = matchedIds.some((id) => id.includes("/_settings"));
 
   return (
-    <nav className="flex items-center gap-1">
+    // scrolls when the window is too narrow for all the tabs, with room for the
+    // focus outline of a tab
+    <nav className="flex min-w-0 items-center gap-1 overflow-x-auto py-1">
       <Link
         to="/$repo"
         params={{ repo }}
@@ -125,6 +130,20 @@ export function RepoNav({ repo }: { repo: string }) {
         className={cn(navLinkBase, isIssuesActive ? navLinkActive : navLinkInactive)}
       >
         Issues
+      </Link>
+      <Link
+        to="/$repo/boards"
+        params={{ repo }}
+        className={cn(navLinkBase, isBoardsActive ? navLinkActive : navLinkInactive)}
+      >
+        Boards
+      </Link>
+      <Link
+        to="/$repo/settings"
+        params={{ repo }}
+        className={cn(navLinkBase, isSettingsActive ? navLinkActive : navLinkInactive)}
+      >
+        Settings
       </Link>
     </nav>
   );
