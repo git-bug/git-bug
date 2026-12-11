@@ -3,6 +3,7 @@ package core
 import (
 	"fmt"
 
+	"github.com/git-bug/git-bug/entities/bug"
 	"github.com/git-bug/git-bug/entity"
 	"github.com/git-bug/git-bug/entity/dag"
 )
@@ -123,11 +124,26 @@ func SkipReasonNoTokenActor(ops []dag.Operation, idKey string) string {
 		if _, ok := op.(dag.OperationDoesntChangeSnapshot); ok {
 			continue
 		}
+		// never exported, so it would otherwise always look pending
+		if IsExportUnsupported(op) {
+			continue
+		}
 		if _, ok := op.GetMetadata(idKey); !ok {
 			return ReasonNoTokenActor
 		}
 	}
 	return ReasonNothingExported
+}
+
+// IsExportUnsupported reports whether op is a kind of change that the
+// exporters cannot push yet. Such operations stay unmarked so that a later
+// exporter can push them, and they must not be blamed on a missing token.
+func IsExportUnsupported(op dag.Operation) bool {
+	switch op.(type) {
+	case *bug.AddDependencyOperation, *bug.RemoveDependencyOperation, *bug.AssigneeChangeOperation:
+		return true
+	}
+	return false
 }
 
 func NewExportNothing(entityId entity.Id, reason string) ExportResult {

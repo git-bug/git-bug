@@ -11,6 +11,7 @@ import (
 
 	"github.com/git-bug/git-bug/bridge/core"
 	"github.com/git-bug/git-bug/cache"
+	"github.com/git-bug/git-bug/entities/bug"
 	"github.com/git-bug/git-bug/entity"
 	"github.com/git-bug/git-bug/repository/repotest"
 )
@@ -60,4 +61,29 @@ func TestPendingChangeWithoutTokenIsReported(t *testing.T) {
 	require.Equal(t, core.ExportEventCommentEdition, updated.Event)
 	require.Equal(t, core.ReasonPendingNoTokenActor, (<-results).Reason)
 	require.Equal(t, 1, requests)
+}
+
+func TestUnsupportedChangeWithoutTokenIsNotBlamedOnToken(t *testing.T) {
+	backend, err := cache.NewRepoCacheNoEvents(repotest.NewGoGitRepo(t, false), nil)
+	require.NoError(t, err)
+	defer backend.Close()
+	author, err := backend.Identities().New(t.Context(), "Author", "author@example.org")
+	require.NoError(t, err)
+	other, err := backend.Identities().New(t.Context(), "Other", "other@example.org")
+	require.NoError(t, err)
+	b, _, err := backend.Bugs().NewRaw(author, time.Now().Unix(), "Mapped", "Body", nil, map[string]string{
+		metaKeyGitlabId: "1", metaKeyGitlabBaseUrl: "https://gitlab.com/", metaKeyGitlabProject: "123",
+	})
+	require.NoError(t, err)
+	// The exporter cannot push assignee changes for anybody, so a missing
+	// token is not why this one stays local.
+	_, _, err = bug.ChangeAssignees(b, other, time.Now().Unix(), []entity.Id{other.Id()}, nil, nil)
+	require.NoError(t, err)
+	require.NoError(t, b.Commit(t.Context()))
+	exporter := &gitlabExporter{conf: core.Configuration{confKeyGitlabBaseUrl: "https://gitlab.com/", confKeyProjectID: "123"},
+		identityClient: map[entity.Id]*gitlab.Client{author.Id(): nil}, cachedOperationIDs: map[string]string{}}
+	results := make(chan core.ExportResult, 10)
+	exporter.exportBug(t.Context(), b, results)
+	require.Equal(t, core.ReasonNothingExported, (<-results).Reason)
+	require.Equal(t, core.ReasonNothingExported, core.SkipReasonNoTokenActor(b.Snapshot().Operations, metaKeyGitlabId))
 }

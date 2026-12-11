@@ -288,6 +288,12 @@ func (ge *gitlabExporter) exportBug(ctx context.Context, b *cache.BugCache, out 
 			continue
 		}
 
+		// not supported yet, whoever the author: not marked as exported, so
+		// that it can be later, and not blamed on a missing token
+		if core.IsExportUnsupported(op) {
+			continue
+		}
+
 		opAuthor := op.Author()
 		client, err := ge.getIdentityClient(opAuthor.Id())
 		if err != nil {
@@ -400,10 +406,6 @@ func (ge *gitlabExporter) exportBug(ctx context.Context, b *cache.BugCache, out 
 
 			out <- core.NewExportLabelChange(b.Id())
 			id = bugGitlabID
-
-		case *bug.AddDependencyOperation, *bug.RemoveDependencyOperation, *bug.AssigneeChangeOperation:
-			// not supported yet: not marked as exported, so that it can be later
-			continue
 
 		default:
 			panic("unhandled operation type case")

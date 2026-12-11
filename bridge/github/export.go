@@ -328,6 +328,12 @@ func (ge *githubExporter) exportBug(ctx context.Context, b *cache.BugCache, out 
 			continue
 		}
 
+		// not supported yet, whoever the author: not marked as exported, so
+		// that it can be later, and not blamed on a missing token
+		if core.IsExportUnsupported(op) {
+			continue
+		}
+
 		opAuthor := op.Author()
 		client, err := ge.getClientForIdentity(opAuthor.Id())
 		if err != nil {
@@ -426,10 +432,6 @@ func (ge *githubExporter) exportBug(ctx context.Context, b *cache.BugCache, out 
 
 			id = bugGithubID
 			url = bugGithubURL
-
-		case *bug.AddDependencyOperation, *bug.RemoveDependencyOperation, *bug.AssigneeChangeOperation:
-			// not supported yet: not marked as exported, so that it can be later
-			continue
 
 		default:
 			panic("unhandled operation type case")
