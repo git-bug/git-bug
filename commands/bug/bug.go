@@ -183,7 +183,8 @@ func repairQuery(args []string) string {
 	for i, arg := range args {
 		split := strings.Split(arg, ":")
 		for j, s := range split {
-			if strings.Contains(s, " ") {
+			alreadyQuoted := strings.HasPrefix(s, `"`) && strings.HasSuffix(s, `"`)
+			if strings.Contains(s, " ") && !alreadyQuoted {
 				split[j] = fmt.Sprintf("\"%s\"", s)
 			}
 		}
