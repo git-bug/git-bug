@@ -45,7 +45,7 @@ const wsLink = new GraphQLWsLink(
 
 const link = ApolloLink.split(({ query }) => isSubscriptionOperation(query), wsLink, httpLink);
 
-// Repository has no `id`; `name` identifies it, empty for the default repo.
+// Repository has no `id`; `name` identifies it.
 // Every query selecting `repository` must also select `name`, or Apollo throws
 // `Missing field 'name' while extracting keyFields` and the query returns
 // nothing.  apollo.test.ts enforces that, and covers why `[]` and `false` don't

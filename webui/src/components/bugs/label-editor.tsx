@@ -52,8 +52,7 @@ type PickerLabel = { name: string; color: { R: number; G: number; B: number } } 
 interface LabelEditorProps {
   bugPrefix: string;
   currentLabels: PickerLabel[];
-  /** Current repo slug, passed as `repoRef` to the mutations. */
-  repo?: string | null;
+  repo: string;
   /** Pre-fetched valid labels for the repository: those that may be added. */
   validLabels: PickerLabel[];
 }
@@ -64,7 +63,7 @@ interface LabelEditorProps {
 // while it is open are applied together by a single bugChangeLabels when it
 // closes.  Hidden in read-only mode.
 export function LabelEditor({ bugPrefix, currentLabels, repo, validLabels }: LabelEditorProps) {
-  const { user } = useAuth();
+  const { user } = useAuth(repo);
   const [changeLabels, { loading: saving }] = useMutation(BUG_CHANGE_LABELS_MUTATION, {
     refetchQueries: [BugDetailDocument],
     errorPolicy: "all",

@@ -19,11 +19,7 @@ type mutationResolver struct {
 }
 
 func (r mutationResolver) getRepo(ref *string) (*cache.RepoCache, error) {
-	if ref != nil {
-		return r.cache.ResolveRepo(*ref)
-	}
-
-	_, repo, err := r.cache.DefaultRepo()
+	_, repo, err := resolveRepo(r.cache, ref)
 	return repo, err
 }
 

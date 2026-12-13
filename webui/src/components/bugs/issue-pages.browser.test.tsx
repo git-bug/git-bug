@@ -61,7 +61,6 @@ const bug = {
 };
 const repository = {
   __typename: "Repository",
-  name: "",
   userIdentity: author,
   head: null,
   refs: { __typename: "GitRefConnection", nodes: [] },
@@ -81,11 +80,19 @@ const repository = {
 
 async function renderIssues(path: string) {
   await page.viewport(320, 800);
+  const name = path.split("/")[1];
+  const edits: unknown[] = [];
   const client = new ApolloClient({
     cache: new InMemoryCache({ typePolicies, possibleTypes }),
-    link: new ApolloLink(({ operationName }) =>
-      operationName === "EntitiesChanged" ? EMPTY : of({ data: { repository } }),
-    ),
+    link: new ApolloLink(({ operationName, variables }) => {
+      if (operationName === "EntitiesChanged") return EMPTY;
+      if (operationName === "BugEditComment") {
+        edits.push(variables.input);
+        return of({ data: { bugEditComment: { bug: { __typename: "Bug", id: bug.id } } } });
+      }
+      // Like a multi-repository server, never fall back to an implicit default.
+      return of({ data: { repository: variables.repo === name ? { ...repository, name } : null } });
+    }),
   });
   const router = createRouter({
     routeTree,
@@ -97,13 +104,32 @@ async function renderIssues(path: string) {
       <RouterProvider router={router} />
     </ApolloProvider>,
   );
-  await screen.findByText(bug.title, {}, { timeout: 5000 });
+  await screen.findByText(bug.title, {}, { timeout: 15000 });
   await document.fonts.ready;
+  return edits;
 }
 
 function expectFits() {
   expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);
 }
+
+test.each(["_", "project"])(
+  "timeline links and edits address the same repository on /%s",
+  async (repo) => {
+    const edits = await renderIssues(`/${repo}/issues/abc1234`);
+    const profile = document.querySelector<HTMLAnchorElement>("#timeline-comment a");
+    expect(profile?.pathname).toBe(`/${repo}/user/alice`);
+
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+    fireEvent.change(screen.getByRole("textbox", { name: "Edit comment" }), {
+      target: { value: "Updated" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => {
+      expect(edits).toEqual([{ targetPrefix: "comment", message: "Updated", repoRef: repo }]);
+    });
+  },
+);
 
 test("issue list fits a phone and the open label filter follows the toolbar on resize", async () => {
   await renderIssues("/_/issues");

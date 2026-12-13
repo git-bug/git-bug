@@ -14,7 +14,6 @@ type Story = StoryObj<typeof meta>;
 
 export const RootPath: Story = {
   args: {
-    repoName: "git-bug",
     currentRef: "main",
     path: "",
     repo: "git-bug",
@@ -23,7 +22,6 @@ export const RootPath: Story = {
 
 export const FilePath: Story = {
   args: {
-    repoName: "git-bug",
     currentRef: "main",
     path: "src/components/ui/button.tsx",
     repo: "git-bug",
@@ -32,7 +30,6 @@ export const FilePath: Story = {
 
 export const DeepPath: Story = {
   args: {
-    repoName: "git-bug",
     currentRef: "feature/auth",
     path: "src/components/bugs/timeline/CommentItem.tsx",
     repo: "git-bug",

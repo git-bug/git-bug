@@ -116,6 +116,7 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
   args: {
+    repo: "_",
     labels: sampleLabels,
     identities: sampleIdentities,
     selectedLabels: [],
@@ -130,6 +131,7 @@ export const Default: Story = {
 
 export const WithSelections: Story = {
   args: {
+    repo: "_",
     labels: sampleLabels,
     identities: sampleIdentities,
     selectedLabels: ["bug", "enhancement"],
@@ -151,6 +153,7 @@ function Interactive() {
   return (
     <div className="flex flex-col items-start gap-4">
       <IssueFilters
+        repo="_"
         labels={sampleLabels}
         identities={sampleIdentities}
         selectedLabels={selectedLabels}
@@ -171,6 +174,7 @@ function Interactive() {
 
 export const InteractiveState: Story = {
   args: {
+    repo: "_",
     labels: sampleLabels,
     identities: sampleIdentities,
     selectedLabels: [],

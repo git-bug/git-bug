@@ -12,14 +12,14 @@ import { usePageTitle } from "@/lib/page-title";
 
 const BUG_LIST_QUERY = graphql(`
   query BugList(
-    $ref: String
+    $repo: String!
     $openQuery: String!
     $closedQuery: String!
     $listQuery: String!
     $first: Int
     $after: String
   ) {
-    repository(ref: $ref) {
+    repository(ref: $repo) {
       name
       openCount: allBugs(query: $openQuery, first: 1) {
         totalCount
@@ -88,13 +88,13 @@ export const Route = createFileRoute("/$repo/_issues/issues/")({
   pendingComponent: BugListSkeleton,
   validateSearch: (search) => v.parse(issuesSearchSchema, search),
   loaderDeps: ({ search: { q, after, page, prev } }) => ({ q, after, page, prev }),
-  loader: async ({ context: { preloadQuery, ref }, deps: { q, after } }) => {
+  loader: async ({ context: { preloadQuery }, params: { repo }, deps: { q, after } }) => {
     const parsed = parseQueryString(q);
     const baseQuery = buildBaseQuery(parsed.labels, parsed.author, parsed.freeText);
     const bugListRef = preloadQuery(BUG_LIST_QUERY, {
       fetchPolicy: "network-only",
       variables: {
-        ref,
+        repo,
         openQuery: `status:open ${baseQuery}`.trim(),
         closedQuery: `status:closed ${baseQuery}`.trim(),
         listQuery: q,
@@ -135,9 +135,9 @@ function RouteComponent() {
   }
 
   const { bugListRef } = Route.useLoaderData();
-  const { ref, labelsRef, identitiesRef } = Route.useRouteContext();
+  const { labelsRef, identitiesRef } = Route.useRouteContext();
   const { data } = useReadQuery(bugListRef);
-  const changes = usePendingChanges(ref, EntityType.Bug, BUG_LIST_QUERY, bugListRef);
+  const changes = usePendingChanges(repo, EntityType.Bug, BUG_LIST_QUERY, bugListRef);
   const { data: labelsData } = useReadQuery(labelsRef);
   const { data: identitiesData } = useReadQuery(identitiesRef);
 
@@ -300,6 +300,7 @@ function RouteComponent() {
 
           <div className="min-w-0 max-sm:w-full sm:ml-auto">
             <IssueFilters
+              repo={repo}
               labels={knownLabels ?? []}
               identities={allIdentities ?? []}
               selectedLabels={selectedLabels}

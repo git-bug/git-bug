@@ -4,8 +4,7 @@ import (
 	"fmt"
 )
 
-// MultiRepoCache is the root cache, holding multiple RepoCache by name. The
-// empty name is that of an unnamed repository, as in a single-repo setup.
+// MultiRepoCache is the root cache, holding multiple RepoCache by name.
 type MultiRepoCache struct {
 	repos map[string]*RepoCache
 }
@@ -16,7 +15,8 @@ func NewMultiRepoCache() *MultiRepoCache {
 	}
 }
 
-// Add registers a loaded repository under name, empty for an unnamed one.
+// Add registers a loaded repository under its public name.
+// For the web UI, the name must be a non-empty URL path segment.
 func (c *MultiRepoCache) Add(name string, repo *RepoCache) {
 	c.repos[name] = repo
 }

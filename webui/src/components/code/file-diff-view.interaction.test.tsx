@@ -8,7 +8,7 @@ import { FileDiffDocument } from "@/__generated__/graphql";
 import { FileDiffView } from "./file-diff-view";
 
 const BASE = {
-  repo: "myrepo" as string | null,
+  repo: "myrepo",
   hash: "abc123",
   path: "src/foo.ts",
   oldPath: undefined as string | undefined,
@@ -125,7 +125,7 @@ describe("FileDiffView — lazy fetch", () => {
     expect(matchVars).toHaveBeenCalledTimes(1);
   });
 
-  it("passes null repoRef (default repo) when repo is null", async () => {
+  it("passes the local repository name unchanged", async () => {
     const { matchVars, mock } = makeDiffMock({
       path: "src/foo.ts",
       isBinary: false,
@@ -133,12 +133,12 @@ describe("FileDiffView — lazy fetch", () => {
       isDelete: false,
       hunks: [],
     });
-    renderView({ repo: null }, [mock]);
+    renderView({ repo: "_" }, [mock]);
 
     expand();
 
     await waitFor(() => expect(matchVars).toHaveBeenCalled());
-    expect(matchVars).toHaveBeenCalledWith(expect.objectContaining({ repo: null }));
+    expect(matchVars).toHaveBeenCalledWith(expect.objectContaining({ repo: "_" }));
   });
 });
 

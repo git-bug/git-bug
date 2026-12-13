@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 
 const COMMITS_QUERY = graphql(`
-  query CommitList($repo: String, $ref: String!, $path: String, $after: String, $first: Int) {
+  query CommitList($repo: String!, $ref: String!, $path: String, $after: String, $first: Int) {
     repository(ref: $repo) {
       name
       commits(ref: $ref, path: $path, after: $after, first: $first) {
@@ -35,7 +35,7 @@ const COMMITS_QUERY = graphql(`
 const PAGE_SIZE = 30;
 
 interface CommitListProps {
-  repo: string | null;
+  repo: string;
   gitRef: string;
   path?: string;
 }
@@ -139,8 +139,8 @@ export function CommitList({ repo, gitRef, path }: CommitListProps) {
   );
 }
 
-function CommitRow({ commit, repo }: { commit: CommitNode; repo: string | null }) {
-  const commitPath = `/${repo ?? "_"}/commit/${commit.hash}`;
+function CommitRow({ commit, repo }: { commit: CommitNode; repo: string }) {
+  const commitPath = `/${repo}/commit/${commit.hash}`;
   return (
     <div className="bg-background hover:bg-muted/30 flex items-center gap-3 px-4 py-3">
       <GitCommit className="text-muted-foreground size-4 shrink-0" />

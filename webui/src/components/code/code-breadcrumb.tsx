@@ -2,7 +2,6 @@ import { Link } from "@tanstack/react-router";
 import { ChevronRight } from "lucide-react";
 
 interface CodeBreadcrumbProps {
-  repoName: string;
   currentRef: string;
   path: string;
   repo: string;
@@ -10,7 +9,7 @@ interface CodeBreadcrumbProps {
 
 // Path breadcrumb for the code browser: repo name / path segments.
 // Each segment is a Link to the corresponding tree path.
-export function CodeBreadcrumb({ repoName, currentRef, path, repo }: CodeBreadcrumbProps) {
+export function CodeBreadcrumb({ currentRef, path, repo }: CodeBreadcrumbProps) {
   const parts = path ? path.split("/").filter(Boolean) : [];
 
   return (
@@ -20,7 +19,7 @@ export function CodeBreadcrumb({ repoName, currentRef, path, repo }: CodeBreadcr
         params={{ repo, ref: currentRef, _splat: "" }}
         className="text-foreground font-medium hover:underline"
       >
-        {repoName}
+        {repo}
       </Link>
 
       {parts.map((part, i) => {

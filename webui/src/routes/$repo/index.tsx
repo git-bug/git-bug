@@ -8,10 +8,10 @@ import { client } from "@/lib/apollo";
 import { REFS_QUERY } from "@/routes/$repo";
 
 export const Route = createFileRoute("/$repo/")({
-  beforeLoad: async ({ context: { ref }, params: { repo } }) => {
+  beforeLoad: async ({ params: { repo } }) => {
     const { data } = await client.query({
       query: REFS_QUERY,
-      variables: { repo: ref },
+      variables: { repo },
     });
     const refName = data?.repository?.head?.shortName ?? "master";
 

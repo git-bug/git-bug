@@ -30,7 +30,11 @@ func TestGitFileHandlers(t *testing.T) {
 	t.Cleanup(func() { require.NoError(t, mrc.Close()) })
 	repoCache, err := cache.NewRepoCacheNoEvents(repo, nil)
 	require.NoError(t, err)
-	mrc.Add("", repoCache)
+	mrc.Add("_", repoCache)
+	// Neither handler can rely on an implicit default.
+	other, err := cache.NewRepoCacheNoEvents(repotest.NewGoGitRepo(t, false), nil)
+	require.NoError(t, err)
+	mrc.Add("other", other)
 
 	author, err := repoCache.Identities().New(t.Context(), "test identity", "test@test.org")
 	require.NoError(t, err)
@@ -63,7 +67,7 @@ func TestGitFileHandlers(t *testing.T) {
 		r, _ := http.NewRequest("POST", "/", body)
 		r.Header.Add("Content-Type", writer.FormDataContentType())
 		r = r.WithContext(auth.CtxWithUser(r.Context(), author.Id()))
-		r = mux.SetURLVars(r, map[string]string{"repo": ""})
+		r = mux.SetURLVars(r, map[string]string{"repo": "_"})
 
 		NewGitUploadFileHandler(mrc).ServeHTTP(w, r)
 		assert.Equal(t, http.StatusOK, w.Code)
@@ -77,7 +81,7 @@ func TestGitFileHandlers(t *testing.T) {
 		r, _ := http.NewRequest("GET", "/", nil)
 		r = r.WithContext(auth.CtxWithUser(r.Context(), author.Id()))
 		r = mux.SetURLVars(r, map[string]string{
-			"repo": "",
+			"repo": "_",
 			"rest": imgBlobHash,
 		})
 
@@ -130,7 +134,7 @@ func TestGitFileHandlers(t *testing.T) {
 		w := httptest.NewRecorder()
 		r, _ := http.NewRequest("GET", "/", nil)
 		r = r.WithContext(authCtx)
-		r = mux.SetURLVars(r, map[string]string{"repo": "", "rest": rest})
+		r = mux.SetURLVars(r, map[string]string{"repo": "_", "rest": rest})
 		handler.ServeHTTP(w, r)
 		return w
 	}
@@ -140,7 +144,7 @@ func TestGitFileHandlers(t *testing.T) {
 		r, _ := http.NewRequest("GET", "/", nil)
 		r = r.WithContext(authCtx)
 		r.Header.Set(headerName, headerVal)
-		r = mux.SetURLVars(r, map[string]string{"repo": "", "rest": rest})
+		r = mux.SetURLVars(r, map[string]string{"repo": "_", "rest": rest})
 		handler.ServeHTTP(w, r)
 		return w
 	}

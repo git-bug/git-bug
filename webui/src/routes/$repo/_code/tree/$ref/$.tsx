@@ -11,7 +11,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { usePageTitle } from "@/lib/page-title";
 
 const TREE_QUERY = graphql(`
-  query CodePageTree($repo: String, $ref: String!, $path: String) {
+  query CodePageTree($repo: String!, $ref: String!, $path: String) {
     repository(ref: $repo) {
       name
       tree(ref: $ref, path: $path) {
@@ -24,7 +24,7 @@ const TREE_QUERY = graphql(`
 `);
 
 const LAST_COMMITS_QUERY = graphql(`
-  query CodePageLastCommits($repo: String, $ref: String!, $path: String, $names: [String!]!) {
+  query CodePageLastCommits($repo: String!, $ref: String!, $path: String, $names: [String!]!) {
     repository(ref: $repo) {
       name
       lastCommits(ref: $ref, path: $path, names: $names) {
@@ -41,7 +41,7 @@ const LAST_COMMITS_QUERY = graphql(`
 `);
 
 const README_QUERY = graphql(`
-  query CodePageReadme($repo: String, $ref: String!, $path: String!) {
+  query CodePageReadme($repo: String!, $ref: String!, $path: String!) {
     repository(ref: $repo) {
       name
       blob(ref: $ref, path: $path) {
@@ -72,9 +72,9 @@ export const Route = createFileRoute("/$repo/_code/tree/$ref/$")({
   component: TreeView,
   pendingComponent: TreeSkeleton,
   beforeLoad: () => ({ viewMode: "tree" as const }),
-  loader: async ({ context: { preloadQuery, ref }, params: { ref: gitRef, _splat: path } }) => {
+  loader: async ({ context: { preloadQuery }, params: { repo, ref: gitRef, _splat: path } }) => {
     const treeRef = preloadQuery(TREE_QUERY, {
-      variables: { repo: ref, ref: gitRef, ...(path ? { path } : {}) },
+      variables: { repo, ref: gitRef, ...(path ? { path } : {}) },
     });
     return { treeRef: await preloadQuery.toPromise(treeRef) };
   },
@@ -83,7 +83,6 @@ export const Route = createFileRoute("/$repo/_code/tree/$ref/$")({
 function TreeView() {
   const { repo, ref: currentRef, _splat: currentPath = "" } = Route.useParams();
   usePageTitle(currentPath ? `${currentPath} · ${currentRef} · Code` : `${currentRef} · Code`);
-  const { ref: repoRef } = Route.useRouteContext();
   const { treeRef } = Route.useLoaderData();
   const { data: treeData } = useReadQuery(treeRef);
   const entries = treeData?.repository?.tree ?? [];
@@ -92,7 +91,7 @@ function TreeView() {
   const entryNames = entries.map((e) => e.name);
   const { data: lastCommitsData } = useQuery(LAST_COMMITS_QUERY, {
     variables: {
-      repo: repoRef,
+      repo,
       ref: currentRef,
       path: currentPath || null,
       names: entryNames,
@@ -116,7 +115,7 @@ function TreeView() {
       : readmeEntry.name
     : null;
   const { data: readmeBlobData } = useQuery(README_QUERY, {
-    variables: { repo: repoRef, ref: currentRef, path: readmePath || "" },
+    variables: { repo, ref: currentRef, path: readmePath || "" },
     skip: !readmePath,
   });
   const readme: string | null = readmeBlobData?.repository?.blob?.text ?? null;

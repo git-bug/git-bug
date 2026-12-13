@@ -101,7 +101,7 @@ function makeTimeline(nodes: TimelineItemsFragment["nodes"]) {
 function renderTimeline(
   nodes: TimelineItemsFragment["nodes"],
   mocks: MockedResponse<any, any>[] = [],
-  repo: string | null = "myrepo",
+  repo = "myrepo",
 ) {
   return render(
     <MockedProvider mocks={mocks} showWarnings={false}>
@@ -247,14 +247,14 @@ describe("Timeline — mutation variables", () => {
     await waitFor(() => expect(screen.queryByRole("textbox")).toBeNull());
   });
 
-  it("works with null repoRef (default repo)", async () => {
+  it("passes the local repository name unchanged", async () => {
     const matchVars = vi.fn().mockReturnValue(true);
     const mock = {
       request: { query: BugEditCommentDocument, variables: matchVars },
       result: { data: { bugEditComment: { bug: { id: "1" } } } },
     };
 
-    renderTimeline([makeAddComment({ id: COMMENT_ID, message: "Old" })], [mock], null);
+    renderTimeline([makeAddComment({ id: COMMENT_ID, message: "Old" })], [mock], "_");
 
     fireEvent.click(screen.getByRole("button", { name: "Edit" }));
     fireEvent.change(screen.getByRole("textbox"), { target: { value: "New" } });
@@ -262,7 +262,7 @@ describe("Timeline — mutation variables", () => {
 
     await waitFor(() => expect(matchVars).toHaveBeenCalled());
     expect(matchVars).toHaveBeenCalledWith({
-      input: { targetPrefix: COMMENT_ID, message: "New", repoRef: null },
+      input: { targetPrefix: COMMENT_ID, message: "New", repoRef: "_" },
     });
     await waitFor(() => expect(screen.queryByRole("textbox")).toBeNull());
   });

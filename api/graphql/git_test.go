@@ -94,7 +94,7 @@ func TestGitBrowseQueries(t *testing.T) {
 	t.Cleanup(func() { require.NoError(t, mrc.Close()) })
 	rc, err := cache.NewRepoCacheNoEvents(repo, nil)
 	require.NoError(t, err)
-	mrc.Add("", rc)
+	mrc.Add("_", rc)
 	c := client.New(NewHandler(mrc, nil, false))
 
 	// ── commit ────────────────────────────────────────────────────────────────

@@ -75,7 +75,7 @@ function makeQueryMock(
 }
 
 function renderList(
-  props: { repo?: string | null; gitRef?: string; path?: string } = {},
+  props: { repo?: string; gitRef?: string; path?: string } = {},
   mocks: MockedResponse<any, any>[] = [],
 ) {
   return render(
@@ -83,7 +83,7 @@ function renderList(
     // type policy Apollo cannot resolve the entity across pages, and re-issues
     // the first query after every fetchMore.
     <MockedProvider mocks={mocks} showWarnings={false} cache={new InMemoryCache({ typePolicies })}>
-      <CommitList repo={props.repo ?? null} gitRef={props.gitRef ?? "main"} path={props.path} />
+      <CommitList repo={props.repo ?? "myrepo"} gitRef={props.gitRef ?? "main"} path={props.path} />
     </MockedProvider>,
   );
 }
@@ -134,9 +134,9 @@ describe("CommitList — commits", () => {
     await waitFor(() => expect(screen.getByText("h1")).toBeInTheDocument());
   });
 
-  it("renders valid commit link with null repo", async () => {
+  it("links commits in the local repository", async () => {
     const { mock } = makeQueryMock([makeCommit(1)], false, null);
-    renderList({ repo: null, gitRef: "main" }, [mock]);
+    renderList({ repo: "_", gitRef: "main" }, [mock]);
     await waitFor(() =>
       expect(screen.getByText("Commit message 1")).toHaveAttribute("href", "/_/commit/hash1"),
     );
