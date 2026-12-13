@@ -38,7 +38,7 @@ const LabelBadge = React.forwardRef<
   return (
     <span
       ref={ref}
-      className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${className ?? ""}`}
+      className={`inline-flex max-w-full items-center rounded-full px-2 py-0.5 text-xs font-medium wrap-anywhere ${className ?? ""}`}
       style={{ backgroundColor: bg, color: text }}
       {...props}
     >
@@ -61,7 +61,7 @@ const CreatedLabelBadgeLink = createLink(
     return (
       <a
         ref={ref}
-        className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium hover:opacity-80 ${className ?? ""}`}
+        className={`inline-flex max-w-full items-center rounded-full px-2 py-0.5 text-xs font-medium wrap-anywhere hover:opacity-80 ${className ?? ""}`}
         style={{ backgroundColor: bg, color: text }}
         {...props}
       >

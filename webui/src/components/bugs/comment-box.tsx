@@ -136,14 +136,15 @@ export function CommentBox({ bugPrefix, bugStatus, repo }: CommentBoxProps) {
 
   return (
     <CommentCard.Root>
-      <CommentCard.AuthorAvatar author={user} />
+      <CommentCard.AuthorAvatar author={user} className="hidden sm:flex" />
       <CommentCard.Card>
         <WritePreview.Root hasContent={hasMessage} preview={preview} onPreviewChange={setPreview}>
           <WritePreview.Tabs className="border-border border-b px-4 py-2" />
           <WritePreview.WriteSlot>
             <Textarea
+              aria-label="Leave a comment"
               placeholder="Leave a comment…"
-              className="min-h-[120px] rounded-none border-0 shadow-none focus-visible:ring-0"
+              className="min-h-[120px] rounded-none border-0 shadow-none focus-visible:ring-2 focus-visible:ring-inset"
               value={message}
               onChange={(e) => setMessage(e.target.value)}
               disabled={busy}
@@ -156,7 +157,7 @@ export function CommentBox({ bugPrefix, bugStatus, repo }: CommentBoxProps) {
           </WritePreview.PreviewSlot>
         </WritePreview.Root>
 
-        <div className="border-border flex items-center justify-end gap-2 border-t px-3 py-2">
+        <div className="border-border flex flex-wrap items-center justify-end gap-2 border-t px-3 py-2">
           {error && (
             <p className="text-destructive mr-auto text-sm">Failed to save: {error.message}</p>
           )}

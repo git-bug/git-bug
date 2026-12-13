@@ -8,6 +8,7 @@ import { graphql } from "@/__generated__/gql";
 import { FileTree } from "@/components/code/file-tree";
 import { Markdown } from "@/components/content/markdown";
 import { Skeleton } from "@/components/ui/skeleton";
+import { usePageTitle } from "@/lib/page-title";
 
 const TREE_QUERY = graphql(`
   query CodePageTree($repo: String, $ref: String!, $path: String) {
@@ -81,6 +82,7 @@ export const Route = createFileRoute("/$repo/_code/tree/$ref/$")({
 
 function TreeView() {
   const { repo, ref: currentRef, _splat: currentPath = "" } = Route.useParams();
+  usePageTitle(currentPath ? `${currentPath} · ${currentRef} · Code` : `${currentRef} · Code`);
   const { ref: repoRef } = Route.useRouteContext();
   const { treeRef } = Route.useLoaderData();
   const { data: treeData } = useReadQuery(treeRef);

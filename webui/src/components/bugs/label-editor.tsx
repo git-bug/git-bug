@@ -8,7 +8,6 @@ import {
   useInteractions,
   offset,
   flip,
-  FloatingPortal,
   FloatingFocusManager,
 } from "@floating-ui/react";
 import { Settings2 } from "lucide-react";
@@ -174,7 +173,8 @@ export function LabelEditor({ bugPrefix, currentLabels, repo, validLabels }: Lab
             ref={refs.setReference}
             // one change at a time, so that a failed one restores no stale choice
             disabled={saving}
-            className="text-muted-foreground hover:text-foreground disabled:opacity-50"
+            aria-label="Edit labels"
+            className="text-muted-foreground hover:text-foreground -my-1 flex size-7 items-center justify-center rounded-sm disabled:opacity-50"
             {...getReferenceProps()}
           >
             <Settings2 className="size-3.5" />
@@ -183,65 +183,61 @@ export function LabelEditor({ bugPrefix, currentLabels, repo, validLabels }: Lab
       </div>
 
       {open && (
-        <FloatingPortal>
-          <FloatingFocusManager context={context} modal={false}>
-            <Listbox.Content
-              // oxlint-disable-next-line react/refs -- floating-ui's ref setter, not a .current read
-              ref={refs.setFloating}
-              style={floatingStyles}
-              className="w-56"
-              {...getFloatingProps()}
-            >
-              <div className="text-muted-foreground mb-1 px-3 pt-2 text-xs font-medium">
-                Apply labels
-              </div>
-              <Listbox.ScrollArea>
-                {options.map((label, i) => {
-                  const active = isSelected(label.name);
-                  const allowed = allowedNames.has(label.name);
-                  return (
-                    <Listbox.Item
-                      key={label.name}
-                      ref={(el) => {
-                        elementsRef.current[i] = el;
-                      }}
-                      active={activeIndex === i}
-                      selected={active}
-                      title={
-                        allowed
-                          ? undefined
-                          : "No longer allowed: once removed, it can't be added back"
+        <FloatingFocusManager context={context} modal={false}>
+          <Listbox.Content
+            // oxlint-disable-next-line react/refs -- floating-ui's ref setter, not a .current read
+            ref={refs.setFloating}
+            style={floatingStyles}
+            aria-label="Apply labels"
+            aria-multiselectable="true"
+            className="w-56"
+            {...getFloatingProps()}
+          >
+            <div className="text-muted-foreground mb-1 px-3 pt-2 text-xs font-medium">
+              Apply labels
+            </div>
+            <Listbox.ScrollArea>
+              {options.map((label, i) => {
+                const active = isSelected(label.name);
+                const allowed = allowedNames.has(label.name);
+                return (
+                  <Listbox.Item
+                    key={label.name}
+                    ref={(el) => {
+                      elementsRef.current[i] = el;
+                    }}
+                    active={activeIndex === i}
+                    selected={active}
+                    title={
+                      allowed
+                        ? undefined
+                        : "No longer allowed: once removed, it can't be added back"
+                    }
+                    tabIndex={activeIndex === i ? 0 : -1}
+                    {...getItemProps({
+                      onClick: () => toggleLabel(label.name),
+                    })}
+                  >
+                    <span
+                      className={`size-2 rounded-full border-2 transition-colors ${
+                        active ? "border-transparent" : "border-muted-foreground/40 bg-transparent"
+                      }`}
+                      style={
+                        active
+                          ? {
+                              backgroundColor: `rgb(${label.color.R},${label.color.G},${label.color.B})`,
+                            }
+                          : {}
                       }
-                      tabIndex={activeIndex === i ? 0 : -1}
-                      {...getItemProps({
-                        onClick: () => toggleLabel(label.name),
-                      })}
-                    >
-                      <span
-                        className={`size-2 rounded-full border-2 transition-colors ${
-                          active
-                            ? "border-transparent"
-                            : "border-muted-foreground/40 bg-transparent"
-                        }`}
-                        style={
-                          active
-                            ? {
-                                backgroundColor: `rgb(${label.color.R},${label.color.G},${label.color.B})`,
-                              }
-                            : {}
-                        }
-                      />
-                      <LabelBadge label={label} />
-                      {!allowed && (
-                        <span className="text-muted-foreground text-xs">not allowed</span>
-                      )}
-                    </Listbox.Item>
-                  );
-                })}
-              </Listbox.ScrollArea>
-            </Listbox.Content>
-          </FloatingFocusManager>
-        </FloatingPortal>
+                    />
+                    <LabelBadge label={label} />
+                    {!allowed && <span className="text-muted-foreground text-xs">not allowed</span>}
+                  </Listbox.Item>
+                );
+              })}
+            </Listbox.ScrollArea>
+          </Listbox.Content>
+        </FloatingFocusManager>
       )}
 
       {currentLabels.length === 0 ? (

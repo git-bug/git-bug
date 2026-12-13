@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { ButtonLink } from "@/components/ui/button-link";
 import type { preloadQuery } from "@/lib/apollo";
 import { USER_IDENTITY_QUERY } from "@/lib/auth";
+import { usePageTitle } from "@/lib/page-title";
 
 export interface RouterContext {
   preloadQuery: typeof preloadQuery;
@@ -21,6 +22,7 @@ export const Route = createRootRouteWithContext<RouterContext>()({
 });
 
 function ErrorPage({ error }: { error?: unknown }) {
+  usePageTitle("Error");
   const router = useRouter();
 
   const message = error instanceof Error ? error.message : "An unexpected error occurred.";

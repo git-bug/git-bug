@@ -8,6 +8,7 @@ import * as v from "valibot";
 import { EntityType } from "@/__generated__/enums";
 import { graphql } from "@/__generated__/gql";
 import { IssueFilters } from "@/components/shared/issue-filters";
+import { usePageTitle } from "@/lib/page-title";
 
 const BUG_LIST_QUERY = graphql(`
   query BugList(
@@ -103,6 +104,7 @@ export const Route = createFileRoute("/$repo/_issues/issues/")({
 const PAGE_SIZE = 25;
 
 function RouteComponent() {
+  usePageTitle("Issues");
   const { repo } = Route.useParams();
   const navigate = useNavigate({ from: "/$repo/issues/" });
   const { q, after, page = 1, prev = "" } = Route.useSearch();
@@ -237,9 +239,11 @@ function RouteComponent() {
 
   return (
     <div>
+      <h1 className="sr-only">Issues</h1>
       {/* Search bar */}
       <form onSubmit={handleSearch} className="mb-4 flex gap-2">
         <QueryInput.Root
+          className="min-w-0"
           value={draft}
           onChange={setDraft}
           onSubmit={handleSearch}
@@ -257,13 +261,17 @@ function RouteComponent() {
       {/* List container */}
       <div className="border-border rounded-md border">
         {/* Open / Closed toggle + filter dropdowns */}
-        <div className="border-border flex items-center gap-2 overflow-x-auto border-b px-4 py-2">
-          <StatusTabs.Root className="shrink-0">
+        <div className="border-border flex flex-wrap items-center gap-2 border-b px-2 py-2 sm:px-4">
+          <StatusTabs.Root className="flex-wrap">
             <StatusTabs.Tab
               to="/$repo/issues"
               params={{ repo }}
               search={{ q: queryWithStatus("open"), after: "" }}
-              className={statusFilter === "open" ? "bg-accent text-accent-foreground" : ""}
+              className={
+                statusFilter === "open"
+                  ? "bg-accent text-accent-foreground max-sm:px-2"
+                  : "max-sm:px-2"
+              }
             >
               <StatusTabs.OpenIndicator active={statusFilter === "open"} />
               Open
@@ -273,7 +281,11 @@ function RouteComponent() {
               to="/$repo/issues"
               params={{ repo }}
               search={{ q: queryWithStatus("closed"), after: "" }}
-              className={statusFilter === "closed" ? "bg-accent text-accent-foreground" : ""}
+              className={
+                statusFilter === "closed"
+                  ? "bg-accent text-accent-foreground max-sm:px-2"
+                  : "max-sm:px-2"
+              }
             >
               <StatusTabs.ClosedIndicator active={statusFilter === "closed"} />
               Closed
@@ -281,7 +293,7 @@ function RouteComponent() {
             </StatusTabs.Tab>
           </StatusTabs.Root>
 
-          <div className="ml-auto">
+          <div className="min-w-0 max-sm:w-full sm:ml-auto">
             <IssueFilters
               labels={knownLabels ?? []}
               identities={allIdentities ?? []}
@@ -308,7 +320,10 @@ function RouteComponent() {
         {bugs?.nodes.length === 0 && <EmptyState>No {statusFilter ?? ""} issues found.</EmptyState>}
 
         {bugs?.nodes.map((bug) => (
-          <IssueRow.Root key={bug.id} className="hover:bg-muted transition-colors">
+          <IssueRow.Root
+            key={bug.id}
+            className="hover:bg-muted wrap-anywhere transition-colors max-sm:gap-2 max-sm:px-3"
+          >
             <IssueRow.StatusIcon status={bug.status} />
             <div className="min-w-0 flex-1">
               <IssueRow.TitleArea>
@@ -359,7 +374,7 @@ function RouteComponent() {
         ))}
 
         {totalPages > 1 && (
-          <Pagination.Root>
+          <Pagination.Root className="max-sm:gap-1 max-sm:px-1 max-sm:text-center">
             <Pagination.Previous
               to="/$repo/issues"
               params={{ repo }}

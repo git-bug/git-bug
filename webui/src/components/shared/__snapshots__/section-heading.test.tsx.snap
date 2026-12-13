@@ -2,20 +2,20 @@
 
 exports[`SectionHeading/Default matches snapshot 1`] = `
 <div>
-  <h3
+  <h2
     class="text-muted-foreground mb-2 text-xs font-semibold tracking-wider uppercase"
   >
     Participants
-  </h3>
+  </h2>
 </div>
 `;
 
 exports[`SectionHeading/Labels matches snapshot 1`] = `
 <div>
-  <h3
+  <h2
     class="text-muted-foreground mb-2 text-xs font-semibold tracking-wider uppercase"
   >
     Labels
-  </h3>
+  </h2>
 </div>
 `;

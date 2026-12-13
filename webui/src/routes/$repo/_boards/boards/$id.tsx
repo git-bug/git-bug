@@ -9,6 +9,7 @@ import { EmptyState } from "@/components/shared/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { rememberBoard } from "@/lib/board-preference";
 import { useEntitiesChanged, useRefetch } from "@/lib/live-updates";
+import { usePageTitle } from "@/lib/page-title";
 
 const BOARD_DETAIL_QUERY = graphql(`
   query BoardDetail($ref: String, $prefix: String!) {
@@ -47,6 +48,7 @@ function RouteComponent() {
   const { data: boardsData } = useReadQuery(boardListRef);
 
   const board = data?.repository?.board;
+  usePageTitle(board ? `${board.title} · Boards` : "Board not found");
   const refetch = useRefetch(BOARD_DETAIL_QUERY);
   useEntitiesChanged(ref, EntityType.Board, board ? [board.id] : [], refetch);
   const boards = boardsData?.repository?.allBoards;

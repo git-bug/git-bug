@@ -10,6 +10,7 @@ import { graphql } from "@/__generated__/gql";
 import { FileDiffView } from "@/components/code/file-diff-view";
 import { BackLink } from "@/components/ui/back-link";
 import { Skeleton } from "@/components/ui/skeleton";
+import { usePageTitle } from "@/lib/page-title";
 
 const COMMIT_QUERY = graphql(`
   query CommitPageDetail($repo: String, $hash: String!) {
@@ -55,6 +56,7 @@ function RouteComponent() {
   const { data } = useReadQuery(commitRef);
 
   const commit = data?.repository?.commit;
+  usePageTitle(commit ? `${commit.shortHash} · ${commit.message}` : "Commit not found");
   if (!commit) return null;
 
   const date = new Date(commit.date);

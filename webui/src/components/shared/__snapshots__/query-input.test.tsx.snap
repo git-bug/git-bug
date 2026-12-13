@@ -33,10 +33,11 @@ exports[`QueryInput/AsyncCompletions matches snapshot 1`] = `
     </div>
     <div
       aria-hidden="true"
-      class="text-foreground pointer-events-none absolute inset-0 flex items-center overflow-hidden pr-3 pl-9 font-mono text-sm whitespace-pre"
+      class="text-foreground pointer-events-none absolute inset-y-0 right-3 left-9 flex items-center overflow-hidden font-mono text-sm whitespace-pre"
     />
     <input
       aria-expanded="false"
+      aria-label="Search issues"
       autocomplete="off"
       class="caret-foreground placeholder:text-muted-foreground relative w-full bg-transparent py-2 pr-3 pl-9 font-mono text-sm text-transparent outline-hidden placeholder:font-sans"
       placeholder="Type label: to see async loading…"
@@ -82,7 +83,7 @@ exports[`QueryInput/AutocompleteInteraction matches snapshot 1`] = `
     </div>
     <div
       aria-hidden="true"
-      class="text-foreground pointer-events-none absolute inset-0 flex items-center overflow-hidden pr-3 pl-9 font-mono text-sm whitespace-pre"
+      class="text-foreground pointer-events-none absolute inset-y-0 right-3 left-9 flex items-center overflow-hidden font-mono text-sm whitespace-pre"
     >
       <span>
         <span
@@ -100,6 +101,7 @@ exports[`QueryInput/AutocompleteInteraction matches snapshot 1`] = `
     </div>
     <input
       aria-expanded="false"
+      aria-label="Search issues"
       autocomplete="off"
       class="caret-foreground placeholder:text-muted-foreground relative w-full bg-transparent py-2 pr-3 pl-9 font-mono text-sm text-transparent outline-hidden placeholder:font-sans"
       placeholder="Type label: to test autocomplete…"
@@ -145,7 +147,7 @@ exports[`QueryInput/Default matches snapshot 1`] = `
     </div>
     <div
       aria-hidden="true"
-      class="text-foreground pointer-events-none absolute inset-0 flex items-center overflow-hidden pr-3 pl-9 font-mono text-sm whitespace-pre"
+      class="text-foreground pointer-events-none absolute inset-y-0 right-3 left-9 flex items-center overflow-hidden font-mono text-sm whitespace-pre"
     >
       <span>
         <span
@@ -160,6 +162,7 @@ exports[`QueryInput/Default matches snapshot 1`] = `
     </div>
     <input
       aria-expanded="false"
+      aria-label="Search issues"
       autocomplete="off"
       class="caret-foreground placeholder:text-muted-foreground relative w-full bg-transparent py-2 pr-3 pl-9 font-mono text-sm text-transparent outline-hidden placeholder:font-sans"
       placeholder="status:open author:… label:…"
@@ -205,7 +208,7 @@ exports[`QueryInput/SyntaxOnly matches snapshot 1`] = `
     </div>
     <div
       aria-hidden="true"
-      class="text-foreground pointer-events-none absolute inset-0 flex items-center overflow-hidden pr-3 pl-9 font-mono text-sm whitespace-pre"
+      class="text-foreground pointer-events-none absolute inset-y-0 right-3 left-9 flex items-center overflow-hidden font-mono text-sm whitespace-pre"
     >
       <span>
         <span
@@ -226,6 +229,7 @@ exports[`QueryInput/SyntaxOnly matches snapshot 1`] = `
     </div>
     <input
       aria-expanded="false"
+      aria-label="Search issues"
       autocomplete="off"
       class="caret-foreground placeholder:text-muted-foreground relative w-full bg-transparent py-2 pr-3 pl-9 font-mono text-sm text-transparent outline-hidden placeholder:font-sans"
       placeholder="Search…"
@@ -271,7 +275,7 @@ exports[`QueryInput/WithFilters matches snapshot 1`] = `
     </div>
     <div
       aria-hidden="true"
-      class="text-foreground pointer-events-none absolute inset-0 flex items-center overflow-hidden pr-3 pl-9 font-mono text-sm whitespace-pre"
+      class="text-foreground pointer-events-none absolute inset-y-0 right-3 left-9 flex items-center overflow-hidden font-mono text-sm whitespace-pre"
     >
       <span>
         <span
@@ -324,6 +328,7 @@ exports[`QueryInput/WithFilters matches snapshot 1`] = `
     </div>
     <input
       aria-expanded="false"
+      aria-label="Search issues"
       autocomplete="off"
       class="caret-foreground placeholder:text-muted-foreground relative w-full bg-transparent py-2 pr-3 pl-9 font-mono text-sm text-transparent outline-hidden placeholder:font-sans"
       placeholder="status:open author:… label:…"

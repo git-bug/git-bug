@@ -10,6 +10,7 @@ import { ButtonLink } from "@/components/ui/button-link";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useDraft } from "@/lib/draft";
+import { usePageTitle } from "@/lib/page-title";
 
 const BUG_CREATE_MUTATION = graphql(`
   mutation BugCreate($input: BugCreateInput!) {
@@ -28,6 +29,7 @@ export const Route = createFileRoute("/$repo/_issues/issues/new")({
 
 // New issue form (/:repo/issues/new). Title + body with write/preview tabs.
 function RouteComponent() {
+  usePageTitle("New issue");
   const navigate = useNavigate();
   const { repo } = Route.useParams();
   const { ref } = Route.useRouteContext();

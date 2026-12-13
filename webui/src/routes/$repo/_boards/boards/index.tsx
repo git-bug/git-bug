@@ -4,6 +4,7 @@ import { createFileRoute, Link, Navigate, useLoaderData } from "@tanstack/react-
 import { EmptyState } from "@/components/shared/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { preferredBoard } from "@/lib/board-preference";
+import { usePageTitle } from "@/lib/page-title";
 
 export const Route = createFileRoute("/$repo/_boards/boards/")({
   validateSearch: (search): { open?: "last" } => (search.open === "last" ? { open: "last" } : {}),
@@ -14,6 +15,7 @@ export const Route = createFileRoute("/$repo/_boards/boards/")({
 // Board list page (/:repo/boards): every board of the repository, the most
 // recently created first.
 function RouteComponent() {
+  usePageTitle("Boards");
   const { repo } = Route.useParams();
   const { open } = Route.useSearch();
   const { boardListRef } = useLoaderData({ from: "/$repo/_boards" });

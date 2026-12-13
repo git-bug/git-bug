@@ -25,7 +25,7 @@ interface BoardSwitcherProps {
 }
 
 const itemClass =
-  "flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-sm transition-colors outline-hidden focus-visible:ring-2 focus-visible:ring-ring/50";
+  "flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-sm transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
 const itemCurrent = "bg-accent text-accent-foreground";
 const itemOther = "text-foreground hover:bg-accent hover:text-accent-foreground";
 
@@ -51,11 +51,15 @@ export function BoardSwitcher({ repo, boards: boardsProp, current }: BoardSwitch
         <span className="sr-only">Switch board</span>
         <ChevronDown className="size-4" />
       </PopoverTrigger>
-      <PopoverContent side="bottom" align="start" className="w-64 gap-0 p-1">
+      <PopoverContent
+        side="bottom"
+        align="start"
+        className="max-h-(--available-height) w-64 gap-0 overflow-y-auto p-1"
+      >
         <PopoverTitle className="text-muted-foreground px-2 pt-1.5 pb-1 text-xs font-semibold">
           Switch board
         </PopoverTitle>
-        <ul className="max-h-80 overflow-y-auto">
+        <ul className="max-h-80 min-h-8 overflow-y-auto">
           {boards.map((board) => {
             const isCurrent = board.id === current.id;
             return (
