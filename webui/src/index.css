@@ -369,7 +369,9 @@ body {
     @apply bg-background text-foreground;
   }
   html {
-    @apply font-sans;
+    /* Keep focused controls and fragment targets below the sticky header.
+       Repository tabs occupy a second row on narrow screens. */
+    @apply scroll-pt-28 font-sans sm:scroll-pt-16;
     /* Inter alternates: l with a tail and I with serifs, so the humanId /
        hash / label strings all over this UI stay unambiguous. */
     font-feature-settings:

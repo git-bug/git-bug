@@ -8,11 +8,11 @@ import {
   useInteractions,
   offset,
   flip,
-  FloatingPortal,
+  shift,
   FloatingFocusManager,
 } from "@floating-ui/react";
 import { ArrowUpDown, ChevronDown, Tag, User, X } from "lucide-react";
-import { useMemo, useRef, useState, useCallback, useEffect } from "react";
+import { useId, useMemo, useRef, useState, useCallback, useEffect } from "react";
 
 import type { FragmentType } from "@/__generated__/fragment-masking";
 import { LabelBadge, LABEL_FIELDS_FRAGMENT } from "@/components/shared/label-badge";
@@ -100,7 +100,7 @@ export function IssueFilters({
   const selectedAuthorIdentity = allIdentities.find((i) => i.humanId === selectedAuthorId);
 
   return (
-    <div className="flex shrink-0 items-center gap-1">
+    <div className="flex flex-wrap items-center gap-1">
       <LabelFilter
         validLabels={validLabels}
         selectedLabels={selectedLabels}
@@ -140,7 +140,7 @@ function SortFilter({
     open,
     onOpenChange: setOpen,
     placement: "bottom-end",
-    middleware: [offset(4), flip()],
+    middleware: [offset(4), flip(), shift({ padding: 8 })],
   });
 
   const click = useClick(context);
@@ -167,6 +167,8 @@ function SortFilter({
     typeahead,
   ]);
 
+  const sortLabel = SORT_OPTIONS.find((o) => o.value === sort)?.label ?? "Sort";
+
   function handleSelect(index: number) {
     const opt = SORT_OPTIONS[index];
     if (opt) {
@@ -179,48 +181,52 @@ function SortFilter({
     <>
       <button
         ref={refs.setReference}
+        aria-label={`Sort by ${sortLabel}`}
         className={cn(
-          "flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium whitespace-nowrap transition-colors",
+          "flex min-w-0 max-w-full items-center gap-1 rounded-md px-2 py-2 text-sm font-medium sm:gap-1.5 sm:px-3 sm:py-1.5 whitespace-nowrap transition-colors",
           sort !== "creation-desc"
             ? "bg-accent text-accent-foreground"
             : "text-muted-foreground hover:bg-accent/50 hover:text-foreground",
         )}
         {...getReferenceProps()}
       >
-        <ArrowUpDown className="size-3.5" />
-        {SORT_OPTIONS.find((o) => o.value === sort)?.label ?? "Sort"}
+        <ArrowUpDown className="hidden size-3.5 sm:block" />
+        {sortLabel}
         <ChevronDown className="size-3" />
       </button>
 
       {open && (
-        <FloatingPortal>
-          <FloatingFocusManager context={context} modal={false}>
-            {/* oxlint-disable-next-line react/refs -- floating-ui's ref setter, not a .current read */}
-            <Listbox.Content ref={refs.setFloating} style={floatingStyles} {...getFloatingProps()}>
-              <Listbox.ScrollArea>
-                {SORT_OPTIONS.map((opt, i) => {
-                  return (
-                    <Listbox.Item
-                      key={opt.value}
-                      ref={(el) => {
-                        elementsRef.current[i] = el;
-                      }}
-                      active={activeIndex === i}
-                      selected={sort === opt.value}
-                      tabIndex={activeIndex === i ? 0 : -1}
-                      className="whitespace-nowrap"
-                      {...getItemProps({
-                        onClick: () => handleSelect(i),
-                      })}
-                    >
-                      {opt.label}
-                    </Listbox.Item>
-                  );
-                })}
-              </Listbox.ScrollArea>
-            </Listbox.Content>
-          </FloatingFocusManager>
-        </FloatingPortal>
+        <FloatingFocusManager context={context} modal={false}>
+          <Listbox.Content
+            aria-label="Sort issues"
+            // oxlint-disable-next-line react/refs -- floating-ui's ref setter, not a .current read
+            ref={refs.setFloating}
+            style={floatingStyles}
+            {...getFloatingProps()}
+          >
+            <Listbox.ScrollArea>
+              {SORT_OPTIONS.map((opt, i) => {
+                return (
+                  <Listbox.Item
+                    key={opt.value}
+                    ref={(el) => {
+                      elementsRef.current[i] = el;
+                    }}
+                    active={activeIndex === i}
+                    selected={sort === opt.value}
+                    tabIndex={activeIndex === i ? 0 : -1}
+                    className="whitespace-nowrap"
+                    {...getItemProps({
+                      onClick: () => handleSelect(i),
+                    })}
+                  >
+                    {opt.label}
+                  </Listbox.Item>
+                );
+              })}
+            </Listbox.ScrollArea>
+          </Listbox.Content>
+        </FloatingFocusManager>
       )}
     </>
   );
@@ -228,6 +234,8 @@ function SortFilter({
 
 // ── Label filter ─────────────────────────────────────────────────────────────
 
+// Floating UI adds virtual list attributes to the trigger and popup. The
+// search input inside each dialog owns the active option instead.
 function LabelFilter({
   validLabels,
   selectedLabels,
@@ -243,6 +251,7 @@ function LabelFilter({
 
   const elementsRef = useRef<(HTMLElement | null)[]>([]);
   const searchRef = useRef<HTMLInputElement>(null);
+  const listId = useId();
 
   const { refs, floatingStyles, context } = useFloating({
     open,
@@ -251,12 +260,12 @@ function LabelFilter({
       if (!nextOpen) setSearch("");
     },
     placement: "bottom-end",
-    middleware: [offset(4), flip()],
+    middleware: [offset(4), flip(), shift({ padding: 8 })],
   });
 
   const click = useClick(context);
   const dismiss = useDismiss(context);
-  const role = useRole(context, { role: "listbox" });
+  const role = useRole(context, { role: "dialog" });
   const listNav = useListNavigation(context, {
     listRef: elementsRef,
     activeIndex,
@@ -309,15 +318,17 @@ function LabelFilter({
     <>
       <button
         ref={refs.setReference}
+        aria-label={selectedLabels.length ? `Labels (${selectedLabels.length} selected)` : "Labels"}
         className={cn(
-          "flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors",
+          "flex min-w-0 max-w-full items-center gap-1 rounded-md px-2 py-2 text-sm font-medium sm:gap-1.5 sm:px-3 sm:py-1.5 transition-colors",
           selectedLabels.length > 0
             ? "bg-accent text-accent-foreground"
             : "text-muted-foreground hover:bg-accent/50 hover:text-foreground",
         )}
         {...getReferenceProps()}
+        aria-activedescendant={undefined}
       >
-        <Tag className="size-3.5" />
+        <Tag className="hidden size-3.5 sm:block" />
         Labels
         {selectedLabels.length > 0 && (
           <span className="bg-muted rounded-full px-1.5 py-0.5 text-xs leading-none">
@@ -328,59 +339,75 @@ function LabelFilter({
       </button>
 
       {open && (
-        <FloatingPortal>
-          <FloatingFocusManager context={context} modal={false} initialFocus={searchRef}>
-            <Listbox.Content ref={refs.setFloating} style={floatingStyles} {...getFloatingProps()}>
-              <Listbox.Search
-                ref={searchRef}
-                placeholder="Search labels…"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                onKeyDown={handleSearchKeyDown}
-                aria-activedescendant={
-                  activeIndex != null ? `label-option-${activeIndex}` : undefined
-                }
-              />
-              <Listbox.ScrollArea>
-                {sortedLabels.length === 0 && <Listbox.Empty>No labels found</Listbox.Empty>}
-                {sortedLabels.map((label, i) => {
-                  const active = selectedLabels.includes(label.name);
-                  return (
-                    <Listbox.Item
-                      key={label.name}
-                      id={`label-option-${i}`}
-                      ref={(el) => {
-                        elementsRef.current[i] = el;
+        <FloatingFocusManager context={context} modal={false} initialFocus={searchRef}>
+          <Listbox.Content
+            aria-label="Labels"
+            ref={refs.setFloating}
+            style={floatingStyles}
+            {...getFloatingProps()}
+            aria-orientation={undefined}
+            aria-activedescendant={undefined}
+          >
+            <Listbox.Search
+              ref={searchRef}
+              role="combobox"
+              aria-expanded="true"
+              aria-controls={listId}
+              aria-autocomplete="list"
+              aria-label="Search labels"
+              placeholder="Search labels…"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              onKeyDown={handleSearchKeyDown}
+              aria-activedescendant={
+                activeIndex != null ? `label-option-${activeIndex}` : undefined
+              }
+            />
+            <Listbox.ScrollArea
+              id={listId}
+              role="listbox"
+              aria-label="Labels"
+              aria-multiselectable="true"
+            >
+              {sortedLabels.length === 0 && <Listbox.Empty>No labels found</Listbox.Empty>}
+              {sortedLabels.map((label, i) => {
+                const active = selectedLabels.includes(label.name);
+                return (
+                  <Listbox.Item
+                    key={label.name}
+                    id={`label-option-${i}`}
+                    ref={(el) => {
+                      elementsRef.current[i] = el;
+                    }}
+                    active={activeIndex === i}
+                    selected={active}
+                    tabIndex={-1}
+                    {...getItemProps({
+                      onClick: () => toggleLabel(label.name),
+                    })}
+                  >
+                    <span
+                      className="size-2 shrink-0 rounded-full"
+                      style={{
+                        backgroundColor: `rgb(${label.color.R},${label.color.G},${label.color.B})`,
+                        opacity: active ? 1 : 0.35,
                       }}
-                      active={activeIndex === i}
-                      selected={active}
-                      {...getItemProps({
-                        onClick: () => toggleLabel(label.name),
-                      })}
-                    >
-                      <span
-                        className="size-2 shrink-0 rounded-full"
-                        style={{
-                          backgroundColor: `rgb(${label.color.R},${label.color.G},${label.color.B})`,
-                          opacity: active ? 1 : 0.35,
-                        }}
-                      />
-                      <LabelBadge label={label} />
-                    </Listbox.Item>
-                  );
-                })}
-              </Listbox.ScrollArea>
-              {selectedLabels.length > 0 && (
-                <Listbox.Footer>
-                  <Listbox.FooterButton onClick={() => onLabelsChange([])}>
-                    <X className="size-3" />
-                    Clear labels
-                  </Listbox.FooterButton>
-                </Listbox.Footer>
-              )}
-            </Listbox.Content>
-          </FloatingFocusManager>
-        </FloatingPortal>
+                    />
+                    <LabelBadge label={label} />
+                  </Listbox.Item>
+                );
+              })}
+            </Listbox.ScrollArea>
+            {selectedLabels.length > 0 && (
+              <Listbox.Footer>
+                <Listbox.FooterButton onClick={() => onLabelsChange([])}>
+                  <X className="size-3" />
+                  Clear labels
+                </Listbox.FooterButton>
+              </Listbox.Footer>
+            )}
+          </Listbox.Content>
+        </FloatingFocusManager>
       )}
     </>
   );
@@ -409,6 +436,7 @@ function AuthorFilter({
 
   const elementsRef = useRef<(HTMLElement | null)[]>([]);
   const searchRef = useRef<HTMLInputElement>(null);
+  const listId = useId();
 
   const { refs, floatingStyles, context } = useFloating({
     open,
@@ -417,12 +445,12 @@ function AuthorFilter({
       if (!nextOpen) setSearch("");
     },
     placement: "bottom-end",
-    middleware: [offset(4), flip()],
+    middleware: [offset(4), flip(), shift({ padding: 8 })],
   });
 
   const click = useClick(context);
   const dismiss = useDismiss(context);
-  const role = useRole(context, { role: "listbox" });
+  const role = useRole(context, { role: "dialog" });
   const listNav = useListNavigation(context, {
     listRef: elementsRef,
     activeIndex,
@@ -527,17 +555,21 @@ function AuthorFilter({
     <>
       <button
         ref={refs.setReference}
+        aria-label={
+          selectedAuthorIdentity ? `Author: ${selectedAuthorIdentity.displayName}` : "Author"
+        }
         className={cn(
-          "flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors",
+          "flex min-w-0 max-w-full items-center gap-1 rounded-md px-2 py-2 text-sm font-medium sm:gap-1.5 sm:px-3 sm:py-1.5 transition-colors",
           selectedAuthorId
             ? "bg-accent text-accent-foreground"
             : "text-muted-foreground hover:bg-accent/50 hover:text-foreground",
         )}
         {...getReferenceProps()}
+        aria-activedescendant={undefined}
       >
         {selectedAuthorIdentity ? (
           <>
-            <Avatar className="size-4">
+            <Avatar aria-hidden="true" className="size-4">
               <AvatarImage
                 src={selectedAuthorIdentity.avatarUrl ?? undefined}
                 alt={selectedAuthorIdentity.displayName}
@@ -546,11 +578,11 @@ function AuthorFilter({
                 {selectedAuthorIdentity.displayName.slice(0, 2).toUpperCase()}
               </AvatarFallback>
             </Avatar>
-            {selectedAuthorIdentity.displayName}
+            <span className="truncate">{selectedAuthorIdentity.displayName}</span>
           </>
         ) : (
           <>
-            <User className="size-3.5" />
+            <User className="hidden size-3.5 sm:block" />
             Author
           </>
         )}
@@ -558,85 +590,96 @@ function AuthorFilter({
       </button>
 
       {open && (
-        <FloatingPortal>
-          <FloatingFocusManager context={context} modal={false} initialFocus={searchRef}>
-            {/* oxlint-disable-next-line react/refs -- floating-ui's ref setter, not a .current read */}
-            <Listbox.Content ref={refs.setFloating} style={floatingStyles} {...getFloatingProps()}>
-              <Listbox.Search
-                ref={searchRef}
-                placeholder="Search authors…"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                onKeyDown={handleSearchKeyDown}
-                aria-activedescendant={
-                  activeIndex != null ? `author-option-${activeIndex}` : undefined
-                }
-              />
-              <Listbox.ScrollArea>
-                {visibleIdentities.length === 0 && <Listbox.Empty>No authors found</Listbox.Empty>}
-                {visibleIdentities.map((identity, i) => {
-                  const active = selectedAuthorId === identity.humanId;
-                  return (
-                    <Listbox.Item
-                      key={identity.id}
-                      id={`author-option-${i}`}
-                      ref={(el) => {
-                        elementsRef.current[i] = el;
-                      }}
-                      active={activeIndex === i}
-                      selected={active}
-                      {...getItemProps({
-                        onClick: () => {
-                          onAuthorChange(
-                            active ? null : identity.humanId,
-                            active ? null : authorQueryValue(identity),
-                          );
-                          setOpen(false);
-                        },
-                      })}
-                    >
-                      <Avatar className="size-5 shrink-0">
-                        <AvatarImage
-                          src={identity.avatarUrl ?? undefined}
-                          alt={identity.displayName}
-                        />
-                        <AvatarFallback className="text-[8px]">
-                          {identity.displayName.slice(0, 2).toUpperCase()}
-                        </AvatarFallback>
-                      </Avatar>
-                      <div className="min-w-0 flex-1 text-left">
-                        <div className="truncate">{identity.displayName}</div>
-                        {identity.login && identity.login !== identity.displayName && (
-                          <div className="text-muted-foreground truncate text-xs">
-                            @{identity.login}
-                          </div>
-                        )}
-                      </div>
-                    </Listbox.Item>
-                  );
-                })}
-                {!isSearching && allIdentities.length > INITIAL_AUTHOR_LIMIT && (
-                  <div className="text-muted-foreground px-2 py-1.5 text-center text-xs">
-                    {allIdentities.length - visibleIdentities.length} more — type to search
-                  </div>
-                )}
-              </Listbox.ScrollArea>
-              {selectedAuthorId && (
-                <Listbox.Footer>
-                  <Listbox.FooterButton
-                    onClick={() => {
-                      onAuthorChange(null, null);
-                      setOpen(false);
+        <FloatingFocusManager context={context} modal={false} initialFocus={searchRef}>
+          <Listbox.Content
+            aria-label="Author"
+            // oxlint-disable-next-line react/refs -- floating-ui's ref setter, not a .current read
+            ref={refs.setFloating}
+            style={floatingStyles}
+            {...getFloatingProps()}
+            aria-orientation={undefined}
+            aria-activedescendant={undefined}
+          >
+            <Listbox.Search
+              ref={searchRef}
+              role="combobox"
+              aria-expanded="true"
+              aria-controls={listId}
+              aria-autocomplete="list"
+              aria-label="Search authors"
+              placeholder="Search authors…"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              onKeyDown={handleSearchKeyDown}
+              aria-activedescendant={
+                activeIndex != null ? `author-option-${activeIndex}` : undefined
+              }
+            />
+            <Listbox.ScrollArea id={listId} role="listbox" aria-label="Authors">
+              {visibleIdentities.length === 0 && <Listbox.Empty>No authors found</Listbox.Empty>}
+              {visibleIdentities.map((identity, i) => {
+                const active = selectedAuthorId === identity.humanId;
+                return (
+                  <Listbox.Item
+                    key={identity.id}
+                    id={`author-option-${i}`}
+                    ref={(el) => {
+                      elementsRef.current[i] = el;
                     }}
+                    active={activeIndex === i}
+                    selected={active}
+                    tabIndex={-1}
+                    {...getItemProps({
+                      onClick: () => {
+                        onAuthorChange(
+                          active ? null : identity.humanId,
+                          active ? null : authorQueryValue(identity),
+                        );
+                        setOpen(false);
+                      },
+                    })}
                   >
-                    <X className="size-3" />
-                    Clear author
-                  </Listbox.FooterButton>
-                </Listbox.Footer>
+                    <Avatar className="size-5 shrink-0">
+                      <AvatarImage
+                        src={identity.avatarUrl ?? undefined}
+                        alt={identity.displayName}
+                      />
+                      <AvatarFallback className="text-[8px]">
+                        {identity.displayName.slice(0, 2).toUpperCase()}
+                      </AvatarFallback>
+                    </Avatar>
+                    <div className="min-w-0 flex-1 text-left">
+                      <div className="truncate">{identity.displayName}</div>
+                      {identity.login && identity.login !== identity.displayName && (
+                        <div className="text-muted-foreground truncate text-xs">
+                          @{identity.login}
+                        </div>
+                      )}
+                    </div>
+                  </Listbox.Item>
+                );
+              })}
+              {!isSearching && allIdentities.length > INITIAL_AUTHOR_LIMIT && (
+                <div className="text-muted-foreground px-2 py-1.5 text-center text-xs">
+                  {allIdentities.length - visibleIdentities.length} more — type to search
+                </div>
               )}
-            </Listbox.Content>
-          </FloatingFocusManager>
-        </FloatingPortal>
+            </Listbox.ScrollArea>
+            {selectedAuthorId && (
+              <Listbox.Footer>
+                <Listbox.FooterButton
+                  onClick={() => {
+                    onAuthorChange(null, null);
+                    setOpen(false);
+                  }}
+                >
+                  <X className="size-3" />
+                  Clear author
+                </Listbox.FooterButton>
+              </Listbox.Footer>
+            )}
+          </Listbox.Content>
+        </FloatingFocusManager>
       )}
     </>
   );

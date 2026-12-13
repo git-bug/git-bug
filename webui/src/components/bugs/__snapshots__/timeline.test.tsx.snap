@@ -13,7 +13,7 @@ exports[`Timeline/CreateOnly matches snapshot 1`] = `
         class="flex gap-3"
       >
         <span
-          class="group/avatar relative flex rounded-full select-none after:absolute after:inset-0 after:rounded-full after:border after:border-border after:mix-blend-darken data-[size=lg]:size-10 data-[size=sm]:size-6 dark:after:mix-blend-lighten mt-1 size-8 shrink-0"
+          class="group/avatar relative rounded-full select-none after:absolute after:inset-0 after:rounded-full after:border after:border-border after:mix-blend-darken data-[size=lg]:size-10 data-[size=sm]:size-6 dark:after:mix-blend-lighten mt-1 size-8 shrink-0 hidden sm:flex"
           data-size="default"
           data-slot="avatar"
         >
@@ -28,7 +28,7 @@ exports[`Timeline/CreateOnly matches snapshot 1`] = `
           class="border-border min-w-0 flex-1 rounded-md border"
         >
           <div
-            class="border-border bg-muted/40 flex items-center gap-2 border-b px-4 py-2 text-sm"
+            class="border-border bg-muted/40 flex items-center gap-2 border-b px-4 py-2 text-sm flex-wrap gap-y-1 wrap-anywhere"
           >
             <a
               class="text-foreground font-medium hover:underline"
@@ -93,7 +93,7 @@ exports[`Timeline/EmptyMessage matches snapshot 1`] = `
         class="flex gap-3"
       >
         <span
-          class="group/avatar relative flex rounded-full select-none after:absolute after:inset-0 after:rounded-full after:border after:border-border after:mix-blend-darken data-[size=lg]:size-10 data-[size=sm]:size-6 dark:after:mix-blend-lighten mt-1 size-8 shrink-0"
+          class="group/avatar relative rounded-full select-none after:absolute after:inset-0 after:rounded-full after:border after:border-border after:mix-blend-darken data-[size=lg]:size-10 data-[size=sm]:size-6 dark:after:mix-blend-lighten mt-1 size-8 shrink-0 hidden sm:flex"
           data-size="default"
           data-slot="avatar"
         >
@@ -108,7 +108,7 @@ exports[`Timeline/EmptyMessage matches snapshot 1`] = `
           class="border-border min-w-0 flex-1 rounded-md border"
         >
           <div
-            class="border-border bg-muted/40 flex items-center gap-2 border-b px-4 py-2 text-sm"
+            class="border-border bg-muted/40 flex items-center gap-2 border-b px-4 py-2 text-sm flex-wrap gap-y-1 wrap-anywhere"
           >
             <a
               class="text-foreground font-medium hover:underline"
@@ -151,7 +151,7 @@ exports[`Timeline/FullTimeline matches snapshot 1`] = `
         class="flex gap-3"
       >
         <span
-          class="group/avatar relative flex rounded-full select-none after:absolute after:inset-0 after:rounded-full after:border after:border-border after:mix-blend-darken data-[size=lg]:size-10 data-[size=sm]:size-6 dark:after:mix-blend-lighten mt-1 size-8 shrink-0"
+          class="group/avatar relative rounded-full select-none after:absolute after:inset-0 after:rounded-full after:border after:border-border after:mix-blend-darken data-[size=lg]:size-10 data-[size=sm]:size-6 dark:after:mix-blend-lighten mt-1 size-8 shrink-0 hidden sm:flex"
           data-size="default"
           data-slot="avatar"
         >
@@ -166,7 +166,7 @@ exports[`Timeline/FullTimeline matches snapshot 1`] = `
           class="border-border min-w-0 flex-1 rounded-md border"
         >
           <div
-            class="border-border bg-muted/40 flex items-center gap-2 border-b px-4 py-2 text-sm"
+            class="border-border bg-muted/40 flex items-center gap-2 border-b px-4 py-2 text-sm flex-wrap gap-y-1 wrap-anywhere"
           >
             <a
               class="text-foreground font-medium hover:underline"
@@ -219,7 +219,7 @@ exports[`Timeline/FullTimeline matches snapshot 1`] = `
       id="timeline-label-1"
     >
       <div
-        class="text-muted-foreground flex items-center gap-3 pl-2 text-sm"
+        class="text-muted-foreground flex items-center gap-2 text-sm wrap-anywhere sm:gap-3 sm:pl-2"
       >
         <span
           class="flex size-8 shrink-0 items-center justify-center"
@@ -260,7 +260,7 @@ exports[`Timeline/FullTimeline matches snapshot 1`] = `
           the
            
           <span
-            class="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium "
+            class="inline-flex max-w-full items-center rounded-full px-2 py-0.5 text-xs font-medium wrap-anywhere "
             style="background-color: rgb(252, 41, 41); color: rgba(255, 255, 255, 0.9);"
           >
             bug
@@ -280,7 +280,7 @@ exports[`Timeline/FullTimeline matches snapshot 1`] = `
         class="flex gap-3"
       >
         <span
-          class="group/avatar relative flex rounded-full select-none after:absolute after:inset-0 after:rounded-full after:border after:border-border after:mix-blend-darken data-[size=lg]:size-10 data-[size=sm]:size-6 dark:after:mix-blend-lighten mt-1 size-8 shrink-0"
+          class="group/avatar relative rounded-full select-none after:absolute after:inset-0 after:rounded-full after:border after:border-border after:mix-blend-darken data-[size=lg]:size-10 data-[size=sm]:size-6 dark:after:mix-blend-lighten mt-1 size-8 shrink-0 hidden sm:flex"
           data-size="default"
           data-slot="avatar"
         >
@@ -295,7 +295,7 @@ exports[`Timeline/FullTimeline matches snapshot 1`] = `
           class="border-border min-w-0 flex-1 rounded-md border"
         >
           <div
-            class="border-border bg-muted/40 flex items-center gap-2 border-b px-4 py-2 text-sm"
+            class="border-border bg-muted/40 flex items-center gap-2 border-b px-4 py-2 text-sm flex-wrap gap-y-1 wrap-anywhere"
           >
             <a
               class="text-foreground font-medium hover:underline"
@@ -328,7 +328,7 @@ exports[`Timeline/FullTimeline matches snapshot 1`] = `
       id="timeline-title-1"
     >
       <div
-        class="text-muted-foreground flex items-center gap-3 pl-2 text-sm"
+        class="text-muted-foreground flex items-center gap-2 text-sm wrap-anywhere sm:gap-3 sm:pl-2"
       >
         <span
           class="flex size-8 shrink-0 items-center justify-center"
@@ -388,7 +388,7 @@ exports[`Timeline/FullTimeline matches snapshot 1`] = `
         class="flex gap-3"
       >
         <span
-          class="group/avatar relative flex rounded-full select-none after:absolute after:inset-0 after:rounded-full after:border after:border-border after:mix-blend-darken data-[size=lg]:size-10 data-[size=sm]:size-6 dark:after:mix-blend-lighten mt-1 size-8 shrink-0"
+          class="group/avatar relative rounded-full select-none after:absolute after:inset-0 after:rounded-full after:border after:border-border after:mix-blend-darken data-[size=lg]:size-10 data-[size=sm]:size-6 dark:after:mix-blend-lighten mt-1 size-8 shrink-0 hidden sm:flex"
           data-size="default"
           data-slot="avatar"
         >
@@ -403,7 +403,7 @@ exports[`Timeline/FullTimeline matches snapshot 1`] = `
           class="border-border min-w-0 flex-1 rounded-md border"
         >
           <div
-            class="border-border bg-muted/40 flex items-center gap-2 border-b px-4 py-2 text-sm"
+            class="border-border bg-muted/40 flex items-center gap-2 border-b px-4 py-2 text-sm flex-wrap gap-y-1 wrap-anywhere"
           >
             <a
               class="text-foreground font-medium hover:underline"
@@ -441,7 +441,7 @@ exports[`Timeline/FullTimeline matches snapshot 1`] = `
       id="timeline-status-1"
     >
       <div
-        class="text-muted-foreground flex items-center gap-3 pl-2 text-sm"
+        class="text-muted-foreground flex items-center gap-2 text-sm wrap-anywhere sm:gap-3 sm:pl-2"
       >
         <span
           class="flex size-8 shrink-0 items-center justify-center"
@@ -515,7 +515,7 @@ exports[`Timeline/StatusReopen matches snapshot 1`] = `
         class="flex gap-3"
       >
         <span
-          class="group/avatar relative flex rounded-full select-none after:absolute after:inset-0 after:rounded-full after:border after:border-border after:mix-blend-darken data-[size=lg]:size-10 data-[size=sm]:size-6 dark:after:mix-blend-lighten mt-1 size-8 shrink-0"
+          class="group/avatar relative rounded-full select-none after:absolute after:inset-0 after:rounded-full after:border after:border-border after:mix-blend-darken data-[size=lg]:size-10 data-[size=sm]:size-6 dark:after:mix-blend-lighten mt-1 size-8 shrink-0 hidden sm:flex"
           data-size="default"
           data-slot="avatar"
         >
@@ -530,7 +530,7 @@ exports[`Timeline/StatusReopen matches snapshot 1`] = `
           class="border-border min-w-0 flex-1 rounded-md border"
         >
           <div
-            class="border-border bg-muted/40 flex items-center gap-2 border-b px-4 py-2 text-sm"
+            class="border-border bg-muted/40 flex items-center gap-2 border-b px-4 py-2 text-sm flex-wrap gap-y-1 wrap-anywhere"
           >
             <a
               class="text-foreground font-medium hover:underline"
@@ -583,7 +583,7 @@ exports[`Timeline/StatusReopen matches snapshot 1`] = `
       id="timeline-status-close"
     >
       <div
-        class="text-muted-foreground flex items-center gap-3 pl-2 text-sm"
+        class="text-muted-foreground flex items-center gap-2 text-sm wrap-anywhere sm:gap-3 sm:pl-2"
       >
         <span
           class="flex size-8 shrink-0 items-center justify-center"
@@ -645,7 +645,7 @@ exports[`Timeline/StatusReopen matches snapshot 1`] = `
       id="timeline-status-reopen"
     >
       <div
-        class="text-muted-foreground flex items-center gap-3 pl-2 text-sm"
+        class="text-muted-foreground flex items-center gap-2 text-sm wrap-anywhere sm:gap-3 sm:pl-2"
       >
         <span
           class="flex size-8 shrink-0 items-center justify-center"

@@ -1,7 +1,7 @@
 import { ApolloClient, ApolloLink, InMemoryCache } from "@apollo/client";
 import { ApolloProvider, createQueryPreloader } from "@apollo/client/react";
 import { createMemoryHistory, createRouter, RouterProvider } from "@tanstack/react-router";
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { EMPTY, of, Subject } from "rxjs";
 import { expect, test } from "vitest";
 
@@ -112,4 +112,26 @@ test("a repository with no boards opens the empty list", async () => {
   fireEvent.click(await screen.findByRole("link", { name: "Boards" }));
   await screen.findByText("No boards yet.");
   expect(router.state.location.href).toBe("/_/boards");
+});
+
+test("navigation updates the page title and focuses the main content", async () => {
+  renderRepo(["Spring", "Winter"], "/_/boards");
+  const link = await screen.findByRole("link", { name: "Spring" });
+  expect(document.title).toBe("Boards · git-bug");
+  const main = screen.getByRole("main");
+  expect(screen.getByRole("link", { name: "Skip to content" }).getAttribute("href")).toBe(
+    `#${main.id}`,
+  );
+  link.focus();
+  fireEvent.click(link);
+  await screen.findByRole("heading", { name: /Spring/ });
+  await waitFor(() => expect(document.activeElement).toBe(main));
+  expect(document.title).toBe("Spring · Boards · git-bug");
+
+  const settings = screen.getByRole("link", { name: "Settings" });
+  settings.focus();
+  fireEvent.click(settings);
+  await screen.findByRole("heading", { name: "Labels" });
+  await waitFor(() => expect(document.activeElement).toBe(main));
+  expect(document.title).toBe("Labels · Settings · git-bug");
 });

@@ -54,7 +54,7 @@ Status legend: done / partial / todo / n/a
 
 | Component | Fragments | Split/Compound          | Stories              | Interaction Tests   | Snapshot Tests | Notes                   |
 | --------- | --------- | ----------------------- | -------------------- | ------------------- | -------------- | ----------------------- |
-| header    | n/a       | done (RepoNav exported) | done                 | todo (theme toggle) | done           | Uses `useAuth` + router |
+| header    | n/a       | done (RepoNav exported) | done                 | done (theme picker) | done           | Uses `useAuth` + router |
 | shell     | n/a       | n/a                     | n/a (layout wrapper) | n/a                 | n/a            |                         |
 
 ## UI Primitives (`src/components/ui/`)

@@ -9,7 +9,7 @@ import { Check, Contrast, Plus } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { buttonVariants } from "@/components/ui/button";
 import { ButtonLink } from "@/components/ui/button-link";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@/components/ui/popover";
 import { useAuth } from "@/lib/auth";
 import { useTheme, THEMES } from "@/lib/theme";
 import { cn } from "@/lib/utils";
@@ -32,7 +32,7 @@ export function Header() {
           to="/"
           className="text-foreground flex h-14 shrink-0 items-center gap-2 font-semibold"
         >
-          <Logo className="size-5" />
+          <Logo aria-hidden="true" className="size-5" />
           <span>git-bug</span>
         </Link>
 
@@ -44,32 +44,42 @@ export function Header() {
           <Popover>
             <PopoverTrigger
               className={cn(buttonVariants({ variant: "ghost", size: "icon-sm" }))}
+              aria-label="Change theme"
               title="Change theme"
             >
               <Contrast className="size-4" />
             </PopoverTrigger>
             <PopoverContent side="bottom" align="end" className="w-40 gap-0 p-1">
-              {THEMES.map(({ value, label, bg }) => (
-                <button
-                  key={value}
-                  type="button"
-                  onClick={() => setTheme(value)}
-                  className={cn(
-                    "flex w-full cursor-default items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-hidden select-none transition-colors",
-                    theme === value
-                      ? "bg-accent text-accent-foreground"
-                      : "text-foreground hover:bg-accent hover:text-accent-foreground",
-                  )}
-                >
-                  {/* Color swatch representing the theme's background */}
-                  <span
-                    className="ring-foreground/20 size-3.5 shrink-0 rounded-sm ring-1"
-                    style={{ backgroundColor: bg }}
-                  />
-                  {label}
-                  {theme === value && <Check className="ml-auto size-3 shrink-0" />}
-                </button>
-              ))}
+              <PopoverTitle className="sr-only">Change theme</PopoverTitle>
+              <fieldset>
+                <legend className="sr-only">Theme</legend>
+                {THEMES.map(({ value, label, bg }) => (
+                  <label
+                    key={value}
+                    className={cn(
+                      "flex cursor-pointer items-center gap-2 rounded-sm px-2 py-1.5 text-sm transition-colors select-none has-focus-visible:outline-2 has-focus-visible:outline-ring",
+                      theme === value
+                        ? "bg-accent text-accent-foreground"
+                        : "text-foreground hover:bg-accent hover:text-accent-foreground",
+                    )}
+                  >
+                    <input
+                      type="radio"
+                      name="theme"
+                      value={value}
+                      checked={theme === value}
+                      onChange={() => setTheme(value)}
+                      className="sr-only"
+                    />
+                    <span
+                      className="ring-foreground/20 size-3.5 shrink-0 rounded-sm ring-1"
+                      style={{ backgroundColor: bg }}
+                    />
+                    {label}
+                    {theme === value && <Check className="ml-auto size-3 shrink-0" />}
+                  </label>
+                ))}
+              </fieldset>
             </PopoverContent>
           </Popover>
 
@@ -84,7 +94,8 @@ export function Header() {
                 params={{ repo, id: user.humanId }}
                 search={{ status: "open" as const, after: "" }}
               >
-                <Avatar className="size-7">
+                <span className="sr-only">{`View profile of ${user.displayName}`}</span>
+                <Avatar aria-hidden="true" className="size-7">
                   <AvatarImage src={user.avatarUrl ?? undefined} alt={user.displayName} />
                   <AvatarFallback className="text-xs">
                     {user.displayName.slice(0, 2).toUpperCase()}

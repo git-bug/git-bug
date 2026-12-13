@@ -4,6 +4,7 @@ import { createFileRoute, Link, Outlet } from "@tanstack/react-router";
 // on the left, the one shown on the right. A section is listed once it has
 // something to set.
 export const Route = createFileRoute("/$repo/_settings")({
+  staticData: { section: "settings" },
   component: SettingsLayout,
 });
 

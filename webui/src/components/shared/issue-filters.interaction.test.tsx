@@ -77,18 +77,16 @@ function renderFilters(props: RenderProps = {}) {
   return { onLabelsChange, onAuthorChange, onSortChange };
 }
 
-// floating-ui's useRole override leaves accessible names empty in happy-dom,
-// so we select trigger buttons by DOM order: Labels[0], Author[1], Sort[2].
 function openLabels() {
-  fireEvent.click(screen.getAllByRole("combobox")[0]!);
+  fireEvent.click(screen.getByRole("button", { name: /^Labels/ }));
 }
 
 function openAuthor() {
-  fireEvent.click(screen.getAllByRole("combobox")[1]!);
+  fireEvent.click(screen.getByRole("button", { name: /^Author/ }));
 }
 
 function openSort() {
-  fireEvent.click(screen.getAllByRole("combobox")[2]!);
+  fireEvent.click(screen.getByRole("combobox", { name: /^Sort by/ }));
 }
 
 function optionNames() {
@@ -96,6 +94,23 @@ function optionNames() {
 }
 
 // ── IssueFilters — top-level sorting ─────────────────────────────────────────
+
+it("keeps the active option on the label search input inside the dialog", () => {
+  renderFilters();
+  openLabels();
+  const search = screen.getByRole("combobox", { name: "Search labels" });
+  fireEvent.keyDown(search, { key: "ArrowDown" });
+  const list = screen.getByRole("listbox", { name: "Labels" });
+  expect(search).toHaveAttribute("aria-controls", list.id);
+  expect(list).toHaveAttribute("aria-multiselectable", "true");
+  expect(
+    list.contains(document.getElementById(search.getAttribute("aria-activedescendant")!)),
+  ).toBe(true);
+  expect(screen.getByRole("button", { name: "Labels" })).not.toHaveAttribute(
+    "aria-activedescendant",
+  );
+  expect(screen.getByRole("dialog", { name: "Labels" })).not.toHaveAttribute("aria-orientation");
+});
 
 describe("IssueFilters — label sorting", () => {
   it("sorts labels alphabetically before passing to LabelFilter", () => {
@@ -496,7 +511,9 @@ describe("AuthorFilter — onAuthorChange", () => {
 describe("SortFilter", () => {
   it("shows the current sort label on the button", () => {
     renderFilters({ sort: "edit-desc" });
-    expect(screen.getAllByRole("combobox")[2]).toHaveTextContent("Recently updated");
+    expect(screen.getByRole("combobox", { name: /^Sort by/ })).toHaveTextContent(
+      "Recently updated",
+    );
   });
 
   it("calls onSortChange with the selected value", () => {
@@ -546,28 +563,31 @@ describe("AuthorFilter — parent re-renders", () => {
   it("keeps the keyboard highlight when the parent re-renders", () => {
     render(<Harness />);
     openAuthor();
-    const listbox = screen.getAllByRole("listbox")[0]!;
-    fireEvent.keyDown(listbox, { key: "ArrowDown" });
-    fireEvent.keyDown(listbox, { key: "ArrowDown" });
-    const active = listbox.getAttribute("aria-activedescendant");
+    const searchInput = screen.getByRole("combobox", { name: "Search authors" });
+    fireEvent.keyDown(searchInput, { key: "ArrowDown" });
+    fireEvent.keyDown(searchInput, { key: "ArrowDown" });
+    const active = searchInput.getAttribute("aria-activedescendant");
     expect(active).toBe("author-option-1");
 
     fireEvent.click(screen.getByTestId("rerender"));
 
-    expect(screen.getAllByRole("listbox")[0]).toHaveAttribute("aria-activedescendant", active!);
+    expect(screen.getByRole("combobox", { name: "Search authors" })).toHaveAttribute(
+      "aria-activedescendant",
+      active!,
+    );
   });
 
   it("still resets the highlight when the search actually filters the list", () => {
     render(<Harness />);
     openAuthor();
-    const listbox = screen.getAllByRole("listbox")[0]!;
-    fireEvent.keyDown(listbox, { key: "ArrowDown" });
-    fireEvent.keyDown(listbox, { key: "ArrowDown" });
-    expect(listbox).toHaveAttribute("aria-activedescendant", "author-option-1");
+    const searchInput = screen.getByRole("combobox", { name: "Search authors" });
+    fireEvent.keyDown(searchInput, { key: "ArrowDown" });
+    fireEvent.keyDown(searchInput, { key: "ArrowDown" });
+    expect(searchInput).toHaveAttribute("aria-activedescendant", "author-option-1");
 
     fireEvent.change(screen.getByPlaceholderText(/search/i), { target: { value: "Bob" } });
 
-    expect(screen.getAllByRole("listbox")[0]).toHaveAttribute(
+    expect(screen.getByRole("combobox", { name: "Search authors" })).toHaveAttribute(
       "aria-activedescendant",
       "author-option-0",
     );
