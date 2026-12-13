@@ -69,7 +69,12 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { usePendingChanges } from "@/lib/live-updates";
 import type { SortValue, StatusFilter } from "@/lib/query-utils";
-import { buildBaseQuery, buildQueryString, parseQueryString } from "@/lib/query-utils";
+import {
+  authorQueryValue,
+  buildBaseQuery,
+  buildQueryString,
+  parseQueryString,
+} from "@/lib/query-utils";
 
 const issuesSearchSchema = v.object({
   q: v.fallback(v.string(), "status:open"),
@@ -190,7 +195,7 @@ function RouteComponent() {
             )
             .slice(0, 8)
             .map((a) => {
-              const qv = a.login || a.name || a.humanId;
+              const qv = authorQueryValue(a);
               return {
                 value: qv.includes(" ") ? `"${qv}"` : qv,
                 label: a.displayName,
@@ -252,7 +257,7 @@ function RouteComponent() {
           <QueryInput.Icon>
             <Search />
           </QueryInput.Icon>
-          <QueryInput.Input placeholder="status:open author:… label:…" />
+          <QueryInput.Input aria-label="Search issues" placeholder="status:open author:… label:…" />
           <QueryInput.Completions />
         </QueryInput.Root>
         <Button type="submit">Search</Button>

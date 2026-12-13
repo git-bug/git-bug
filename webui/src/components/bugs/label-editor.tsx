@@ -1,5 +1,6 @@
 import { useMutation } from "@apollo/client/react";
 import {
+  autoUpdate,
   useFloating,
   useClick,
   useDismiss,
@@ -138,6 +139,7 @@ export function LabelEditor({ bugPrefix, currentLabels, repo, validLabels }: Lab
   const elementsRef = useRef<(HTMLElement | null)[]>([]);
 
   const { refs, floatingStyles, context } = useFloating({
+    whileElementsMounted: autoUpdate,
     open,
     onOpenChange: (next) => {
       setOpen(next);

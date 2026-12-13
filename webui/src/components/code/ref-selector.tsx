@@ -1,4 +1,5 @@
 import {
+  autoUpdate,
   useFloating,
   useClick,
   useDismiss,
@@ -50,6 +51,7 @@ export function RefSelector({ refs: refsProp, currentRef, onSelect }: RefSelecto
   const searchRef = useRef<HTMLInputElement>(null);
 
   const { refs, floatingStyles, context } = useFloating({
+    whileElementsMounted: autoUpdate,
     open,
     onOpenChange(nextOpen) {
       setOpen(nextOpen);

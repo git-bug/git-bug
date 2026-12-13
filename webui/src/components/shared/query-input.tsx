@@ -6,6 +6,7 @@
 //      is visible but the text itself is hidden in favour of the backdrop.
 
 import {
+  autoUpdate,
   useFloating,
   useDismiss,
   useListNavigation,
@@ -269,6 +270,7 @@ export function Root({
 
   // floating-ui for dropdown positioning
   const { refs, floatingStyles, context } = useFloating({
+    whileElementsMounted: autoUpdate,
     open: showDropdown || loading,
     onOpenChange(nextOpen) {
       if (!nextOpen) {
@@ -457,11 +459,12 @@ export function Icon({ children }: IconProps) {
 }
 
 interface InputProps {
+  "aria-label": string;
   placeholder?: string;
   className?: string;
 }
 
-export function Input({ placeholder, className }: InputProps) {
+export function Input({ "aria-label": label, placeholder, className }: InputProps) {
   const {
     value,
     segments,
@@ -500,7 +503,7 @@ export function Input({ placeholder, className }: InputProps) {
           if (backdrop.current) backdrop.current.scrollLeft = event.currentTarget.scrollLeft;
         }}
         role="combobox"
-        aria-label="Search issues"
+        aria-label={label}
         aria-controls={suggestions.length > 0 ? listId : undefined}
         aria-expanded={suggestions.length > 0}
         aria-activedescendant={
