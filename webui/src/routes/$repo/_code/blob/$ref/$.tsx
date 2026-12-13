@@ -9,7 +9,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { usePageTitle } from "@/lib/page-title";
 
 const BLOB_QUERY = graphql(`
-  query CodePageBlob($repo: String, $ref: String!, $path: String!) {
+  query CodePageBlob($repo: String!, $ref: String!, $path: String!) {
     repository(ref: $repo) {
       name
       blob(ref: $ref, path: $path) {
@@ -36,9 +36,9 @@ export const Route = createFileRoute("/$repo/_code/blob/$ref/$")({
   component: BlobView,
   pendingComponent: BlobSkeleton,
   beforeLoad: () => ({ viewMode: "blob" as const }),
-  loader: async ({ context: { preloadQuery, ref }, params: { ref: gitRef, _splat: path } }) => {
+  loader: async ({ context: { preloadQuery }, params: { repo, ref: gitRef, _splat: path } }) => {
     const blobRef = preloadQuery(BLOB_QUERY, {
-      variables: { repo: ref, ref: gitRef, path: path || "" },
+      variables: { repo, ref: gitRef, path: path || "" },
     });
     return { blobRef: await preloadQuery.toPromise(blobRef) };
   },

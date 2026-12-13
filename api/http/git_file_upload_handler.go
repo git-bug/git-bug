@@ -15,7 +15,7 @@ import (
 // implement a http.Handler that will accept and store content into git blob.
 //
 // Expected gorilla/mux parameters:
-//   - "repo" : the ref of the repo or "" for the default one
+//   - "repo" : the registered repository name
 type gitUploadFileHandler struct {
 	mrc *cache.MultiRepoCache
 }
@@ -25,17 +25,7 @@ func NewGitUploadFileHandler(mrc *cache.MultiRepoCache) http.Handler {
 }
 
 func (gufh *gitUploadFileHandler) ServeHTTP(rw http.ResponseWriter, r *http.Request) {
-	var repo *cache.RepoCache
-	var err error
-
-	repoVar := mux.Vars(r)["repo"]
-	switch repoVar {
-	case "", "_":
-		_, repo, err = gufh.mrc.DefaultRepo()
-	default:
-		repo, err = gufh.mrc.ResolveRepo(repoVar)
-	}
-
+	repo, err := gufh.mrc.ResolveRepo(mux.Vars(r)["repo"])
 	if err != nil {
 		http.Error(rw, "invalid repo reference", http.StatusBadRequest)
 		return

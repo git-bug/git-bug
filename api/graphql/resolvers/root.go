@@ -28,6 +28,16 @@ func NewRootResolver(mrc *cache.MultiRepoCache) *RootResolver {
 	}
 }
 
+// resolveRepo treats only a missing or null reference as the implicit default.
+// Subscriptions need the registered name even when the client omitted it.
+func resolveRepo(repos *cache.MultiRepoCache, ref *string) (string, *cache.RepoCache, error) {
+	if ref == nil {
+		return repos.DefaultRepo()
+	}
+	repo, err := repos.ResolveRepo(*ref)
+	return *ref, repo, err
+}
+
 func (r RootResolver) Query() graph.QueryResolver {
 	return &rootQueryResolver{
 		cache: r.MultiRepoCache,

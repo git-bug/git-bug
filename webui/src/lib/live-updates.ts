@@ -14,8 +14,8 @@ import type { EntityType } from "@/__generated__/enums";
 import { graphql } from "@/__generated__/gql";
 
 const ENTITIES_CHANGED_SUBSCRIPTION = graphql(`
-  subscription EntitiesChanged($ref: String, $type: EntityType!, $ids: [ID!]) {
-    entitiesChanged(repoRef: $ref, type: $type, ids: $ids) {
+  subscription EntitiesChanged($repo: String!, $type: EntityType!, $ids: [ID!]) {
+    entitiesChanged(repoRef: $repo, type: $type, ids: $ids) {
       id
     }
   }
@@ -24,13 +24,13 @@ const ENTITIES_CHANGED_SUBSCRIPTION = graphql(`
 // Calls onChange with the ids of the entities of the type that changed, all of
 // them or only those given by ids, at most once per second.
 export function useEntitiesChanged(
-  ref: string | null,
+  repo: string,
   type: EntityType,
   ids: string[] | null,
   onChange: (ids: string[]) => void,
 ) {
   useSubscription(ENTITIES_CHANGED_SUBSCRIPTION, {
-    variables: { ref, type, ids },
+    variables: { repo, type, ids },
     skip: ids?.length === 0,
     ignoreResults: true,
     onData: ({ data }) => {
@@ -44,7 +44,7 @@ export function useEntitiesChanged(
 // moving under the user.  refresh refetches the active queries of the document
 // and clears the collected changes, restoring them if the refetch fails.
 export function usePendingChanges(
-  ref: string | null,
+  repo: string,
   type: EntityType,
   query: DocumentNode,
   queryRef: QueryRef<unknown, never>,
@@ -58,7 +58,7 @@ export function usePendingChanges(
   if (pending.queryRef !== queryRef) {
     setPending({ queryRef, ids: new Set() });
   }
-  useEntitiesChanged(ref, type, null, (ids) => {
+  useEntitiesChanged(repo, type, null, (ids) => {
     setPending((prev) => ({ ...prev, ids: new Set([...prev.ids, ...ids]) }));
   });
 

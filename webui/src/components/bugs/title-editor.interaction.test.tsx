@@ -20,7 +20,7 @@ vi.mock("@/lib/auth", () => ({
   })),
 }));
 
-function renderEditor(props: { title?: string; repo?: string | null } = {}) {
+function renderEditor(props: { title?: string; repo?: string } = {}) {
   const { title = "Original title", repo = "myrepo" } = props;
   return render(
     <MockedProvider showWarnings={false}>
@@ -131,7 +131,7 @@ describe("TitleEditor — mutation variables", () => {
     await waitFor(() => expect(screen.queryByRole("textbox")).toBeNull());
   });
 
-  it("works with null repoRef (default repo)", async () => {
+  it("passes the local repository name unchanged", async () => {
     const matchVars = vi.fn().mockReturnValue(true);
     const mock = {
       request: { query: BugSetTitleDocument, variables: matchVars },
@@ -141,7 +141,7 @@ describe("TitleEditor — mutation variables", () => {
     render(
       <MockedProvider mocks={[mock]} showWarnings={false}>
         <Suspense>
-          <TitleEditor bugPrefix={PREFIX} title="Old" humanId="h1" repo={null} />
+          <TitleEditor bugPrefix={PREFIX} title="Old" humanId="h1" repo="_" />
         </Suspense>
       </MockedProvider>,
     );
@@ -152,7 +152,7 @@ describe("TitleEditor — mutation variables", () => {
 
     await waitFor(() => expect(matchVars).toHaveBeenCalled());
     expect(matchVars).toHaveBeenCalledWith({
-      input: { prefix: PREFIX, title: "New", repoRef: null },
+      input: { prefix: PREFIX, title: "New", repoRef: "_" },
     });
     await waitFor(() => expect(screen.queryByRole("textbox")).toBeNull());
   });

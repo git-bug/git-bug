@@ -23,14 +23,13 @@ interface TitleEditorProps {
   bugPrefix: string;
   title: string;
   humanId: string;
-  /** Current repo slug, passed as `repoRef` to the mutations. */
-  repo?: string | null;
+  repo: string;
 }
 
 // Inline title editor in BugDetailPage. Shows the title as plain text with a
 // pencil icon on hover (auth-gated). Enter saves, Escape cancels.
 export function TitleEditor({ bugPrefix, title, humanId, repo }: TitleEditorProps) {
-  const { user } = useAuth();
+  const { user } = useAuth(repo);
   const [editing, setEditing] = useState(false);
   const [value, setValue] = useState(title);
   const inputRef = useRef<HTMLInputElement>(null);

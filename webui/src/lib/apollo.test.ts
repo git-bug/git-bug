@@ -177,10 +177,11 @@ describe("apollo cache — every Repository selection asks for name", () => {
     const cache = new InMemoryCache({ typePolicies });
     cache.writeQuery({
       query: USER_IDENTITY_QUERY,
+      variables: { repo: "_" },
       data: {
         repository: {
           __typename: "Repository",
-          name: "",
+          name: "_",
           userIdentity: {
             __typename: "Identity",
             id: "id1",
@@ -197,9 +198,10 @@ describe("apollo cache — every Repository selection asks for name", () => {
 
     const read = cache.readQuery<{ repository: { userIdentity: { displayName: string } } }>({
       query: USER_IDENTITY_QUERY,
+      variables: { repo: "_" },
     });
     expect(read?.repository.userIdentity.displayName).toBe("Alice");
-    expect(Object.keys(cache.extract())).toContain('Repository:{"name":""}');
+    expect(Object.keys(cache.extract())).toContain('Repository:{"name":"_"}');
   });
 });
 describe("apollo cache — Repository", () => {
@@ -304,7 +306,7 @@ describe("apollo cache — fragments on interfaces", () => {
   const data = {
     repository: {
       __typename: "Repository",
-      name: "",
+      name: "_",
       bug: {
         __typename: "Bug",
         id: "b1",

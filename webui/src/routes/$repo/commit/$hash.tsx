@@ -13,7 +13,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { usePageTitle } from "@/lib/page-title";
 
 const COMMIT_QUERY = graphql(`
-  query CommitPageDetail($repo: String, $hash: String!) {
+  query CommitPageDetail($repo: String!, $hash: String!) {
     repository(ref: $repo) {
       name
       commit(hash: $hash) {
@@ -41,16 +41,15 @@ export const Route = createFileRoute("/$repo/commit/$hash")({
   staticData: { section: "code" },
   component: RouteComponent,
   pendingComponent: CommitPageSkeleton,
-  loader: async ({ context: { preloadQuery, ref }, params: { hash } }) => {
+  loader: async ({ context: { preloadQuery }, params: { repo, hash } }) => {
     const commitRef = preloadQuery(COMMIT_QUERY, {
-      variables: { repo: ref, hash },
+      variables: { repo, hash },
     });
     return { commitRef: await preloadQuery.toPromise(commitRef) };
   },
 });
 
 function RouteComponent() {
-  const { ref } = Route.useRouteContext();
   const { repo } = Route.useParams();
   const { commitRef } = Route.useLoaderData();
   const { data } = useReadQuery(commitRef);
@@ -118,7 +117,7 @@ function RouteComponent() {
           {files.map((file: { path: string; oldPath?: string | null; status: string }) => (
             <FileDiffView
               key={file.path}
-              repo={ref}
+              repo={repo}
               hash={commit.hash}
               path={file.path}
               oldPath={file.oldPath ?? undefined}
