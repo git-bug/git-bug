@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { fn } from "storybook/test";
+import { expect, fn, userEvent, within } from "storybook/test";
 
 import { withApollo, withCachedFragments } from "@/../.storybook/decorators";
 import { makeFragmentData } from "@/__generated__/fragment-masking";
@@ -108,7 +108,7 @@ const meta = {
       ...sampleLabelsData.map((l) => [LABEL_FIELDS_FRAGMENT, "LabelFields", l] as const),
     ),
   ],
-  parameters: { layout: "centered", a11y: { disable: true } },
+  parameters: { layout: "centered" },
 } satisfies Meta<typeof IssueFilters>;
 
 export default meta;
@@ -181,4 +181,17 @@ export const InteractiveState: Story = {
     onSortChange: () => {},
   },
   render: () => <Interactive />,
+};
+
+export const AuthorSearch: Story = {
+  ...WithSelections,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByRole("button", { name: "Labels 2 selected" })).toBeVisible();
+    await userEvent.click(canvas.getByRole("button", { name: "Author: John Smith" }));
+    const search = await canvas.findByRole("combobox", { name: "Search authors" });
+    await expect(search).toHaveFocus();
+    await userEvent.type(search, "alice");
+    await expect(canvas.getByRole("option", { name: /Alice Wonder/ })).toBeVisible();
+  },
 };

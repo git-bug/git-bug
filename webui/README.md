@@ -165,18 +165,20 @@ Component stories live alongside the components in `*.stories.tsx` files. They u
 
 ## Testing
 
-Vitest 5 runs two test projects.
+Vitest 5 runs three test projects.
 
 | Project       | Environment           | What it does                                                                    |
 | ------------- | --------------------- | ------------------------------------------------------------------------------- |
 | **storybook** | Chromium (Playwright) | Story smoke tests, accessibility checks (axe-core) and `play` interaction tests |
+| **browser**   | Chromium (Playwright) | Page layout and resize tests in `src/**/*.browser.test.tsx`                     |
 | **snapshot**  | happy-dom             | Unit tests and DOM snapshots from portable stories in `src/**/*.test.{ts,tsx}`  |
 
-Before the first browser run, install Chromium with `pnpm exec playwright install chromium` from `webui/`. The browser project skips `file-viewer.stories.tsx` because Shiki's WebAssembly engine fails in Vitest browser mode.
+Before the first browser run, install Chromium with `pnpm exec playwright install chromium` from `webui/`. The Storybook project skips `file-viewer.stories.tsx` because Shiki's WebAssembly engine fails in Vitest browser mode.
 
 ```bash
 pnpm test run                       # Run all tests once
-pnpm test run --project=storybook   # Run browser tests
+pnpm test run --project=storybook   # Run Storybook tests
+pnpm test run --project=browser     # Run page layout tests
 pnpm test run --project=snapshot    # Run unit and snapshot tests
 pnpm test run --project=snapshot -u # Update DOM snapshots
 ```

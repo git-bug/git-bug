@@ -6,6 +6,7 @@
 
 # testing
 /coverage
+/.vitest
 
 # misc
 .DS_Store
