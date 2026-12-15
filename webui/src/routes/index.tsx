@@ -23,7 +23,7 @@ const REPOSITORIES_QUERY = graphql(`
 export const Route = createFileRoute("/")({
   component: RouteComponent,
   loader: async ({ context: { preloadQuery } }) => {
-    const repositoriesRef = preloadQuery(REPOSITORIES_QUERY);
+    const repositoriesRef = preloadQuery(REPOSITORIES_QUERY, { fetchPolicy: "network-only" });
     return { repositoriesRef: await preloadQuery.toPromise(repositoriesRef) };
   },
 });

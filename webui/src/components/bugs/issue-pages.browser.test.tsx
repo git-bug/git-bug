@@ -142,7 +142,7 @@ async function renderIssues(path: string, issue = thread(1)) {
     cache: new InMemoryCache({ typePolicies, possibleTypes }),
     link: new ApolloLink(({ operationName, variables }) => {
       if (operationName === "EntitiesChanged") {
-        return variables.ids ? issue.changes : EMPTY;
+        return variables.type === "BUG" && variables.ids ? issue.changes : EMPTY;
       }
       if (operationName === "BugDetail" || operationName === "HiddenActivity") {
         if (issue.fail) return throwError(() => new Error("offline"));

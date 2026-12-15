@@ -2,10 +2,12 @@ import type { ApolloClient } from "@apollo/client";
 import { useApolloClient, useQuery } from "@apollo/client/react";
 import { useState } from "react";
 
+import { EntityType } from "@/__generated__/enums";
 import { graphql } from "@/__generated__/gql";
 import type { BugDetailQuery } from "@/__generated__/graphql";
+import { useEntitiesChanged, useRefetch } from "@/lib/live-updates";
 
-export const BUG_DETAIL_QUERY = graphql(`
+const BUG_DETAIL_QUERY = graphql(`
   query BugDetail(
     $repo: String!
     $prefix: String!
@@ -153,6 +155,11 @@ export function useIssueDetail(repo: string, prefix: string, initial: ActivityRa
   const { data, previousData } = useQuery(BUG_DETAIL_QUERY, { variables });
   const bug = (data ?? previousData)?.repository?.bug;
   const hidden = bug ? hiddenCount(bug) : 0;
+
+  const refetch = useRefetch(BUG_DETAIL_QUERY, variables, "this issue");
+  useEntitiesChanged(repo, EntityType.Bug, bug ? [bug.id] : [], refetch);
+  // the names and avatars it shows, of every identity it may show
+  useEntitiesChanged(repo, EntityType.Identity, bug ? null : [], refetch);
 
   async function loadActivity(direction: ActivityDirection) {
     const before = bug?.timeline.pageInfo.startCursor;

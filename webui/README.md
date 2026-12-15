@@ -45,12 +45,12 @@ src/
 ├── routes/             # File-based routing (TanStack Router)
 │   ├── __root.tsx      # Root layout (Shell + error boundary)
 │   ├── index.tsx       # Repo picker (/)
-│   ├── $repo.tsx       # Repo layout — normalizes slug, preloads refs
+│   ├── $repo.tsx       # Repo layout — loads the current identity
 │   └── $repo/
 │       ├── index.tsx   # Redirect to tree/{defaultRef}
-│       ├── _code.tsx   # Code browser layout (breadcrumb, ref selector)
+│       ├── _code.tsx   # Code browser layout — loads refs (breadcrumb, ref selector)
 │       ├── _code/      # tree/$ref/$, blob/$ref/$, commits/$ref
-│       ├── _issues.tsx # Issues layout — preloads labels + identities
+│       ├── _issues.tsx # Issues layout — loads labels
 │       ├── _issues/    # issues/, issues/new, issues/$id, user/$id
 │       └── commit/     # commit/$hash
 ├── components/
@@ -117,10 +117,8 @@ Pathless layout routes (`_code.tsx`, `_issues.tsx`) group child routes that shar
 
 The router context provides:
 
+- `client` — the Apollo client
 - `preloadQuery` — Apollo `createQueryPreloader` for data loading in route loaders
-- `ref` — normalized repo slug (null for default repo), set by `$repo.tsx` `beforeLoad`
-- `refsRef` — preloaded Git refs shared by the repo's code pages
-- `labelsRef`, `identitiesRef` — preloaded shared queries, set by `_issues.tsx` `beforeLoad`
 
 Custom link components:
 
@@ -135,18 +133,20 @@ Custom link components:
 Data is loaded in route loaders using Apollo's `preloadQuery` + `useReadQuery` pattern:
 
 ```ts
-export const Route = createFileRoute("/$repo/_issues/issues/$id")({
-  loader: async ({ context: { preloadQuery, ref }, params: { id } }) => {
-    const bugDetailRef = preloadQuery(BUG_DETAIL_QUERY, {
+export const Route = createFileRoute("/$repo/_code/blob/$ref/$")({
+  loader: async ({ context: { preloadQuery }, params: { repo, ref, _splat: path } }) => {
+    const blobRef = preloadQuery(BLOB_QUERY, {
       fetchPolicy: "network-only",
-      variables: { ref, prefix: id },
+      variables: { repo, ref, path: path || "" },
     });
-    return { bugDetailRef: await preloadQuery.toPromise(bugDetailRef) };
+    return { blobRef: await preloadQuery.toPromise(blobRef) };
   },
 });
 ```
 
 The router waits for `toPromise()` before transitioning, then the component reads data with `useReadQuery()`. Cascading queries (e.g. last commits after tree loads) stay as component-level `useQuery`.
+
+Layouts load what their pages share: `_code.tsx` the Git refs, `_issues.tsx` the labels. They load it again when their section is entered, not when moving between its pages, which read it with `useLoaderData({ from: "/$repo/_issues" })`. The labels aren't awaited, so that only the pages showing them wait for them.
 
 Search params that affect data loading use `loaderDeps` so the loader re-runs when they change (e.g. issue filters, pagination cursors).
 
@@ -241,7 +241,7 @@ pnpm codegen     # regenerate GraphQL types
 
 ## Auth
 
-In writable mode, the server uses the repository's configured git-bug identity for all requests. In `--read-only` mode, requests are anonymous and `useAuth()` returns `{ user: null }`. The root route preloads the `UserIdentity` query, which `useAuth()` reads with `useSuspenseQuery`.
+In writable mode, the server uses the repository's configured git-bug identity for all requests. In `--read-only` mode, requests are anonymous and `useAuth()` returns `{ user: null }`. The `/$repo` route loads the `UserIdentity` query, which `useAuth()` reads with `useSuspenseQuery`.
 
 ## Build for production
 

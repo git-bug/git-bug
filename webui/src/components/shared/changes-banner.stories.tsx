@@ -29,3 +29,24 @@ export const NoChange: Story = {
     await expect(within(canvasElement).queryByRole("status")).toBeNull();
   },
 };
+
+// after the live updates reconnected
+export const UnknownChanges: Story = {
+  args: { count: null },
+};
+
+// a refresh counts the changes anew from its start
+export const Refreshing: Story = {
+  args: { count: 0, refreshing: true },
+  play: async ({ canvasElement }) => {
+    await expect(within(canvasElement).getByRole("button", { name: "Refresh" })).toBeDisabled();
+  },
+};
+
+export const Failed: Story = {
+  args: { count: 0, failed: true },
+  play: async ({ args, canvasElement }) => {
+    await userEvent.click(within(canvasElement).getByRole("button", { name: "Retry" }));
+    await expect(args.onRefresh).toHaveBeenCalledOnce();
+  },
+};

@@ -57,6 +57,7 @@ type MorePages = {
 
 export function CommitList({ repo, gitRef, path }: CommitListProps) {
   const { data, loading, error, fetchMore } = useQuery(COMMITS_QUERY, {
+    fetchPolicy: "cache-and-network",
     variables: { repo, ref: gitRef, path: path ?? null, after: null, first: PAGE_SIZE },
     skip: !gitRef,
   });
@@ -101,7 +102,7 @@ export function CommitList({ repo, gitRef, path }: CommitListProps) {
       .finally(() => setLoadingMore(false));
   }
 
-  if (loading) return <CommitListSkeleton />;
+  if (loading && !data) return <CommitListSkeleton />;
 
   if (error) {
     return (

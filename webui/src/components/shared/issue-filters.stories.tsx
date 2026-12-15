@@ -144,6 +144,35 @@ export const WithSelections: Story = {
   },
 };
 
+async function openAuthors(canvasElement: HTMLElement) {
+  const canvas = within(canvasElement);
+  await userEvent.click(canvas.getByRole("button", { name: "Author: jsmith" }));
+  return canvas;
+}
+
+export const AuthorsLoading: Story = {
+  args: {
+    ...WithSelections.args,
+    identities: undefined,
+    selectedAuthorId: null,
+    selectedAuthorQuery: "jsmith",
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = await openAuthors(canvasElement);
+    await expect(await canvas.findByText("Loading authors…")).toBeVisible();
+  },
+};
+
+export const AuthorsFailed: Story = {
+  args: { ...AuthorsLoading.args, onRetryIdentities: fn() },
+  play: async ({ canvasElement, args }) => {
+    const canvas = await openAuthors(canvasElement);
+    await expect(await canvas.findByText("Couldn’t load authors")).toBeVisible();
+    await userEvent.click(canvas.getByRole("button", { name: "Retry" }));
+    await expect(args.onRetryIdentities).toHaveBeenCalledOnce();
+  },
+};
+
 // Interactive story with working state
 function Interactive() {
   const [selectedLabels, setSelectedLabels] = useState<string[]>([]);
