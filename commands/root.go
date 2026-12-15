@@ -62,6 +62,7 @@ the same git remote you are already using to collaborate with other people.
 	addCmdWithGroup(newLabelCommand(env), entityGroup)
 
 	addCmdWithGroup(newTermUICommand(env), uiGroup)
+	cmd.AddCommand(newTermUI2Command(env))
 	addCmdWithGroup(newWebUICommand(env), uiGroup)
 
 	addCmdWithGroup(newPullCommand(env), remoteGroup)
