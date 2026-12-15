@@ -543,7 +543,7 @@ func (r mutationResolver) BoardConvertDraft(ctx context.Context, input models.Bo
 	return &models.BoardConvertDraftPayload{
 		ClientMutationID: input.ClientMutationID,
 		Board:            models.NewLoadedBoard(repo, b.Snapshot()),
-		Bug:              models.NewLoadedBug(created.Snapshot()),
+		Bug:              models.NewLoadedBug(repo, created.Snapshot()),
 		BugOperation:     bugOp,
 		Operation:        op,
 	}, nil

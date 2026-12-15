@@ -38,6 +38,11 @@ func (i *IdentityExcerpt) Id() entity.Id {
 	return i.id
 }
 
+// links returns nothing: an identity links to no other entity.
+func (i *IdentityExcerpt) links() []link {
+	return nil
+}
+
 // DisplayName return a non-empty string to display, representing the
 // identity, based on the non-empty values.
 func (i *IdentityExcerpt) DisplayName() string {

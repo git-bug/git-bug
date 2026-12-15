@@ -8,6 +8,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/git-bug/git-bug/entities/board"
 	"github.com/git-bug/git-bug/entities/bug"
 	"github.com/git-bug/git-bug/entity"
 	"github.com/git-bug/git-bug/repository/repotest"
@@ -113,13 +114,13 @@ func TestUnitOfWork(t *testing.T) {
 
 	t.Run("snapshots", func(t *testing.T) {
 		id := newBug(t).Id()
-		ctx, _ := StartUnitOfWork(t.Context())
+		ctx, u := StartUnitOfWork(t.Context())
 
 		// reading doesn't add the bug to the unit of work
 		snap, err := c.Bugs().ResolveSnapshot(ctx, id)
 		require.NoError(t, err)
 		require.Equal(t, "title", snap.Title)
-		require.Empty(t, c.bugs.heldViews(ctx))
+		require.Empty(t, u.viewsOf(c.bugs.SubCache))
 
 		b, err := c.Bugs().Resolve(ctx, id)
 		require.NoError(t, err)
@@ -205,7 +206,7 @@ func TestUnitOfWork(t *testing.T) {
 		other := newBug(t).Id()
 		_, _, err = c.Bugs().ResolveComment(ctx, string(entity.CombineIds(other, id)))
 		require.ErrorContains(t, err, "comment doesn't exist")
-		_, held := c.bugs.heldView(ctx, other)
+		_, held := unitOfWorkOf(ctx).view(c.bugs.SubCache, other)
 		require.False(t, held)
 
 		_, _, err = c.Bugs().ResolveComment(t.Context(), commentId.Human())
@@ -236,6 +237,37 @@ func TestUnitOfWork(t *testing.T) {
 		both := slices.Sorted(slices.Values([]entity.Id{dependent.Id(), created.Id()}))
 		require.Equal(t, both, c.Bugs().Dependents(ctx, dependency.Id()))
 		require.Equal(t, []entity.Id{dependent.Id()}, c.Bugs().Dependents(t.Context(), dependency.Id()))
+	})
+
+	t.Run("holding", func(t *testing.T) {
+		ref := board.Reference{Namespace: bug.Namespace, Id: newBug(t).Id()}
+		// newHolder returns a committed board holding ref, and the id of its item
+		newHolder := func(t *testing.T) (*BoardCache, entity.Id) {
+			t.Helper()
+			b, _, err := c.Boards().New(t.Context(), "committed", "")
+			require.NoError(t, err)
+			_, item, err := b.AddItemEntity(t.Context(), ref, "", "", "")
+			require.NoError(t, err)
+			require.NoError(t, b.Commit(t.Context()))
+			return b, item.Id()
+		}
+		kept, _ := newHolder(t)
+		emptied, item := newHolder(t)
+		ctx, _ := StartUnitOfWork(t.Context())
+
+		created, _, err := c.Boards().New(ctx, "created", "")
+		require.NoError(t, err)
+		_, _, err = created.AddItemEntity(ctx, ref, "", "", "")
+		require.NoError(t, err)
+		// a committed holder that the unit of work changed is judged by its view
+		view, err := c.Boards().Resolve(ctx, emptied.Id())
+		require.NoError(t, err)
+		_, err = view.RemoveItem(ctx, item)
+		require.NoError(t, err)
+
+		sorted := func(ids ...entity.Id) []entity.Id { return slices.Sorted(slices.Values(ids)) }
+		require.Equal(t, sorted(kept.Id(), created.Id()), c.Boards().Holding(ctx, ref))
+		require.Equal(t, sorted(kept.Id(), emptied.Id()), c.Boards().Holding(t.Context(), ref))
 	})
 
 	t.Run("committed together", func(t *testing.T) {

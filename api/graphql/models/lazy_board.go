@@ -22,7 +22,7 @@ type BoardWrapper interface {
 	Actors(ctx context.Context) ([]IdentityWrapper, error)
 	CreatedAt() time.Time
 
-	// Repo is the repository of the board, the one its bugs are resolved in.
+	// Repo is the repository the board comes from, see the package documentation.
 	Repo() *cache.RepoCache
 	// Snapshot returns the board, with its columns and its items.
 	Snapshot(ctx context.Context) (*board.Snapshot, error)

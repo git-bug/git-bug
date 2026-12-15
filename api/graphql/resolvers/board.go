@@ -1,7 +1,10 @@
 package resolvers
 
 import (
+	"cmp"
 	"context"
+	"slices"
+	"strings"
 
 	"github.com/git-bug/git-bug/api/graphql/connections"
 	"github.com/git-bug/git-bug/api/graphql/graph"
@@ -181,4 +184,56 @@ func boardItemConnection(repo *cache.RepoCache, snap *board.Snapshot, items []bo
 	}
 
 	return connections.Connection(source, edger, conMaker, input)
+}
+
+// boardConnection paginates the boards of repo with the given ids, the most
+// recently created first. A board removed since the ids were listed, as by a
+// pull, is left out.
+func boardConnection(ctx context.Context, repo *cache.RepoCache, ids []entity.Id, after *string, before *string, first *int, last *int) (*models.BoardConnection, error) {
+	input := models.ConnectionInput{
+		Before: before,
+		After:  after,
+		First:  first,
+		Last:   last,
+	}
+
+	excerpts := make([]*cache.BoardExcerpt, 0, len(ids))
+	for _, id := range ids {
+		excerpt, err := repo.Boards().ResolveExcerpt(ctx, id)
+		if entity.IsErrNotFound(err) {
+			continue
+		}
+		if err != nil {
+			return nil, err
+		}
+		excerpts = append(excerpts, excerpt)
+	}
+	slices.SortFunc(excerpts, func(a, b *cache.BoardExcerpt) int {
+		return cmp.Or(
+			cmp.Compare(b.CreateLamportTime, a.CreateLamportTime),
+			strings.Compare(a.Id().String(), b.Id().String()),
+		)
+	})
+
+	edger := func(excerpt *cache.BoardExcerpt, offset int) connections.Edge {
+		return models.BoardEdge{
+			Node:   models.NewLazyBoard(repo, excerpt),
+			Cursor: connections.OffsetToCursor(offset),
+		}
+	}
+
+	conMaker := func(edges []*models.BoardEdge, _ []*cache.BoardExcerpt, info *models.PageInfo, totalCount int) (*models.BoardConnection, error) {
+		nodes := make([]models.BoardWrapper, len(edges))
+		for i, edge := range edges {
+			nodes[i] = edge.Node
+		}
+		return &models.BoardConnection{
+			Edges:      edges,
+			Nodes:      nodes,
+			PageInfo:   info,
+			TotalCount: totalCount,
+		}, nil
+	}
+
+	return connections.Connection(excerpts, edger, conMaker, input)
 }

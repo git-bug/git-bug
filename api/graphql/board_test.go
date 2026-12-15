@@ -604,6 +604,53 @@ func TestBoards(t *testing.T) {
 		require.Equal(t, queried.Repository.Board, mutated.BoardSetTitle.Board)
 	})
 
+	t.Run("the boards holding a bug", func(t *testing.T) {
+		b, _, err := rc.Bugs().New(t.Context(), "title", "")
+		require.NoError(t, err)
+		require.NoError(t, b.Commit(t.Context()))
+		first, _ := newBoard()
+		second, _ := newBoard()
+		newBoard() // a board without the bug
+		// addBug is the mutation adding the bug to a board
+		addBug := func(boardId string) string {
+			return fmt.Sprintf(`boardAddBug(input: {prefix: %q, bugPrefix: %q}) { item { id } }`, boardId, b.Id())
+		}
+
+		type boards struct {
+			TotalCount int
+			Nodes      []struct{ Id string }
+		}
+		boardIds := func(boards boards) []string {
+			result := []string{}
+			for _, node := range boards.Nodes {
+				result = append(result, node.Id)
+			}
+			return result
+		}
+
+		mutate(fmt.Sprintf(`mutation { %s }`, addBug(first)))
+		// in the payload of a mutation, as the request left it
+		var mutated struct {
+			BoardAddBug any
+			BugSetTitle struct{ Bug struct{ Boards boards } }
+		}
+		c.MustPost(fmt.Sprintf(`mutation {
+			%s
+			bugSetTitle(input: {prefix: %q, title: "new title"}) { bug { boards { totalCount nodes { id } } } }
+		}`, addBug(second), b.Id()), &mutated)
+		require.Equal(t, []string{second, first}, boardIds(mutated.BugSetTitle.Bug.Boards))
+
+		// the most recently created first
+		var queried struct {
+			Repository struct{ Bug struct{ Boards boards } }
+		}
+		c.MustPost(fmt.Sprintf(`query { repository { bug(prefix: %q) {
+			boards { totalCount nodes { id } }
+		} } }`, b.Id()), &queried)
+		require.Equal(t, 2, queried.Repository.Bug.Boards.TotalCount)
+		require.Equal(t, []string{second, first}, boardIds(queried.Repository.Bug.Boards))
+	})
+
 	t.Run("all boards", func(t *testing.T) {
 		boardId, _ := newBoard()
 

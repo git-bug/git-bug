@@ -63,7 +63,7 @@ func (r mutationResolver) BugCreate(ctx context.Context, input models.BugCreateI
 
 	return &models.BugCreatePayload{
 		ClientMutationID: input.ClientMutationID,
-		Bug:              models.NewLoadedBug(b.Snapshot()),
+		Bug:              models.NewLoadedBug(repo, b.Snapshot()),
 		Operation:        op,
 	}, nil
 }
@@ -90,7 +90,7 @@ func (r mutationResolver) BugAddComment(ctx context.Context, input models.BugAdd
 
 	return &models.BugAddCommentPayload{
 		ClientMutationID: input.ClientMutationID,
-		Bug:              models.NewLoadedBug(b.Snapshot()),
+		Bug:              models.NewLoadedBug(repo, b.Snapshot()),
 		Operation:        op,
 	}, nil
 }
@@ -122,7 +122,7 @@ func (r mutationResolver) BugAddCommentAndClose(ctx context.Context, input model
 
 	return &models.BugAddCommentAndClosePayload{
 		ClientMutationID: input.ClientMutationID,
-		Bug:              models.NewLoadedBug(b.Snapshot()),
+		Bug:              models.NewLoadedBug(repo, b.Snapshot()),
 		CommentOperation: opAddComment,
 		StatusOperation:  opClose,
 	}, nil
@@ -155,7 +155,7 @@ func (r mutationResolver) BugAddCommentAndReopen(ctx context.Context, input mode
 
 	return &models.BugAddCommentAndReopenPayload{
 		ClientMutationID: input.ClientMutationID,
-		Bug:              models.NewLoadedBug(b.Snapshot()),
+		Bug:              models.NewLoadedBug(repo, b.Snapshot()),
 		CommentOperation: opAddComment,
 		StatusOperation:  opReopen,
 	}, nil
@@ -190,7 +190,7 @@ func (r mutationResolver) BugEditComment(ctx context.Context, input models.BugEd
 
 	return &models.BugEditCommentPayload{
 		ClientMutationID: input.ClientMutationID,
-		Bug:              models.NewLoadedBug(b.Snapshot()),
+		Bug:              models.NewLoadedBug(repo, b.Snapshot()),
 		Operation:        op,
 	}, nil
 }
@@ -224,7 +224,7 @@ func (r mutationResolver) BugChangeLabels(ctx context.Context, input models.BugC
 
 	return &models.BugChangeLabelPayload{
 		ClientMutationID: input.ClientMutationID,
-		Bug:              models.NewLoadedBug(b.Snapshot()),
+		Bug:              models.NewLoadedBug(repo, b.Snapshot()),
 		Operation:        op,
 		Results:          resultsPtr,
 	}, nil
@@ -248,7 +248,7 @@ func (r mutationResolver) BugStatusOpen(ctx context.Context, input models.BugSta
 
 	return &models.BugStatusOpenPayload{
 		ClientMutationID: input.ClientMutationID,
-		Bug:              models.NewLoadedBug(b.Snapshot()),
+		Bug:              models.NewLoadedBug(repo, b.Snapshot()),
 		Operation:        op,
 	}, nil
 }
@@ -271,7 +271,7 @@ func (r mutationResolver) BugStatusClose(ctx context.Context, input models.BugSt
 
 	return &models.BugStatusClosePayload{
 		ClientMutationID: input.ClientMutationID,
-		Bug:              models.NewLoadedBug(b.Snapshot()),
+		Bug:              models.NewLoadedBug(repo, b.Snapshot()),
 		Operation:        op,
 	}, nil
 }
@@ -299,7 +299,7 @@ func (r mutationResolver) BugSetTitle(ctx context.Context, input models.BugSetTi
 
 	return &models.BugSetTitlePayload{
 		ClientMutationID: input.ClientMutationID,
-		Bug:              models.NewLoadedBug(b.Snapshot()),
+		Bug:              models.NewLoadedBug(repo, b.Snapshot()),
 		Operation:        op,
 	}, nil
 }

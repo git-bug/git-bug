@@ -10,8 +10,9 @@ import (
 
 var _ Excerpt = &BoardExcerpt{}
 
-// BoardExcerpt holds a subset of the board values to be able to list boards
-// efficiently, without having to read and compile each raw board.
+// BoardExcerpt holds a subset of the board values to be able to list boards, and
+// find those holding an entity, efficiently, without having to read and compile
+// each raw board.
 type BoardExcerpt struct {
 	id entity.Id
 
@@ -23,6 +24,9 @@ type BoardExcerpt struct {
 	Title       string
 	Description string
 	Actors      []entity.Id
+	// Entities are the entities that the items of the board refer to: a draft
+	// refers to none.
+	Entities []board.Reference
 }
 
 // newBoardExcerpt builds the excerpt of the board in state snap, whose committed
@@ -31,6 +35,13 @@ func newBoardExcerpt(snap *board.Snapshot, createTime, editTime lamport.Time) *B
 	actorsIds := make([]entity.Id, 0, len(snap.Actors))
 	for _, actor := range snap.Actors {
 		actorsIds = append(actorsIds, actor.Id())
+	}
+
+	var entities []board.Reference
+	for _, item := range snap.Items {
+		if !item.IsDraft() {
+			entities = append(entities, item.Entity)
+		}
 	}
 
 	return &BoardExcerpt{
@@ -42,6 +53,7 @@ func newBoardExcerpt(snap *board.Snapshot, createTime, editTime lamport.Time) *B
 		Title:             snap.Title,
 		Description:       snap.Description,
 		Actors:            actorsIds,
+		Entities:          entities,
 	}
 }
 
@@ -51,6 +63,25 @@ func (b *BoardExcerpt) setId(id entity.Id) {
 
 func (b *BoardExcerpt) Id() entity.Id {
 	return b.id
+}
+
+// itemRelation is the relation of the links of a board to the entities its
+// items refer to, see itemLink.
+const itemRelation = "item"
+
+// itemLink returns the link of a board to the entity ref, which one of its items
+// refers to.
+func itemLink(ref board.Reference) link {
+	return link{relation: itemRelation, namespace: ref.Namespace, target: ref.Id}
+}
+
+// links returns the links of the board to the entities its items refer to.
+func (b *BoardExcerpt) links() []link {
+	links := make([]link, len(b.Entities))
+	for i, ref := range b.Entities {
+		links[i] = itemLink(ref)
+	}
+	return sortLinks(links)
 }
 
 func (b *BoardExcerpt) CreateTime() time.Time {

@@ -126,7 +126,7 @@ func NewRepoCacheBug(repo repository.Repo,
 // that view, see UnitOfWork; reading doesn't add the bug to the unit of work, only
 // Resolve does, to change it. The snapshot is shared and must not be modified.
 func (c *RepoCacheBug) ResolveSnapshot(ctx context.Context, id entity.Id) (*bug.Snapshot, error) {
-	if view, ok := c.heldView(ctx, id); ok {
+	if view, ok := c.unitOfWork(ctx).view(c.SubCache, id); ok {
 		return view.Snapshot(), nil
 	}
 	shared, err := c.loaded(ctx, id)
@@ -314,14 +314,7 @@ func (c *RepoCacheBug) KnownLabels() []common.Label {
 // dependency, sorted. The given bug doesn't have to be in the repository.
 // Within a unit of work, it sees the views of the unit of work, see UnitOfWork.
 func (c *RepoCacheBug) Dependents(ctx context.Context, id entity.Id) []entity.Id {
-	var res []entity.Id
-	c.eachExcerpt(ctx, func(excerpt *BugExcerpt) {
-		if slices.Contains(excerpt.Dependencies, id) {
-			res = append(res, excerpt.Id())
-		}
-	})
-	slices.Sort(res)
-	return res
+	return c.linkSources(ctx, dependencyLink(id))
 }
 
 // Ready returns whether a bug is ready: open, with all its dependencies closed.
@@ -394,5 +387,5 @@ func (c *RepoCacheBug) NewRaw(ctx context.Context, author identity.Interface, un
 
 	cached := c.newView(newSharedBug(bug.NewBug(), c.config))
 	cached.Append(op)
-	return c.join(ctx, cached), op, nil
+	return c.unitOfWork(ctx).join(c.SubCache, cached), op, nil
 }
