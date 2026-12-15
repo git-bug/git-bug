@@ -1,6 +1,6 @@
-// Pathless layout for the code browser. Reads preloaded refs from the
-// $repo context and renders the shared header (breadcrumb + ref selector
-// + history toggle). Child routes (tree, blob, commits) render in Outlet.
+// Pathless layout for the code browser. Renders the shared header (breadcrumb +
+// ref selector + history toggle). Child routes (tree, blob, commits) render in
+// Outlet.
 
 import { useReadQuery } from "@apollo/client/react";
 import {
@@ -12,22 +12,38 @@ import {
 } from "@tanstack/react-router";
 import { GitCommit } from "lucide-react";
 
+import { graphql } from "@/__generated__/gql";
 import { CodeBreadcrumb } from "@/components/code/code-breadcrumb";
 import { RefSelector } from "@/components/code/ref-selector";
 import { ButtonLink } from "@/components/ui/button-link";
 import { Skeleton } from "@/components/ui/skeleton";
+
+const REFS_QUERY = graphql(`
+  query CodePageRefs($repo: String!) {
+    repository(ref: $repo) {
+      name
+      refs {
+        ...RefSelectorRefs
+      }
+    }
+  }
+`);
 
 export type CodeViewMode = "tree" | "blob" | "commits";
 
 export const Route = createFileRoute("/$repo/_code")({
   staticData: { section: "code" },
   component: CodeLayout,
+  loader: async ({ params: { repo }, context: { preloadQuery } }) => {
+    const refsRef = preloadQuery(REFS_QUERY, { variables: { repo }, fetchPolicy: "network-only" });
+    return { refsRef: await preloadQuery.toPromise(refsRef) };
+  },
   pendingComponent: CodeLayoutSkeleton,
 });
 
 function CodeLayout() {
   const { repo } = Route.useParams();
-  const { refsRef } = Route.useRouteContext();
+  const { refsRef } = Route.useLoaderData();
   const { data: refsData } = useReadQuery(refsRef);
   const refs = refsData?.repository?.refs;
 

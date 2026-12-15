@@ -35,16 +35,13 @@ const LABEL_URGENT: LabelData = { name: "urgent", color: { R: 255, G: 165, B: 0 
 
 function renderEditor(props: {
   currentLabels?: LabelData[];
-  validLabels?: LabelData[];
+  validLabels?: LabelData[] | undefined;
+  onRetry?: () => void;
   repo?: string;
   mocks?: MockedResponse<any, any>[];
 }) {
-  const {
-    currentLabels = [],
-    validLabels = [LABEL_BUG, LABEL_URGENT],
-    repo = "myrepo",
-    mocks = [],
-  } = props;
+  const { currentLabels = [], onRetry, repo = "myrepo", mocks = [] } = props;
+  const validLabels = "validLabels" in props ? props.validLabels : [LABEL_BUG, LABEL_URGENT];
 
   return render(
     <MockedProvider mocks={mocks} showWarnings={false}>
@@ -53,6 +50,7 @@ function renderEditor(props: {
           bugPrefix="bug1"
           currentLabels={currentLabels}
           validLabels={validLabels}
+          onRetry={onRetry}
           repo={repo}
         />
       </Suspense>
@@ -76,6 +74,20 @@ describe("LabelEditor — display", () => {
   it("shows no gear icon when validLabels is empty", () => {
     renderEditor({ validLabels: [] });
     expect(screen.queryByRole("button")).toBeNull();
+  });
+
+  it("only shows the current labels until the valid ones are loaded", () => {
+    renderEditor({ currentLabels: [LABEL_BUG], validLabels: undefined });
+    expect(screen.getByText("bug")).toBeInTheDocument();
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+
+  it("offers to load the valid labels again when that failed", () => {
+    const onRetry = vi.fn<() => void>();
+    renderEditor({ currentLabels: [LABEL_BUG], validLabels: undefined, onRetry });
+    expect(screen.getByText("bug")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(onRetry).toHaveBeenCalledOnce();
   });
 
   it('shows "None yet" when there are no current labels', () => {

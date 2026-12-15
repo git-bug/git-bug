@@ -40,7 +40,7 @@ export const Route = createFileRoute("/$repo/_boards/boards/$id")({
 // Board page (/:repo/boards/:id), using the whole width of the window. The
 // board itself is a placeholder for now.
 function RouteComponent() {
-  const { repo } = Route.useParams();
+  const { repo, id } = Route.useParams();
   const { boardListRef } = useLoaderData({ from: "/$repo/_boards" });
   const { boardDetailRef } = Route.useLoaderData();
   const { data } = useReadQuery(boardDetailRef);
@@ -48,7 +48,7 @@ function RouteComponent() {
 
   const board = data?.repository?.board;
   usePageTitle(board ? `${board.title} · Boards` : "Board not found");
-  const refetch = useRefetch(BOARD_DETAIL_QUERY);
+  const refetch = useRefetch(BOARD_DETAIL_QUERY, { repo, prefix: id }, "this board");
   useEntitiesChanged(repo, EntityType.Board, board ? [board.id] : [], refetch);
   const boards = boardsData?.repository?.allBoards;
 

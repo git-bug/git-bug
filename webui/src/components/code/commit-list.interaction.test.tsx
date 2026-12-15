@@ -77,12 +77,13 @@ function makeQueryMock(
 function renderList(
   props: { repo?: string; gitRef?: string; path?: string } = {},
   mocks: MockedResponse<any, any>[] = [],
+  // The cache has to be configured like the app's: without the Repository
+  // type policy Apollo cannot resolve the entity across pages, and re-issues
+  // the first query after every fetchMore.
+  cache = new InMemoryCache({ typePolicies }),
 ) {
   return render(
-    // The cache has to be configured like the app's: without the Repository
-    // type policy Apollo cannot resolve the entity across pages, and re-issues
-    // the first query after every fetchMore.
-    <MockedProvider mocks={mocks} showWarnings={false} cache={new InMemoryCache({ typePolicies })}>
+    <MockedProvider mocks={mocks} showWarnings={false} cache={cache}>
       <CommitList repo={props.repo ?? "myrepo"} gitRef={props.gitRef ?? "main"} path={props.path} />
     </MockedProvider>,
   );
@@ -109,6 +110,58 @@ describe("CommitList — error", () => {
     };
     renderList({}, [mock]);
     await waitFor(() => expect(screen.getByText(/connection refused/i)).toBeInTheDocument());
+  });
+});
+
+// ── Reloading ─────────────────────────────────────────────────────────────────
+
+describe("CommitList — reloading commits shown before", () => {
+  // The first page as loaded by an earlier visit.
+  function cachedPage() {
+    const cache = new InMemoryCache({ typePolicies });
+    cache.writeQuery({
+      query: CommitListDocument,
+      variables: { repo: "myrepo", ref: "main", path: null, after: null, first: PAGE_SIZE },
+      data: {
+        repository: {
+          __typename: "Repository",
+          name: "myrepo",
+          commits: {
+            __typename: "GitCommitConnection",
+            nodes: [makeCommit(1)],
+            pageInfo: { __typename: "PageInfo", hasNextPage: true, endCursor: "old-cursor" },
+          },
+        },
+      },
+    });
+    return cache;
+  }
+  const loadMore = () => screen.getByRole("button", { name: /load more commits/i });
+
+  it("keeps them when it fails", async () => {
+    const mock = {
+      request: { query: CommitListDocument, variables: vi.fn().mockReturnValue(true) },
+      error: new Error("connection refused"),
+    };
+    renderList({}, [mock], cachedPage());
+    expect(loadMore()).toBeDisabled();
+    await waitFor(() => expect(loadMore()).toBeEnabled());
+    expect(screen.getByText("Commit message 1")).toBeInTheDocument();
+    expect(screen.queryByText(/connection refused/i)).toBeNull();
+  });
+
+  it("only loads more after the reloaded page", async () => {
+    const { mock: reload } = makeQueryMock([makeCommit(2)], true, "new-cursor");
+    const { variablesMatcher, mock: more } = makeQueryMock([makeCommit(3)], false, null);
+    renderList({}, [reload, more], cachedPage());
+    expect(screen.getByText("Commit message 1")).toBeInTheDocument();
+    fireEvent.click(loadMore());
+    await screen.findByText("Commit message 2");
+    await waitFor(() => expect(loadMore()).toBeEnabled());
+    expect(variablesMatcher).not.toHaveBeenCalled();
+    fireEvent.click(loadMore());
+    await screen.findByText("Commit message 3");
+    expect(variablesMatcher).toHaveBeenCalledWith(expect.objectContaining({ after: "new-cursor" }));
   });
 });
 

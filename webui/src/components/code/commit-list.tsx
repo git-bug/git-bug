@@ -57,6 +57,7 @@ type MorePages = {
 
 export function CommitList({ repo, gitRef, path }: CommitListProps) {
   const { data, loading, error, fetchMore } = useQuery(COMMITS_QUERY, {
+    fetchPolicy: "cache-and-network",
     variables: { repo, ref: gitRef, path: path ?? null, after: null, first: PAGE_SIZE },
     skip: !gitRef,
   });
@@ -101,9 +102,10 @@ export function CommitList({ repo, gitRef, path }: CommitListProps) {
       .finally(() => setLoadingMore(false));
   }
 
-  if (loading) return <CommitListSkeleton />;
+  if (loading && !data) return <CommitListSkeleton />;
 
-  if (error) {
+  // failing to reload leaves the commits already shown
+  if (error && !data) {
     return (
       <div className="border-border text-destructive rounded-md border px-4 py-8 text-center text-sm">
         {error.message}
@@ -130,7 +132,8 @@ export function CommitList({ repo, gitRef, path }: CommitListProps) {
 
       {hasMore && (
         <div className="text-center">
-          <Button variant="outline" size="sm" onClick={loadMore} disabled={loadingMore}>
+          {/* while the first page reloads, the cursor may be of an outdated one */}
+          <Button variant="outline" size="sm" onClick={loadMore} disabled={loading || loadingMore}>
             {loadingMore ? "Loading…" : "Load more commits"}
           </Button>
         </div>
