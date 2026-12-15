@@ -3,7 +3,7 @@ import type { ResultOf } from "@graphql-typed-document-node/core";
 import { Link } from "@tanstack/react-router";
 import { formatDistanceToNow } from "date-fns";
 import { Tag, GitPullRequestClosed, Pencil, CircleDot } from "lucide-react";
-import { Fragment, useCallback, useEffect, useState } from "react";
+import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { Status } from "@/__generated__/enums";
 import { useFragment, type FragmentType } from "@/__generated__/fragment-masking";
@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { toastManager } from "@/components/ui/toast";
 import { useAuth } from "@/lib/auth";
+import { cn } from "@/lib/utils";
 
 // ── Sub-fragments ────────────────────────────────────────────────────────────
 
@@ -167,6 +168,12 @@ const DRAWN_ITEMS = new Set<TimelineNode["__typename"]>([
 interface TimelineProps {
   repo: string;
   timeline: FragmentType<typeof TIMELINE_ITEMS_FRAGMENT>;
+  pagination?: {
+    opening: FragmentType<typeof TIMELINE_ITEMS_FRAGMENT>;
+    totalCount: number;
+    /** Between the opening and recent activity, until the gap closes. */
+    gap: React.ReactElement | null;
+  };
 }
 
 // Ordered sequence of events on a bug: comments (create and add-comment) and
@@ -174,25 +181,55 @@ interface TimelineProps {
 // support inline editing for the logged-in user.  The changes others make
 // while it is shown are announced by a toast and highlighted; mount it with
 // the bug id as key, so that another bug doesn't count as changes.
-export function Timeline({ repo, timeline }: TimelineProps) {
-  const data = useFragment(TIMELINE_ITEMS_FRAGMENT, timeline);
-  const nodes = data.nodes.filter((item) => DRAWN_ITEMS.has(item.__typename));
-  const highlights = useTimelineChanges(repo, nodes);
+export function Timeline({ repo, timeline, pagination }: TimelineProps) {
+  const recent = useFragment(TIMELINE_ITEMS_FRAGMENT, timeline).nodes;
+  const start = useFragment(TIMELINE_ITEMS_FRAGMENT, pagination?.opening)?.nodes ?? [];
+  const openingIds = new Set(start.map((item) => item.id));
+  const nodes = [...start, ...recent.filter((item) => !openingIds.has(item.id))];
+  const lastOpening = start.findLast((item) => DRAWN_ITEMS.has(item.__typename));
+  const { highlights, revealed } = useTimelineChanges(
+    repo,
+    nodes,
+    pagination?.totalCount ?? nodes.length,
+  );
+  const firstRevealed = revealed.values().next().value;
+  const firstRevealedRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    // When the divider moves or disappears, keep keyboard readers at the
+    // first newly visible event without scrolling the page.
+    if (firstRevealed && document.activeElement === document.body) {
+      firstRevealedRef.current?.focus({ preventScroll: true });
+    }
+  }, [firstRevealed]);
 
   return (
     <div className="space-y-4">
-      {nodes.map((item) => (
-        <div key={item.id} id={timelineItemId(item.id)} className="relative">
-          <TimelineItem item={item} repo={repo} />
-          {highlights.has(item.id) && (
-            // keyed by the times played, so that replaying restarts the animation
+      {nodes
+        .filter((item) => DRAWN_ITEMS.has(item.__typename))
+        .map((item) => (
+          <Fragment key={item.id}>
             <div
-              key={highlights.get(item.id)}
-              className="animate-highlight pointer-events-none absolute -inset-1 rounded-md"
-            />
-          )}
-        </div>
-      ))}
+              id={timelineItemId(item.id)}
+              className={cn(
+                "relative",
+                revealed.has(item.id) &&
+                  "animate-in fade-in duration-300 ease-out motion-reduce:animate-none",
+              )}
+              ref={item.id === firstRevealed ? firstRevealedRef : undefined}
+              tabIndex={item.id === firstRevealed ? -1 : undefined}
+            >
+              <TimelineItem item={item} repo={repo} />
+              {highlights.has(item.id) && (
+                // keyed by the times played, so that replaying restarts the animation
+                <div
+                  key={highlights.get(item.id)}
+                  className="animate-highlight pointer-events-none absolute -inset-1 rounded-md"
+                />
+              )}
+            </div>
+            {item.id === lastOpening?.id && pagination?.gap}
+          </Fragment>
+        ))}
     </div>
   );
 }
@@ -267,18 +304,20 @@ function describeChange(item: TimelineNode, edited: boolean) {
 // them with a toast, and returns the changed items to highlight, as the times
 // their highlight played by item id.  The highlight plays on each change, and
 // again when the toast's action brings the items into view.  The user's own
-// changes go unannounced.
-function useTimelineChanges(repo: string, nodes: TimelineNode[]) {
+// changes go unannounced. Earlier activity fades in silently.
+function useTimelineChanges(repo: string, nodes: TimelineNode[], totalCount: number) {
   const { user } = useAuth(repo);
   const keys = nodes.map(changeKey);
   const signature = keys.join(" ");
 
   // compared by signature: the nodes may be new objects for the same content
-  const [shown, setShown] = useState({
+  const [shown, setShown] = useState(() => ({
     signature,
+    totalCount,
     keys: new Set(keys),
     ids: new Set(nodes.map((n) => n.id)),
-  });
+    revealed: new Set<string>(),
+  }));
   const [highlights, setHighlights] = useState<ReadonlyMap<string, number>>(new Map());
   const play = useCallback((ids: string[]) => {
     setHighlights((prev) => {
@@ -288,11 +327,27 @@ function useTimelineChanges(repo: string, nodes: TimelineNode[]) {
     });
   }, []);
   const [announced, setAnnounced] = useState<{ ids: string[]; messages: string[] } | null>(null);
-  if (signature !== shown.signature) {
-    const changed = nodes.filter(
-      (n) => !shown.keys.has(changeKey(n)) && changeAuthor(n).id !== user?.id,
-    );
-    setShown({ signature, keys: new Set(keys), ids: new Set(nodes.map((n) => n.id)) });
+  if (signature !== shown.signature || totalCount !== shown.totalCount) {
+    // Older pages can arrive together with new events. Only the increase in
+    // the full timeline count represents appends. Edits keep their item id.
+    const firstNew = nodes.length - (totalCount - shown.totalCount);
+    const revealed = new Set<string>();
+    const changed: TimelineNode[] = [];
+    for (const [index, item] of nodes.entries()) {
+      if (!DRAWN_ITEMS.has(item.__typename) || shown.keys.has(changeKey(item))) continue;
+      if (index < firstNew && !shown.ids.has(item.id)) {
+        revealed.add(item.id);
+      } else if (changeAuthor(item).id !== user?.id) {
+        changed.push(item);
+      }
+    }
+    setShown({
+      signature,
+      totalCount,
+      keys: new Set(keys),
+      ids: new Set(nodes.map((n) => n.id)),
+      revealed,
+    });
     if (changed.length > 0) {
       play(changed.map((n) => n.id));
       setAnnounced({
@@ -328,7 +383,7 @@ function useTimelineChanges(repo: string, nodes: TimelineNode[]) {
     [],
   );
 
-  return highlights;
+  return { highlights, revealed: shown.revealed };
 }
 
 // ── Comment items ────────────────────────────────────────────────────────────
