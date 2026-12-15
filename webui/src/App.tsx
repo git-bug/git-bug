@@ -1,6 +1,6 @@
 import { createRouter, RouterProvider } from "@tanstack/react-router";
 
-import { preloadQuery } from "@/lib/apollo";
+import { client, preloadQuery } from "@/lib/apollo";
 
 import { routeTree } from "./routeTree.gen";
 
@@ -11,7 +11,7 @@ const router = createRouter({
   // never stands in for the fetch on arrival
   defaultPreloadStaleTime: 0,
   scrollRestoration: true,
-  context: { preloadQuery },
+  context: { client, preloadQuery },
 });
 
 declare module "@tanstack/react-router" {

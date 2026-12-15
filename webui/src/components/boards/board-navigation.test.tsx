@@ -43,7 +43,7 @@ function renderRepo(titles: string[], path: string) {
   const router = createRouter({
     routeTree,
     history: createMemoryHistory({ initialEntries: [path] }),
-    context: { preloadQuery: createQueryPreloader(client) },
+    context: { client, preloadQuery: createQueryPreloader(client) },
   });
   render(
     <ApolloProvider client={client}>
