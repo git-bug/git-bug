@@ -17,6 +17,11 @@ extend type Mutation {
     bugStatusClose(input: BugStatusCloseInput!): BugStatusClosePayload!
     """Change a bug's title"""
     bugSetTitle(input: BugSetTitleInput!): BugSetTitlePayload!
+    """Add or remove assignees of a bug: the identities in charge of it."""
+    bugChangeAssignees(input: BugChangeAssigneesInput!): BugChangeAssigneesPayload!
+    """Add or remove dependencies of a bug: other bugs that must be finished before
+    it can proceed."""
+    bugChangeDependencies(input: BugChangeDependenciesInput!): BugChangeDependenciesPayload!
 }
 
 input BugCreateInput {
@@ -151,8 +156,8 @@ type BugChangeLabelPayload {
     clientMutationId: String
     """The affected bug."""
     bug: Bug!
-    """The resulting operation."""
-    operation: BugLabelChangeOperation!
+    """The resulting operation. Null when nothing changed."""
+    operation: BugLabelChangeOperation
     """The effect each source label had."""
     results: [LabelChangeResult]!
 }
@@ -211,4 +216,92 @@ type BugSetTitlePayload {
     bug: Bug!
     """The resulting operation"""
     operation: BugSetTitleOperation!
+}
+
+input BugChangeAssigneesInput {
+    """A unique identifier for the client performing the mutation."""
+    clientMutationId: String
+    """The name of the repository. If not set, the default repository is used."""
+    repoRef: String
+    """The bug ID's prefix."""
+    prefix: String!
+    """The prefixes of the IDs of the identities to assign, among the identities of
+    the repository."""
+    added: [String!]
+    """The prefixes of the IDs of the identities to unassign, among the assignees of
+    the bug first, for one that isn't in the repository, then among the identities
+    of the repository."""
+    removed: [String!]
+}
+
+type BugChangeAssigneesPayload {
+    """A unique identifier for the client performing the mutation."""
+    clientMutationId: String
+    """The affected bug."""
+    bug: Bug!
+    """The resulting operation. Null when nothing changed."""
+    operation: BugAssigneeChangeOperation
+    """The effect each identity had: those added, then those removed, in the order
+    given."""
+    results: [AssigneeChangeResult!]!
+}
+
+enum AssigneeChangeStatus {
+    ADDED
+    REMOVED
+    DUPLICATE_IN_OP
+    ALREADY_ASSIGNED
+    NOT_ASSIGNED
+}
+
+type AssigneeChangeResult {
+    """The identifier of the identity."""
+    id: ID! @goField(name: "Assignee")
+    """The effect this identity had."""
+    status: AssigneeChangeStatus!
+}
+
+input BugChangeDependenciesInput {
+    """A unique identifier for the client performing the mutation."""
+    clientMutationId: String
+    """The name of the repository. If not set, the default repository is used."""
+    repoRef: String
+    """The bug ID's prefix."""
+    prefix: String!
+    """The prefixes of the IDs of the bugs to depend on, among the bugs of the
+    repository."""
+    added: [String!]
+    """The prefixes of the IDs of the bugs to no longer depend on, among the
+    dependencies of the bug first, for one that isn't in the repository, then among
+    the bugs of the repository."""
+    removed: [String!]
+}
+
+type BugChangeDependenciesPayload {
+    """A unique identifier for the client performing the mutation."""
+    clientMutationId: String
+    """The affected bug."""
+    bug: Bug!
+    """The resulting operation. Null when nothing changed."""
+    operation: BugDependencyChangeOperation
+    """The effect each bug had: those added, then those removed, in the order
+    given."""
+    results: [DependencyChangeResult!]!
+}
+
+enum DependencyChangeStatus {
+    ADDED
+    REMOVED
+    DUPLICATE_IN_OP
+    ALREADY_SET
+    NOT_SET
+    """The bug itself, which it can't depend on."""
+    SELF
+}
+
+type DependencyChangeResult {
+    """The identifier of the bug."""
+    id: ID! @goField(name: "Dependency")
+    """The effect this bug had."""
+    status: DependencyChangeStatus!
 }

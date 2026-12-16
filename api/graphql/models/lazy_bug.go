@@ -28,6 +28,10 @@ type BugWrapper interface {
 	CreatedAt() time.Time
 	Timeline(ctx context.Context) ([]bug.TimelineItem, error)
 	Operations(ctx context.Context) ([]dag.Operation, error)
+	// Assignees returns the ids of the assignees of the bug, sorted.
+	Assignees() []entity.Id
+	// Dependencies returns the ids of the dependencies of the bug, sorted.
+	Dependencies() []entity.Id
 
 	// Repo is the repository the bug comes from, see the package documentation.
 	Repo() *cache.RepoCache
@@ -158,6 +162,14 @@ func (lb *lazyBug) Operations(ctx context.Context) ([]dag.Operation, error) {
 	return lb.snap.Operations, nil
 }
 
+func (lb *lazyBug) Assignees() []entity.Id {
+	return lb.excerpt.Assignees
+}
+
+func (lb *lazyBug) Dependencies() []entity.Id {
+	return lb.excerpt.Dependencies
+}
+
 func (lb *lazyBug) Repo() *cache.RepoCache {
 	return lb.cache
 }
@@ -230,6 +242,14 @@ func (l *loadedBug) Timeline(ctx context.Context) ([]bug.TimelineItem, error) {
 
 func (l *loadedBug) Operations(ctx context.Context) ([]dag.Operation, error) {
 	return l.Snapshot.Operations, nil
+}
+
+func (l *loadedBug) Assignees() []entity.Id {
+	return l.Snapshot.Assignees
+}
+
+func (l *loadedBug) Dependencies() []entity.Id {
+	return l.Snapshot.Dependencies
 }
 
 func (l *loadedBug) Repo() *cache.RepoCache {

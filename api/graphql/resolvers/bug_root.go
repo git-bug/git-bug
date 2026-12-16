@@ -6,20 +6,28 @@ import (
 
 type bugRootSubResolver struct{}
 
+func (bugRootSubResolver) BugAssignee() graph.BugAssigneeResolver {
+	return &bugAssigneeResolver{}
+}
+
+func (bugRootSubResolver) BugDependency() graph.BugDependencyResolver {
+	return &bugDependencyResolver{}
+}
+
+func (bugRootSubResolver) BugDependencyChangeOperation() graph.BugDependencyChangeOperationResolver {
+	return &bugDependencyChangeOperationResolver{}
+}
+
+func (bugRootSubResolver) BugDependencyChangeTimelineItem() graph.BugDependencyChangeTimelineItemResolver {
+	return &bugDependencyChangeTimelineItem{}
+}
+
 func (bugRootSubResolver) BugAddCommentOperation() graph.BugAddCommentOperationResolver {
 	return &bugAddCommentOperationResolver{}
 }
 
 func (bugRootSubResolver) BugAddCommentTimelineItem() graph.BugAddCommentTimelineItemResolver {
 	return &bugAddCommentTimelineItemResolver{}
-}
-
-func (bugRootSubResolver) BugAddDependencyOperation() graph.BugAddDependencyOperationResolver {
-	return &bugAddDependencyOperationResolver{}
-}
-
-func (bugRootSubResolver) BugAddDependencyTimelineItem() graph.BugAddDependencyTimelineItemResolver {
-	return &bugAddDependencyTimelineItem{}
 }
 
 func (bugRootSubResolver) BugAssigneeChangeOperation() graph.BugAssigneeChangeOperationResolver {
@@ -56,14 +64,6 @@ func (bugRootSubResolver) BugLabelChangeOperation() graph.BugLabelChangeOperatio
 
 func (r bugRootSubResolver) BugLabelChangeTimelineItem() graph.BugLabelChangeTimelineItemResolver {
 	return &bugLabelChangeTimelineItem{}
-}
-
-func (bugRootSubResolver) BugRemoveDependencyOperation() graph.BugRemoveDependencyOperationResolver {
-	return &bugRemoveDependencyOperationResolver{}
-}
-
-func (bugRootSubResolver) BugRemoveDependencyTimelineItem() graph.BugRemoveDependencyTimelineItemResolver {
-	return &bugRemoveDependencyTimelineItem{}
 }
 
 func (bugRootSubResolver) BugSetStatusOperation() graph.BugSetStatusOperationResolver {

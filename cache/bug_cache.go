@@ -94,30 +94,17 @@ func (c *BugCache) ChangeAssigneesRaw(author identity.Interface, unixTime int64,
 	return bug.ChangeAssignees(c, author, unixTime, added, removed, metadata)
 }
 
-func (c *BugCache) AddDependency(ctx context.Context, dependency entity.Id) (*bug.AddDependencyOperation, error) {
+func (c *BugCache) ChangeDependencies(ctx context.Context, added []entity.Id, removed []entity.Id) ([]bug.DependencyChangeResult, *bug.DependencyChangeOperation, error) {
 	author, err := c.getUserIdentity(ctx)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
-	return c.AddDependencyRaw(author, time.Now().Unix(), dependency, nil)
+	return c.ChangeDependenciesRaw(author, time.Now().Unix(), added, removed, nil)
 }
 
-func (c *BugCache) AddDependencyRaw(author identity.Interface, unixTime int64, dependency entity.Id, metadata map[string]string) (*bug.AddDependencyOperation, error) {
-	return bug.AddDependency(c, author, unixTime, dependency, metadata)
-}
-
-func (c *BugCache) RemoveDependency(ctx context.Context, dependency entity.Id) (*bug.RemoveDependencyOperation, error) {
-	author, err := c.getUserIdentity(ctx)
-	if err != nil {
-		return nil, err
-	}
-
-	return c.RemoveDependencyRaw(author, time.Now().Unix(), dependency, nil)
-}
-
-func (c *BugCache) RemoveDependencyRaw(author identity.Interface, unixTime int64, dependency entity.Id, metadata map[string]string) (*bug.RemoveDependencyOperation, error) {
-	return bug.RemoveDependency(c, author, unixTime, dependency, metadata)
+func (c *BugCache) ChangeDependenciesRaw(author identity.Interface, unixTime int64, added []entity.Id, removed []entity.Id, metadata map[string]string) ([]bug.DependencyChangeResult, *bug.DependencyChangeOperation, error) {
+	return bug.ChangeDependencies(c, author, unixTime, added, removed, metadata)
 }
 
 func (c *BugCache) Open(ctx context.Context) (*bug.SetStatusOperation, error) {

@@ -39,5 +39,5 @@ func runBugLabelNew(env *execenv.Env, args []string) error {
 		return err
 	}
 
-	return b.Commit(env.Ctx)
+	return b.CommitAsNeeded(env.Ctx)
 }

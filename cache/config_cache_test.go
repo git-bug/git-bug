@@ -423,8 +423,10 @@ func TestConfigJudgesBugs(t *testing.T) {
 			{Label: "bug", Status: bug.LabelChangeAdded},
 			{Label: "wontfix", Status: bug.LabelChangeNotAllowed},
 		}, results)
-		_, _, err = b.ChangeLabels(t.Context(), []string{"wontfix"}, nil)
-		require.Error(t, err)
+		results, op, err := b.ChangeLabels(t.Context(), []string{"wontfix"}, nil)
+		require.NoError(t, err)
+		require.Equal(t, []bug.LabelChangeResult{{Label: "wontfix", Status: bug.LabelChangeNotAllowed}}, results)
+		require.Nil(t, op)
 		// or left out once written, as by an import
 		_, err = b.ForceChangeLabels(t.Context(), []string{"forced"}, nil)
 		require.NoError(t, err)

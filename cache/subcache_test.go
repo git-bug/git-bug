@@ -183,7 +183,7 @@ func TestSubCacheDerived(t *testing.T) {
 		require.NoError(t, err)
 		_, _, err = b.ChangeAssignees(t.Context(), []entity.Id{other.Id()}, nil)
 		require.NoError(t, err)
-		_, err = b.AddDependency(t.Context(), entity.DeriveId([]byte("a dependency")))
+		_, _, err = b.ChangeDependencies(t.Context(), []entity.Id{entity.DeriveId([]byte("a dependency"))}, nil)
 		require.NoError(t, err)
 		_, err = b.Close(t.Context())
 		require.NoError(t, err)

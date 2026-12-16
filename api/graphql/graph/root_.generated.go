@@ -45,19 +45,19 @@ type ResolverRoot interface {
 	Bug() BugResolver
 	BugAddCommentOperation() BugAddCommentOperationResolver
 	BugAddCommentTimelineItem() BugAddCommentTimelineItemResolver
-	BugAddDependencyOperation() BugAddDependencyOperationResolver
-	BugAddDependencyTimelineItem() BugAddDependencyTimelineItemResolver
+	BugAssignee() BugAssigneeResolver
 	BugAssigneeChangeOperation() BugAssigneeChangeOperationResolver
 	BugAssigneeChangeTimelineItem() BugAssigneeChangeTimelineItemResolver
 	BugComment() BugCommentResolver
 	BugCommentHistoryStep() BugCommentHistoryStepResolver
 	BugCreateOperation() BugCreateOperationResolver
 	BugCreateTimelineItem() BugCreateTimelineItemResolver
+	BugDependency() BugDependencyResolver
+	BugDependencyChangeOperation() BugDependencyChangeOperationResolver
+	BugDependencyChangeTimelineItem() BugDependencyChangeTimelineItemResolver
 	BugEditCommentOperation() BugEditCommentOperationResolver
 	BugLabelChangeOperation() BugLabelChangeOperationResolver
 	BugLabelChangeTimelineItem() BugLabelChangeTimelineItemResolver
-	BugRemoveDependencyOperation() BugRemoveDependencyOperationResolver
-	BugRemoveDependencyTimelineItem() BugRemoveDependencyTimelineItemResolver
 	BugSetMetadataOperation() BugSetMetadataOperationResolver
 	BugSetStatusOperation() BugSetStatusOperationResolver
 	BugSetStatusTimelineItem() BugSetStatusTimelineItemResolver
@@ -80,6 +80,11 @@ type DirectiveRoot struct {
 }
 
 type ComplexityRoot struct {
+	AssigneeChangeResult struct {
+		Assignee func(childComplexity int) int
+		Status   func(childComplexity int) int
+	}
+
 	Board struct {
 		Actors             func(childComplexity int, after *string, before *string, first *int, last *int) int
 		Columns            func(childComplexity int) int
@@ -343,16 +348,20 @@ type ComplexityRoot struct {
 
 	Bug struct {
 		Actors       func(childComplexity int, after *string, before *string, first *int, last *int) int
+		Assignees    func(childComplexity int) int
 		Author       func(childComplexity int) int
 		Boards       func(childComplexity int, after *string, before *string, first *int, last *int) int
 		Comments     func(childComplexity int, after *string, before *string, first *int, last *int) int
 		CreatedAt    func(childComplexity int) int
+		Dependencies func(childComplexity int) int
+		Dependents   func(childComplexity int, after *string, before *string, first *int, last *int) int
 		HumanID      func(childComplexity int) int
 		Id           func(childComplexity int) int
 		Labels       func(childComplexity int) int
 		LastEdit     func(childComplexity int) int
 		Operations   func(childComplexity int, after *string, before *string, first *int, last *int) int
 		Participants func(childComplexity int, after *string, before *string, first *int, last *int) int
+		Ready        func(childComplexity int) int
 		Status       func(childComplexity int) int
 		Timeline     func(childComplexity int, after *string, before *string, first *int, last *int) int
 		Title        func(childComplexity int) int
@@ -398,18 +407,9 @@ type ComplexityRoot struct {
 		MessageIsEmpty func(childComplexity int) int
 	}
 
-	BugAddDependencyOperation struct {
-		Author     func(childComplexity int) int
-		Dependency func(childComplexity int) int
-		Id         func(childComplexity int) int
-		Time       func(childComplexity int) int
-	}
-
-	BugAddDependencyTimelineItem struct {
-		Author     func(childComplexity int) int
-		CombinedId func(childComplexity int) int
-		Date       func(childComplexity int) int
-		Dependency func(childComplexity int) int
+	BugAssignee struct {
+		Id       func(childComplexity int) int
+		Identity func(childComplexity int) int
 	}
 
 	BugAssigneeChangeOperation struct {
@@ -426,6 +426,20 @@ type ComplexityRoot struct {
 		CombinedId func(childComplexity int) int
 		Date       func(childComplexity int) int
 		Removed    func(childComplexity int) int
+	}
+
+	BugChangeAssigneesPayload struct {
+		Bug              func(childComplexity int) int
+		ClientMutationID func(childComplexity int) int
+		Operation        func(childComplexity int) int
+		Results          func(childComplexity int) int
+	}
+
+	BugChangeDependenciesPayload struct {
+		Bug              func(childComplexity int) int
+		ClientMutationID func(childComplexity int) int
+		Operation        func(childComplexity int) int
+		Results          func(childComplexity int) int
 	}
 
 	BugChangeLabelPayload struct {
@@ -494,6 +508,27 @@ type ComplexityRoot struct {
 		MessageIsEmpty func(childComplexity int) int
 	}
 
+	BugDependency struct {
+		Bug func(childComplexity int) int
+		Id  func(childComplexity int) int
+	}
+
+	BugDependencyChangeOperation struct {
+		Added   func(childComplexity int) int
+		Author  func(childComplexity int) int
+		Id      func(childComplexity int) int
+		Removed func(childComplexity int) int
+		Time    func(childComplexity int) int
+	}
+
+	BugDependencyChangeTimelineItem struct {
+		Added      func(childComplexity int) int
+		Author     func(childComplexity int) int
+		CombinedId func(childComplexity int) int
+		Date       func(childComplexity int) int
+		Removed    func(childComplexity int) int
+	}
+
 	BugEdge struct {
 		Cursor func(childComplexity int) int
 		Node   func(childComplexity int) int
@@ -528,20 +563,6 @@ type ComplexityRoot struct {
 		CombinedId func(childComplexity int) int
 		Date       func(childComplexity int) int
 		Removed    func(childComplexity int) int
-	}
-
-	BugRemoveDependencyOperation struct {
-		Author     func(childComplexity int) int
-		Dependency func(childComplexity int) int
-		Id         func(childComplexity int) int
-		Time       func(childComplexity int) int
-	}
-
-	BugRemoveDependencyTimelineItem struct {
-		Author     func(childComplexity int) int
-		CombinedId func(childComplexity int) int
-		Date       func(childComplexity int) int
-		Dependency func(childComplexity int) int
 	}
 
 	BugSetMetadataOperation struct {
@@ -621,6 +642,11 @@ type ComplexityRoot struct {
 		B func(childComplexity int) int
 		G func(childComplexity int) int
 		R func(childComplexity int) int
+	}
+
+	DependencyChangeResult struct {
+		Dependency func(childComplexity int) int
+		Status     func(childComplexity int) int
 	}
 
 	EntityChange struct {
@@ -780,6 +806,8 @@ type ComplexityRoot struct {
 		BugAddComment          func(childComplexity int, input models.BugAddCommentInput) int
 		BugAddCommentAndClose  func(childComplexity int, input models.BugAddCommentAndCloseInput) int
 		BugAddCommentAndReopen func(childComplexity int, input models.BugAddCommentAndReopenInput) int
+		BugChangeAssignees     func(childComplexity int, input models.BugChangeAssigneesInput) int
+		BugChangeDependencies  func(childComplexity int, input models.BugChangeDependenciesInput) int
 		BugChangeLabels        func(childComplexity int, input models.BugChangeLabelInput) int
 		BugCreate              func(childComplexity int, input models.BugCreateInput) int
 		BugEditComment         func(childComplexity int, input models.BugEditCommentInput) int
@@ -862,6 +890,19 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 	ec := newExecutionContext(nil, e, nil)
 	_ = ec
 	switch typeName + "." + field {
+
+	case "AssigneeChangeResult.id":
+		if e.ComplexityRoot.AssigneeChangeResult.Assignee == nil {
+			break
+		}
+
+		return e.ComplexityRoot.AssigneeChangeResult.Assignee(childComplexity), true
+	case "AssigneeChangeResult.status":
+		if e.ComplexityRoot.AssigneeChangeResult.Status == nil {
+			break
+		}
+
+		return e.ComplexityRoot.AssigneeChangeResult.Status(childComplexity), true
 
 	case "Board.actors":
 		if e.ComplexityRoot.Board.Actors == nil {
@@ -1853,6 +1894,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Bug.Actors(childComplexity, args["after"].(*string), args["before"].(*string), args["first"].(*int), args["last"].(*int)), true
+	case "Bug.assignees":
+		if e.ComplexityRoot.Bug.Assignees == nil {
+			break
+		}
+
+		return e.ComplexityRoot.Bug.Assignees(childComplexity), true
 	case "Bug.author":
 		if e.ComplexityRoot.Bug.Author == nil {
 			break
@@ -1887,6 +1934,23 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Bug.CreatedAt(childComplexity), true
+	case "Bug.dependencies":
+		if e.ComplexityRoot.Bug.Dependencies == nil {
+			break
+		}
+
+		return e.ComplexityRoot.Bug.Dependencies(childComplexity), true
+	case "Bug.dependents":
+		if e.ComplexityRoot.Bug.Dependents == nil {
+			break
+		}
+
+		args, err := ec.field_Bug_dependents_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Bug.Dependents(childComplexity, args["after"].(*string), args["before"].(*string), args["first"].(*int), args["last"].(*int)), true
 	case "Bug.humanId":
 		if e.ComplexityRoot.Bug.HumanID == nil {
 			break
@@ -1933,6 +1997,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Bug.Participants(childComplexity, args["after"].(*string), args["before"].(*string), args["first"].(*int), args["last"].(*int)), true
+	case "Bug.ready":
+		if e.ComplexityRoot.Bug.Ready == nil {
+			break
+		}
+
+		return e.ComplexityRoot.Bug.Ready(childComplexity), true
 	case "Bug.status":
 		if e.ComplexityRoot.Bug.Status == nil {
 			break
@@ -2112,55 +2182,18 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 
 		return e.ComplexityRoot.BugAddCommentTimelineItem.MessageIsEmpty(childComplexity), true
 
-	case "BugAddDependencyOperation.author":
-		if e.ComplexityRoot.BugAddDependencyOperation.Author == nil {
+	case "BugAssignee.id":
+		if e.ComplexityRoot.BugAssignee.Id == nil {
 			break
 		}
 
-		return e.ComplexityRoot.BugAddDependencyOperation.Author(childComplexity), true
-	case "BugAddDependencyOperation.dependencyId":
-		if e.ComplexityRoot.BugAddDependencyOperation.Dependency == nil {
+		return e.ComplexityRoot.BugAssignee.Id(childComplexity), true
+	case "BugAssignee.identity":
+		if e.ComplexityRoot.BugAssignee.Identity == nil {
 			break
 		}
 
-		return e.ComplexityRoot.BugAddDependencyOperation.Dependency(childComplexity), true
-	case "BugAddDependencyOperation.id":
-		if e.ComplexityRoot.BugAddDependencyOperation.Id == nil {
-			break
-		}
-
-		return e.ComplexityRoot.BugAddDependencyOperation.Id(childComplexity), true
-	case "BugAddDependencyOperation.date":
-		if e.ComplexityRoot.BugAddDependencyOperation.Time == nil {
-			break
-		}
-
-		return e.ComplexityRoot.BugAddDependencyOperation.Time(childComplexity), true
-
-	case "BugAddDependencyTimelineItem.author":
-		if e.ComplexityRoot.BugAddDependencyTimelineItem.Author == nil {
-			break
-		}
-
-		return e.ComplexityRoot.BugAddDependencyTimelineItem.Author(childComplexity), true
-	case "BugAddDependencyTimelineItem.id":
-		if e.ComplexityRoot.BugAddDependencyTimelineItem.CombinedId == nil {
-			break
-		}
-
-		return e.ComplexityRoot.BugAddDependencyTimelineItem.CombinedId(childComplexity), true
-	case "BugAddDependencyTimelineItem.date":
-		if e.ComplexityRoot.BugAddDependencyTimelineItem.Date == nil {
-			break
-		}
-
-		return e.ComplexityRoot.BugAddDependencyTimelineItem.Date(childComplexity), true
-	case "BugAddDependencyTimelineItem.dependencyId":
-		if e.ComplexityRoot.BugAddDependencyTimelineItem.Dependency == nil {
-			break
-		}
-
-		return e.ComplexityRoot.BugAddDependencyTimelineItem.Dependency(childComplexity), true
+		return e.ComplexityRoot.BugAssignee.Identity(childComplexity), true
 
 	case "BugAssigneeChangeOperation.addedIds":
 		if e.ComplexityRoot.BugAssigneeChangeOperation.Added == nil {
@@ -2223,6 +2256,56 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.BugAssigneeChangeTimelineItem.Removed(childComplexity), true
+
+	case "BugChangeAssigneesPayload.bug":
+		if e.ComplexityRoot.BugChangeAssigneesPayload.Bug == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BugChangeAssigneesPayload.Bug(childComplexity), true
+	case "BugChangeAssigneesPayload.clientMutationId":
+		if e.ComplexityRoot.BugChangeAssigneesPayload.ClientMutationID == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BugChangeAssigneesPayload.ClientMutationID(childComplexity), true
+	case "BugChangeAssigneesPayload.operation":
+		if e.ComplexityRoot.BugChangeAssigneesPayload.Operation == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BugChangeAssigneesPayload.Operation(childComplexity), true
+	case "BugChangeAssigneesPayload.results":
+		if e.ComplexityRoot.BugChangeAssigneesPayload.Results == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BugChangeAssigneesPayload.Results(childComplexity), true
+
+	case "BugChangeDependenciesPayload.bug":
+		if e.ComplexityRoot.BugChangeDependenciesPayload.Bug == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BugChangeDependenciesPayload.Bug(childComplexity), true
+	case "BugChangeDependenciesPayload.clientMutationId":
+		if e.ComplexityRoot.BugChangeDependenciesPayload.ClientMutationID == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BugChangeDependenciesPayload.ClientMutationID(childComplexity), true
+	case "BugChangeDependenciesPayload.operation":
+		if e.ComplexityRoot.BugChangeDependenciesPayload.Operation == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BugChangeDependenciesPayload.Operation(childComplexity), true
+	case "BugChangeDependenciesPayload.results":
+		if e.ComplexityRoot.BugChangeDependenciesPayload.Results == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BugChangeDependenciesPayload.Results(childComplexity), true
 
 	case "BugChangeLabelPayload.bug":
 		if e.ComplexityRoot.BugChangeLabelPayload.Bug == nil {
@@ -2467,6 +2550,81 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 
 		return e.ComplexityRoot.BugCreateTimelineItem.MessageIsEmpty(childComplexity), true
 
+	case "BugDependency.bug":
+		if e.ComplexityRoot.BugDependency.Bug == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BugDependency.Bug(childComplexity), true
+	case "BugDependency.id":
+		if e.ComplexityRoot.BugDependency.Id == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BugDependency.Id(childComplexity), true
+
+	case "BugDependencyChangeOperation.addedIds":
+		if e.ComplexityRoot.BugDependencyChangeOperation.Added == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BugDependencyChangeOperation.Added(childComplexity), true
+	case "BugDependencyChangeOperation.author":
+		if e.ComplexityRoot.BugDependencyChangeOperation.Author == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BugDependencyChangeOperation.Author(childComplexity), true
+	case "BugDependencyChangeOperation.id":
+		if e.ComplexityRoot.BugDependencyChangeOperation.Id == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BugDependencyChangeOperation.Id(childComplexity), true
+	case "BugDependencyChangeOperation.removedIds":
+		if e.ComplexityRoot.BugDependencyChangeOperation.Removed == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BugDependencyChangeOperation.Removed(childComplexity), true
+	case "BugDependencyChangeOperation.date":
+		if e.ComplexityRoot.BugDependencyChangeOperation.Time == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BugDependencyChangeOperation.Time(childComplexity), true
+
+	case "BugDependencyChangeTimelineItem.addedIds":
+		if e.ComplexityRoot.BugDependencyChangeTimelineItem.Added == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BugDependencyChangeTimelineItem.Added(childComplexity), true
+	case "BugDependencyChangeTimelineItem.author":
+		if e.ComplexityRoot.BugDependencyChangeTimelineItem.Author == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BugDependencyChangeTimelineItem.Author(childComplexity), true
+	case "BugDependencyChangeTimelineItem.id":
+		if e.ComplexityRoot.BugDependencyChangeTimelineItem.CombinedId == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BugDependencyChangeTimelineItem.CombinedId(childComplexity), true
+	case "BugDependencyChangeTimelineItem.date":
+		if e.ComplexityRoot.BugDependencyChangeTimelineItem.Date == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BugDependencyChangeTimelineItem.Date(childComplexity), true
+	case "BugDependencyChangeTimelineItem.removedIds":
+		if e.ComplexityRoot.BugDependencyChangeTimelineItem.Removed == nil {
+			break
+		}
+
+		return e.ComplexityRoot.BugDependencyChangeTimelineItem.Removed(childComplexity), true
+
 	case "BugEdge.cursor":
 		if e.ComplexityRoot.BugEdge.Cursor == nil {
 			break
@@ -2597,56 +2755,6 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.BugLabelChangeTimelineItem.Removed(childComplexity), true
-
-	case "BugRemoveDependencyOperation.author":
-		if e.ComplexityRoot.BugRemoveDependencyOperation.Author == nil {
-			break
-		}
-
-		return e.ComplexityRoot.BugRemoveDependencyOperation.Author(childComplexity), true
-	case "BugRemoveDependencyOperation.dependencyId":
-		if e.ComplexityRoot.BugRemoveDependencyOperation.Dependency == nil {
-			break
-		}
-
-		return e.ComplexityRoot.BugRemoveDependencyOperation.Dependency(childComplexity), true
-	case "BugRemoveDependencyOperation.id":
-		if e.ComplexityRoot.BugRemoveDependencyOperation.Id == nil {
-			break
-		}
-
-		return e.ComplexityRoot.BugRemoveDependencyOperation.Id(childComplexity), true
-	case "BugRemoveDependencyOperation.date":
-		if e.ComplexityRoot.BugRemoveDependencyOperation.Time == nil {
-			break
-		}
-
-		return e.ComplexityRoot.BugRemoveDependencyOperation.Time(childComplexity), true
-
-	case "BugRemoveDependencyTimelineItem.author":
-		if e.ComplexityRoot.BugRemoveDependencyTimelineItem.Author == nil {
-			break
-		}
-
-		return e.ComplexityRoot.BugRemoveDependencyTimelineItem.Author(childComplexity), true
-	case "BugRemoveDependencyTimelineItem.id":
-		if e.ComplexityRoot.BugRemoveDependencyTimelineItem.CombinedId == nil {
-			break
-		}
-
-		return e.ComplexityRoot.BugRemoveDependencyTimelineItem.CombinedId(childComplexity), true
-	case "BugRemoveDependencyTimelineItem.date":
-		if e.ComplexityRoot.BugRemoveDependencyTimelineItem.Date == nil {
-			break
-		}
-
-		return e.ComplexityRoot.BugRemoveDependencyTimelineItem.Date(childComplexity), true
-	case "BugRemoveDependencyTimelineItem.dependencyId":
-		if e.ComplexityRoot.BugRemoveDependencyTimelineItem.Dependency == nil {
-			break
-		}
-
-		return e.ComplexityRoot.BugRemoveDependencyTimelineItem.Dependency(childComplexity), true
 
 	case "BugSetMetadataOperation.author":
 		if e.ComplexityRoot.BugSetMetadataOperation.Author == nil {
@@ -2917,6 +3025,19 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Color.R(childComplexity), true
+
+	case "DependencyChangeResult.id":
+		if e.ComplexityRoot.DependencyChangeResult.Dependency == nil {
+			break
+		}
+
+		return e.ComplexityRoot.DependencyChangeResult.Dependency(childComplexity), true
+	case "DependencyChangeResult.status":
+		if e.ComplexityRoot.DependencyChangeResult.Status == nil {
+			break
+		}
+
+		return e.ComplexityRoot.DependencyChangeResult.Status(childComplexity), true
 
 	case "EntityChange.event":
 		if e.ComplexityRoot.EntityChange.Event == nil {
@@ -3604,6 +3725,28 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Mutation.BugAddCommentAndReopen(childComplexity, args["input"].(models.BugAddCommentAndReopenInput)), true
+	case "Mutation.bugChangeAssignees":
+		if e.ComplexityRoot.Mutation.BugChangeAssignees == nil {
+			break
+		}
+
+		args, err := ec.field_Mutation_bugChangeAssignees_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Mutation.BugChangeAssignees(childComplexity, args["input"].(models.BugChangeAssigneesInput)), true
+	case "Mutation.bugChangeDependencies":
+		if e.ComplexityRoot.Mutation.BugChangeDependencies == nil {
+			break
+		}
+
+		args, err := ec.field_Mutation_bugChangeDependencies_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Mutation.BugChangeDependencies(childComplexity, args["input"].(models.BugChangeDependenciesInput)), true
 	case "Mutation.bugChangeLabels":
 		if e.ComplexityRoot.Mutation.BugChangeLabels == nil {
 			break
@@ -4006,6 +4149,8 @@ func (e *executableSchema) Exec(ctx context.Context) graphql.ResponseHandler {
 			graphql.NewInputUnmarshaler("BugAddCommentAndCloseInput", ec.unmarshalInputBugAddCommentAndCloseInput),
 			graphql.NewInputUnmarshaler("BugAddCommentAndReopenInput", ec.unmarshalInputBugAddCommentAndReopenInput),
 			graphql.NewInputUnmarshaler("BugAddCommentInput", ec.unmarshalInputBugAddCommentInput),
+			graphql.NewInputUnmarshaler("BugChangeAssigneesInput", ec.unmarshalInputBugChangeAssigneesInput),
+			graphql.NewInputUnmarshaler("BugChangeDependenciesInput", ec.unmarshalInputBugChangeDependenciesInput),
 			graphql.NewInputUnmarshaler("BugChangeLabelInput", ec.unmarshalInputBugChangeLabelInput),
 			graphql.NewInputUnmarshaler("BugCreateInput", ec.unmarshalInputBugCreateInput),
 			graphql.NewInputUnmarshaler("BugEditCommentInput", ec.unmarshalInputBugEditCommentInput),
@@ -4892,6 +5037,9 @@ type BoardUnknownOperation implements Operation & Authored
     last: Int
   ): IdentityConnection!
 
+  """The assignees of the bug: the identities in charge of it, sorted by id."""
+  assignees: [BugAssignee!]!
+
   """The boards holding the bug, the most recently created first."""
   boards(
     """Returns the elements in the list that come after the specified cursor."""
@@ -4903,6 +5051,26 @@ type BoardUnknownOperation implements Operation & Authored
     """Returns the last _n_ elements from the list."""
     last: Int
   ): BoardConnection!
+
+  """The dependencies of the bug: the bugs that must be finished before it can
+  proceed, sorted by id."""
+  dependencies: [BugDependency!]!
+
+  """The bugs depending on this bug, the most recently created first."""
+  dependents(
+    """Returns the elements in the list that come after the specified cursor."""
+    after: String
+    """Returns the elements in the list that come before the specified cursor."""
+    before: String
+    """Returns the first _n_ elements from the list."""
+    first: Int
+    """Returns the last _n_ elements from the list."""
+    last: Int
+  ): BugConnection!
+
+  """Whether the bug is ready: open, with all its dependencies closed. A dependency
+  that isn't in the repository isn't known to be closed."""
+  ready: Boolean!
 
   comments(
     """Returns the elements in the list that come after the specified cursor."""
@@ -4936,6 +5104,23 @@ type BoardUnknownOperation implements Operation & Authored
     """Returns the last _n_ elements from the list."""
     last: Int
   ): OperationConnection!
+}
+
+"""A dependency of a bug: another bug, that must be finished before it can proceed."""
+type BugDependency {
+  """The identifier of the bug depended on."""
+  id: ID!
+  """The bug depended on. Null when it is not in the repository: not fetched yet,
+  or held by another repository."""
+  bug: Bug
+}
+
+"""An assignee of a bug: an identity in charge of it."""
+type BugAssignee {
+  """The identifier of the identity."""
+  id: ID!
+  """The identity. Null when it is not in the repository, not fetched yet for example."""
+  identity: Identity
 }
 
 """The connection type for Bug."""
@@ -5003,6 +5188,11 @@ type BugCommentEdge {
     bugStatusClose(input: BugStatusCloseInput!): BugStatusClosePayload!
     """Change a bug's title"""
     bugSetTitle(input: BugSetTitleInput!): BugSetTitlePayload!
+    """Add or remove assignees of a bug: the identities in charge of it."""
+    bugChangeAssignees(input: BugChangeAssigneesInput!): BugChangeAssigneesPayload!
+    """Add or remove dependencies of a bug: other bugs that must be finished before
+    it can proceed."""
+    bugChangeDependencies(input: BugChangeDependenciesInput!): BugChangeDependenciesPayload!
 }
 
 input BugCreateInput {
@@ -5137,8 +5327,8 @@ type BugChangeLabelPayload {
     clientMutationId: String
     """The affected bug."""
     bug: Bug!
-    """The resulting operation."""
-    operation: BugLabelChangeOperation!
+    """The resulting operation. Null when nothing changed."""
+    operation: BugLabelChangeOperation
     """The effect each source label had."""
     results: [LabelChangeResult]!
 }
@@ -5197,6 +5387,94 @@ type BugSetTitlePayload {
     bug: Bug!
     """The resulting operation"""
     operation: BugSetTitleOperation!
+}
+
+input BugChangeAssigneesInput {
+    """A unique identifier for the client performing the mutation."""
+    clientMutationId: String
+    """The name of the repository. If not set, the default repository is used."""
+    repoRef: String
+    """The bug ID's prefix."""
+    prefix: String!
+    """The prefixes of the IDs of the identities to assign, among the identities of
+    the repository."""
+    added: [String!]
+    """The prefixes of the IDs of the identities to unassign, among the assignees of
+    the bug first, for one that isn't in the repository, then among the identities
+    of the repository."""
+    removed: [String!]
+}
+
+type BugChangeAssigneesPayload {
+    """A unique identifier for the client performing the mutation."""
+    clientMutationId: String
+    """The affected bug."""
+    bug: Bug!
+    """The resulting operation. Null when nothing changed."""
+    operation: BugAssigneeChangeOperation
+    """The effect each identity had: those added, then those removed, in the order
+    given."""
+    results: [AssigneeChangeResult!]!
+}
+
+enum AssigneeChangeStatus {
+    ADDED
+    REMOVED
+    DUPLICATE_IN_OP
+    ALREADY_ASSIGNED
+    NOT_ASSIGNED
+}
+
+type AssigneeChangeResult {
+    """The identifier of the identity."""
+    id: ID! @goField(name: "Assignee")
+    """The effect this identity had."""
+    status: AssigneeChangeStatus!
+}
+
+input BugChangeDependenciesInput {
+    """A unique identifier for the client performing the mutation."""
+    clientMutationId: String
+    """The name of the repository. If not set, the default repository is used."""
+    repoRef: String
+    """The bug ID's prefix."""
+    prefix: String!
+    """The prefixes of the IDs of the bugs to depend on, among the bugs of the
+    repository."""
+    added: [String!]
+    """The prefixes of the IDs of the bugs to no longer depend on, among the
+    dependencies of the bug first, for one that isn't in the repository, then among
+    the bugs of the repository."""
+    removed: [String!]
+}
+
+type BugChangeDependenciesPayload {
+    """A unique identifier for the client performing the mutation."""
+    clientMutationId: String
+    """The affected bug."""
+    bug: Bug!
+    """The resulting operation. Null when nothing changed."""
+    operation: BugDependencyChangeOperation
+    """The effect each bug had: those added, then those removed, in the order
+    given."""
+    results: [DependencyChangeResult!]!
+}
+
+enum DependencyChangeStatus {
+    ADDED
+    REMOVED
+    DUPLICATE_IN_OP
+    ALREADY_SET
+    NOT_SET
+    """The bug itself, which it can't depend on."""
+    SELF
+}
+
+type DependencyChangeResult {
+    """The identifier of the bug."""
+    id: ID! @goField(name: "Dependency")
+    """The effect this bug had."""
+    status: DependencyChangeStatus!
 }
 `, BuiltIn: false},
 	{Name: "../schema/bug_operations.graphql", Input: `type BugCreateOperation implements Operation & Authored
@@ -5278,9 +5556,9 @@ type BugLabelChangeOperation implements Operation & Authored
     removed: [Label!]!
 }
 
-"""An addition of a dependency: another bug that must be finished before this one can proceed."""
-type BugAddDependencyOperation implements Operation & Authored
-@goModel(model: "github.com/git-bug/git-bug/entities/bug.AddDependencyOperation") {
+"""A change of the dependencies of a bug: other bugs that must be finished before it can proceed."""
+type BugDependencyChangeOperation implements Operation & Authored
+@goModel(model: "github.com/git-bug/git-bug/entities/bug.DependencyChangeOperation") {
     """The identifier of the operation"""
     id: ID!
     """The author of this object."""
@@ -5288,22 +5566,10 @@ type BugAddDependencyOperation implements Operation & Authored
     """The datetime when this operation was issued."""
     date: Time! @goField(name: "Time")
 
-    """The identifier of the bug this one depends on. It may be absent from the repository."""
-    dependencyId: ID! @goField(name: "Dependency")
-}
-
-"""A removal of a dependency."""
-type BugRemoveDependencyOperation implements Operation & Authored
-@goModel(model: "github.com/git-bug/git-bug/entities/bug.RemoveDependencyOperation") {
-    """The identifier of the operation"""
-    id: ID!
-    """The author of this object."""
-    author: Identity!
-    """The datetime when this operation was issued."""
-    date: Time! @goField(name: "Time")
-
-    """The identifier of the bug this one no longer depends on. It may be absent from the repository."""
-    dependencyId: ID! @goField(name: "Dependency")
+    """The identifiers of the bugs added as dependencies. They may be absent from the repository."""
+    addedIds: [ID!]! @goField(name: "Added")
+    """The identifiers of the bugs removed from the dependencies. They may be absent from the repository."""
+    removedIds: [ID!]! @goField(name: "Removed")
 }
 
 """A change of the assignees of a bug: the identities in charge of it."""
@@ -5443,26 +5709,17 @@ type BugSetTitleTimelineItem implements BugTimelineItem & Authored
     was: String!
 }
 
-"""BugAddDependencyTimelineItem is a BugTimelineItem that represent a dependency added to a bug"""
-type BugAddDependencyTimelineItem implements BugTimelineItem & Authored
-@goModel(model: "github.com/git-bug/git-bug/entities/bug.AddDependencyTimelineItem") {
+"""BugDependencyChangeTimelineItem is a BugTimelineItem that represent a change of the dependencies of a bug"""
+type BugDependencyChangeTimelineItem implements BugTimelineItem & Authored
+@goModel(model: "github.com/git-bug/git-bug/entities/bug.DependencyChangeTimelineItem") {
     """The identifier of the source operation"""
     id: CombinedId! @goField(name: "CombinedId")
     author: Identity!
     date: Time!
-    """The identifier of the bug this one depends on. It may be absent from the repository."""
-    dependencyId: ID! @goField(name: "Dependency")
-}
-
-"""BugRemoveDependencyTimelineItem is a BugTimelineItem that represent a dependency removed from a bug"""
-type BugRemoveDependencyTimelineItem implements BugTimelineItem & Authored
-@goModel(model: "github.com/git-bug/git-bug/entities/bug.RemoveDependencyTimelineItem") {
-    """The identifier of the source operation"""
-    id: CombinedId! @goField(name: "CombinedId")
-    author: Identity!
-    date: Time!
-    """The identifier of the bug this one no longer depends on. It may be absent from the repository."""
-    dependencyId: ID! @goField(name: "Dependency")
+    """The identifiers of the bugs added as dependencies. They may be absent from the repository."""
+    addedIds: [ID!]! @goField(name: "Added")
+    """The identifiers of the bugs removed from the dependencies. They may be absent from the repository."""
+    removedIds: [ID!]! @goField(name: "Removed")
 }
 
 """BugAssigneeChangeTimelineItem is a BugTimelineItem that represent a change of the assignees of a bug"""
@@ -6064,6 +6321,16 @@ var parsedSchema = gqlparser.MustLoadSchema(sources...)
 // Each function is generated once per unique object type, deduplicating the
 // switch statements that were previously inlined in every fieldContext_* function.
 
+func (ec *executionContext) childFields_AssigneeChangeResult(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "id":
+		return ec.fieldContext_AssigneeChangeResult_id(ctx, field)
+	case "status":
+		return ec.fieldContext_AssigneeChangeResult_status(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type AssigneeChangeResult", field.Name)
+}
+
 func (ec *executionContext) childFields_Board(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 	switch field.Name {
 	case "id":
@@ -6526,8 +6793,16 @@ func (ec *executionContext) childFields_Bug(ctx context.Context, field graphql.C
 		return ec.fieldContext_Bug_actors(ctx, field)
 	case "participants":
 		return ec.fieldContext_Bug_participants(ctx, field)
+	case "assignees":
+		return ec.fieldContext_Bug_assignees(ctx, field)
 	case "boards":
 		return ec.fieldContext_Bug_boards(ctx, field)
+	case "dependencies":
+		return ec.fieldContext_Bug_dependencies(ctx, field)
+	case "dependents":
+		return ec.fieldContext_Bug_dependents(ctx, field)
+	case "ready":
+		return ec.fieldContext_Bug_ready(ctx, field)
 	case "comments":
 		return ec.fieldContext_Bug_comments(ctx, field)
 	case "timeline":
@@ -6592,6 +6867,60 @@ func (ec *executionContext) childFields_BugAddCommentPayload(ctx context.Context
 		return ec.fieldContext_BugAddCommentPayload_operation(ctx, field)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type BugAddCommentPayload", field.Name)
+}
+
+func (ec *executionContext) childFields_BugAssignee(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "id":
+		return ec.fieldContext_BugAssignee_id(ctx, field)
+	case "identity":
+		return ec.fieldContext_BugAssignee_identity(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type BugAssignee", field.Name)
+}
+
+func (ec *executionContext) childFields_BugAssigneeChangeOperation(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "id":
+		return ec.fieldContext_BugAssigneeChangeOperation_id(ctx, field)
+	case "author":
+		return ec.fieldContext_BugAssigneeChangeOperation_author(ctx, field)
+	case "date":
+		return ec.fieldContext_BugAssigneeChangeOperation_date(ctx, field)
+	case "addedIds":
+		return ec.fieldContext_BugAssigneeChangeOperation_addedIds(ctx, field)
+	case "removedIds":
+		return ec.fieldContext_BugAssigneeChangeOperation_removedIds(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type BugAssigneeChangeOperation", field.Name)
+}
+
+func (ec *executionContext) childFields_BugChangeAssigneesPayload(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "clientMutationId":
+		return ec.fieldContext_BugChangeAssigneesPayload_clientMutationId(ctx, field)
+	case "bug":
+		return ec.fieldContext_BugChangeAssigneesPayload_bug(ctx, field)
+	case "operation":
+		return ec.fieldContext_BugChangeAssigneesPayload_operation(ctx, field)
+	case "results":
+		return ec.fieldContext_BugChangeAssigneesPayload_results(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type BugChangeAssigneesPayload", field.Name)
+}
+
+func (ec *executionContext) childFields_BugChangeDependenciesPayload(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "clientMutationId":
+		return ec.fieldContext_BugChangeDependenciesPayload_clientMutationId(ctx, field)
+	case "bug":
+		return ec.fieldContext_BugChangeDependenciesPayload_bug(ctx, field)
+	case "operation":
+		return ec.fieldContext_BugChangeDependenciesPayload_operation(ctx, field)
+	case "results":
+		return ec.fieldContext_BugChangeDependenciesPayload_results(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type BugChangeDependenciesPayload", field.Name)
 }
 
 func (ec *executionContext) childFields_BugChangeLabelPayload(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
@@ -6700,6 +7029,32 @@ func (ec *executionContext) childFields_BugCreatePayload(ctx context.Context, fi
 		return ec.fieldContext_BugCreatePayload_operation(ctx, field)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type BugCreatePayload", field.Name)
+}
+
+func (ec *executionContext) childFields_BugDependency(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "id":
+		return ec.fieldContext_BugDependency_id(ctx, field)
+	case "bug":
+		return ec.fieldContext_BugDependency_bug(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type BugDependency", field.Name)
+}
+
+func (ec *executionContext) childFields_BugDependencyChangeOperation(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "id":
+		return ec.fieldContext_BugDependencyChangeOperation_id(ctx, field)
+	case "author":
+		return ec.fieldContext_BugDependencyChangeOperation_author(ctx, field)
+	case "date":
+		return ec.fieldContext_BugDependencyChangeOperation_date(ctx, field)
+	case "addedIds":
+		return ec.fieldContext_BugDependencyChangeOperation_addedIds(ctx, field)
+	case "removedIds":
+		return ec.fieldContext_BugDependencyChangeOperation_removedIds(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type BugDependencyChangeOperation", field.Name)
 }
 
 func (ec *executionContext) childFields_BugEdge(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
@@ -6858,6 +7213,16 @@ func (ec *executionContext) childFields_Color(ctx context.Context, field graphql
 		return ec.fieldContext_Color_B(ctx, field)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type Color", field.Name)
+}
+
+func (ec *executionContext) childFields_DependencyChangeResult(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "id":
+		return ec.fieldContext_DependencyChangeResult_id(ctx, field)
+	case "status":
+		return ec.fieldContext_DependencyChangeResult_status(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type DependencyChangeResult", field.Name)
 }
 
 func (ec *executionContext) childFields_EntityChange(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {

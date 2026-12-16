@@ -459,6 +459,62 @@ type BugAddCommentPayload struct {
 	Operation *bug.AddCommentOperation `json:"operation"`
 }
 
+type BugChangeAssigneesInput struct {
+	// A unique identifier for the client performing the mutation.
+	ClientMutationID *string `json:"clientMutationId,omitempty"`
+	// The name of the repository. If not set, the default repository is used.
+	RepoRef *string `json:"repoRef,omitempty"`
+	// The bug ID's prefix.
+	Prefix string `json:"prefix"`
+	// The prefixes of the IDs of the identities to assign, among the identities of
+	//     the repository.
+	Added []string `json:"added,omitempty"`
+	// The prefixes of the IDs of the identities to unassign, among the assignees of
+	//     the bug first, for one that isn't in the repository, then among the identities
+	//     of the repository.
+	Removed []string `json:"removed,omitempty"`
+}
+
+type BugChangeAssigneesPayload struct {
+	// A unique identifier for the client performing the mutation.
+	ClientMutationID *string `json:"clientMutationId,omitempty"`
+	// The affected bug.
+	Bug BugWrapper `json:"bug"`
+	// The resulting operation. Null when nothing changed.
+	Operation *bug.AssigneeChangeOperation `json:"operation,omitempty"`
+	// The effect each identity had: those added, then those removed, in the order
+	//     given.
+	Results []*bug.AssigneeChangeResult `json:"results"`
+}
+
+type BugChangeDependenciesInput struct {
+	// A unique identifier for the client performing the mutation.
+	ClientMutationID *string `json:"clientMutationId,omitempty"`
+	// The name of the repository. If not set, the default repository is used.
+	RepoRef *string `json:"repoRef,omitempty"`
+	// The bug ID's prefix.
+	Prefix string `json:"prefix"`
+	// The prefixes of the IDs of the bugs to depend on, among the bugs of the
+	//     repository.
+	Added []string `json:"added,omitempty"`
+	// The prefixes of the IDs of the bugs to no longer depend on, among the
+	//     dependencies of the bug first, for one that isn't in the repository, then among
+	//     the bugs of the repository.
+	Removed []string `json:"removed,omitempty"`
+}
+
+type BugChangeDependenciesPayload struct {
+	// A unique identifier for the client performing the mutation.
+	ClientMutationID *string `json:"clientMutationId,omitempty"`
+	// The affected bug.
+	Bug BugWrapper `json:"bug"`
+	// The resulting operation. Null when nothing changed.
+	Operation *bug.DependencyChangeOperation `json:"operation,omitempty"`
+	// The effect each bug had: those added, then those removed, in the order
+	//     given.
+	Results []*bug.DependencyChangeResult `json:"results"`
+}
+
 type BugChangeLabelInput struct {
 	// A unique identifier for the client performing the mutation.
 	ClientMutationID *string `json:"clientMutationId,omitempty"`
@@ -477,8 +533,8 @@ type BugChangeLabelPayload struct {
 	ClientMutationID *string `json:"clientMutationId,omitempty"`
 	// The affected bug.
 	Bug BugWrapper `json:"bug"`
-	// The resulting operation.
-	Operation *bug.LabelChangeOperation `json:"operation"`
+	// The resulting operation. Null when nothing changed.
+	Operation *bug.LabelChangeOperation `json:"operation,omitempty"`
 	// The effect each source label had.
 	Results []*bug.LabelChangeResult `json:"results"`
 }

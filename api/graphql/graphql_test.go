@@ -373,7 +373,16 @@ func TestMutations(t *testing.T) {
 	}
 
 	t.Run("refused without a user", func(t *testing.T) {
+		// the bug depends on dependency, and not on other, and has no assignee
+		dependency, _, err := rc.Bugs().New(t.Context(), "dependency", "body")
+		require.NoError(t, err)
+		require.NoError(t, dependency.Commit(t.Context()))
+		other, _, err := rc.Bugs().New(t.Context(), "other", "body")
+		require.NoError(t, err)
+		require.NoError(t, other.Commit(t.Context()))
 		b, _, err := rc.Bugs().New(t.Context(), "title", "body")
+		require.NoError(t, err)
+		_, _, err = b.ChangeDependencies(t.Context(), []entity.Id{dependency.Id()}, nil)
 		require.NoError(t, err)
 		require.NoError(t, b.Commit(t.Context()))
 		before := b.LastCommit()
@@ -400,6 +409,8 @@ func TestMutations(t *testing.T) {
 			"bugStatusOpen":          fmt.Sprintf(`prefix: %q`, b.Id()),
 			"bugStatusClose":         fmt.Sprintf(`prefix: %q`, b.Id()),
 			"bugSetTitle":            fmt.Sprintf(`prefix: %q, title: "new title"`, b.Id()),
+			"bugChangeAssignees":     fmt.Sprintf(`prefix: %q, added: [%q]`, b.Id(), rene.Id()),
+			"bugChangeDependencies":  fmt.Sprintf(`prefix: %q, added: [%q], removed: [%q]`, b.Id(), other.Id(), dependency.Id()),
 
 			"boardCreate":         `title: "title"`,
 			"boardSetTitle":       fmt.Sprintf(`prefix: %q, title: "new title"`, board.Id()),
