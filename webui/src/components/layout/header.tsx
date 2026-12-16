@@ -1,7 +1,7 @@
 // Sticky top navigation bar. Adapts based on whether we're on the repo picker
 // page (root) or inside a specific repo:
-//   - Root: shows logo only, no Code/Issues links
-//   - Repo: shows Code + Issues nav links scoped to the current repo slug
+//   - Root: shows logo only, no Code/Issues/Boards links
+//   - Repo: shows Code + Issues + Boards nav links scoped to the current repo slug
 
 import { Link, useParams, useRouterState } from "@tanstack/react-router";
 import { Check, Contrast, Plus } from "lucide-react";
@@ -103,11 +103,13 @@ const navLinkInactive = "text-muted-foreground hover:bg-accent hover:text-accent
 export function RepoNav({ repo }: { repo: string }) {
   // Determine which section is active from the matched route IDs.
   // The _code layout match means we're in the code browser; _issues means issues.
+  // The boards have no layout route, only their path.
   const matchedIds = useRouterState({
     select: (s) => s.matches.map((m) => m.routeId),
   });
   const isCodeActive = matchedIds.some((id) => id.includes("/_code"));
   const isIssuesActive = matchedIds.some((id) => id.includes("/_issues"));
+  const isBoardsActive = matchedIds.some((id) => id.startsWith("/$repo/boards"));
 
   return (
     <nav className="flex items-center gap-1">
@@ -125,6 +127,13 @@ export function RepoNav({ repo }: { repo: string }) {
         className={cn(navLinkBase, isIssuesActive ? navLinkActive : navLinkInactive)}
       >
         Issues
+      </Link>
+      <Link
+        to="/$repo/boards"
+        params={{ repo }}
+        className={cn(navLinkBase, isBoardsActive ? navLinkActive : navLinkInactive)}
+      >
+        Boards
       </Link>
     </nav>
   );
