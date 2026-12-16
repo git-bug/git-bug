@@ -35,6 +35,9 @@ type Bug implements Authored & Entity {
     last: Int
   ): IdentityConnection!
 
+  """The assignees of the bug: the identities in charge of it, sorted by id."""
+  assignees: [BugAssignee!]!
+
   """The boards holding the bug, the most recently created first."""
   boards(
     """Returns the elements in the list that come after the specified cursor."""
@@ -46,6 +49,26 @@ type Bug implements Authored & Entity {
     """Returns the last _n_ elements from the list."""
     last: Int
   ): BoardConnection!
+
+  """The dependencies of the bug: the bugs that must be finished before it can
+  proceed, sorted by id."""
+  dependencies: [BugDependency!]!
+
+  """The bugs depending on this bug, the most recently created first."""
+  dependents(
+    """Returns the elements in the list that come after the specified cursor."""
+    after: String
+    """Returns the elements in the list that come before the specified cursor."""
+    before: String
+    """Returns the first _n_ elements from the list."""
+    first: Int
+    """Returns the last _n_ elements from the list."""
+    last: Int
+  ): BugConnection!
+
+  """Whether the bug is ready: open, with all its dependencies closed. A dependency
+  that isn't in the repository isn't known to be closed."""
+  ready: Boolean!
 
   comments(
     """Returns the elements in the list that come after the specified cursor."""
@@ -79,6 +102,23 @@ type Bug implements Authored & Entity {
     """Returns the last _n_ elements from the list."""
     last: Int
   ): OperationConnection!
+}
+
+"""A dependency of a bug: another bug, that must be finished before it can proceed."""
+type BugDependency {
+  """The identifier of the bug depended on."""
+  id: ID!
+  """The bug depended on. Null when it is not in the repository: not fetched yet,
+  or held by another repository."""
+  bug: Bug
+}
+
+"""An assignee of a bug: an identity in charge of it."""
+type BugAssignee {
+  """The identifier of the identity."""
+  id: ID!
+  """The identity. Null when it is not in the repository, not fetched yet for example."""
+  identity: Identity
 }
 
 """The connection type for Bug."""

@@ -9,6 +9,8 @@ import (
 	"github.com/git-bug/git-bug/api/graphql/models"
 	"github.com/git-bug/git-bug/cache"
 	"github.com/git-bug/git-bug/entities/bug"
+	"github.com/git-bug/git-bug/entities/identity"
+	"github.com/git-bug/git-bug/entity"
 	"github.com/git-bug/git-bug/util/text"
 )
 
@@ -217,16 +219,11 @@ func (r mutationResolver) BugChangeLabels(ctx context.Context, input models.BugC
 		return nil, err
 	}
 
-	resultsPtr := make([]*bug.LabelChangeResult, len(results))
-	for i, result := range results {
-		resultsPtr[i] = &result
-	}
-
 	return &models.BugChangeLabelPayload{
 		ClientMutationID: input.ClientMutationID,
 		Bug:              models.NewLoadedBug(repo, b.Snapshot()),
 		Operation:        op,
-		Results:          resultsPtr,
+		Results:          pointers(results),
 	}, nil
 }
 
@@ -302,4 +299,129 @@ func (r mutationResolver) BugSetTitle(ctx context.Context, input models.BugSetTi
 		Bug:              models.NewLoadedBug(repo, b.Snapshot()),
 		Operation:        op,
 	}, nil
+}
+
+func (r mutationResolver) BugChangeAssignees(ctx context.Context, input models.BugChangeAssigneesInput) (*models.BugChangeAssigneesPayload, error) {
+	repo, b, err := r.getBug(ctx, input.RepoRef, input.Prefix)
+	if err != nil {
+		return nil, err
+	}
+
+	author, err := auth.UserFromCtx(ctx, repo)
+	if err != nil {
+		return nil, err
+	}
+
+	inRepo := func(prefix string) (entity.Id, error) {
+		excerpt, err := repo.Identities().ResolveExcerptPrefix(ctx, prefix)
+		if err != nil {
+			return "", err
+		}
+		return excerpt.Id(), nil
+	}
+	added, err := resolvePrefixes(input.Added, inRepo)
+	if err != nil {
+		return nil, err
+	}
+	removed, err := resolvePrefixes(input.Removed, resolveAmong(b.Snapshot().Assignees, identity.Typename, inRepo))
+	if err != nil {
+		return nil, err
+	}
+
+	results, op, err := b.ChangeAssigneesRaw(author, time.Now().Unix(), added, removed, nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return &models.BugChangeAssigneesPayload{
+		ClientMutationID: input.ClientMutationID,
+		Bug:              models.NewLoadedBug(repo, b.Snapshot()),
+		Operation:        op,
+		Results:          pointers(results),
+	}, nil
+}
+
+func (r mutationResolver) BugChangeDependencies(ctx context.Context, input models.BugChangeDependenciesInput) (*models.BugChangeDependenciesPayload, error) {
+	repo, b, err := r.getBug(ctx, input.RepoRef, input.Prefix)
+	if err != nil {
+		return nil, err
+	}
+
+	author, err := auth.UserFromCtx(ctx, repo)
+	if err != nil {
+		return nil, err
+	}
+
+	inRepo := func(prefix string) (entity.Id, error) {
+		excerpt, err := repo.Bugs().ResolveExcerptPrefix(ctx, prefix)
+		if err != nil {
+			return "", err
+		}
+		return excerpt.Id(), nil
+	}
+	added, err := resolvePrefixes(input.Added, inRepo)
+	if err != nil {
+		return nil, err
+	}
+	removed, err := resolvePrefixes(input.Removed, resolveAmong(b.Snapshot().Dependencies, bug.Typename, inRepo))
+	if err != nil {
+		return nil, err
+	}
+
+	results, op, err := b.ChangeDependenciesRaw(author, time.Now().Unix(), added, removed, nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return &models.BugChangeDependenciesPayload{
+		ClientMutationID: input.ClientMutationID,
+		Bug:              models.NewLoadedBug(repo, b.Snapshot()),
+		Operation:        op,
+		Results:          pointers(results),
+	}, nil
+}
+
+// resolvePrefixes resolves each prefix with resolve, in order.
+func resolvePrefixes(prefixes []string, resolve func(prefix string) (entity.Id, error)) ([]entity.Id, error) {
+	ids := make([]entity.Id, len(prefixes))
+	for i, prefix := range prefixes {
+		id, err := resolve(prefix)
+		if err != nil {
+			return nil, err
+		}
+		ids[i] = id
+	}
+	return ids, nil
+}
+
+// resolveAmong resolves a prefix among ids first, for one that isn't in the
+// repository to be found too, then with resolve. The ids are those of entities of
+// the given type.
+func resolveAmong(ids []entity.Id, typename string, resolve func(prefix string) (entity.Id, error)) func(prefix string) (entity.Id, error) {
+	return func(prefix string) (entity.Id, error) {
+		var matching []entity.Id
+		for _, id := range ids {
+			if id.HasPrefix(prefix) {
+				matching = append(matching, id)
+			}
+		}
+		switch len(matching) {
+		case 0:
+			return resolve(prefix)
+		case 1:
+			return matching[0], nil
+		default:
+			return "", entity.NewErrMultipleMatch(typename, matching)
+		}
+	}
+}
+
+// pointers returns pointers to the elements of s, as the models hold the elements
+// of a list of objects.
+func pointers[T any](s []T) []*T {
+	res := make([]*T, len(s))
+	for i := range s {
+		res[i] = &s[i]
+	}
+	return res
 }

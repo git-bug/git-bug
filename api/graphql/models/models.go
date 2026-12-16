@@ -7,6 +7,7 @@ package models
 
 import (
 	"github.com/git-bug/git-bug/cache"
+	"github.com/git-bug/git-bug/entity"
 	"github.com/git-bug/git-bug/repository"
 )
 
@@ -22,6 +23,20 @@ type Repository struct {
 	// unnamed one.
 	Name string
 	Repo *cache.RepoCache
+}
+
+// BugAssignee is an assignee of a bug: the id of the identity, and the repository
+// of the bug, where it is resolved.
+type BugAssignee struct {
+	Repo *cache.RepoCache
+	Id   entity.Id
+}
+
+// BugDependency is a dependency of a bug: the id of the bug depended on, and the
+// repository of the bug, where it is resolved.
+type BugDependency struct {
+	Repo *cache.RepoCache
+	Id   entity.Id
 }
 
 // GitRef is a wrapper around a RefMeta that includes the Repo,

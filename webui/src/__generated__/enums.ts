@@ -1,3 +1,23 @@
+export const AssigneeChangeStatus = {
+  Added: 'ADDED',
+  AlreadyAssigned: 'ALREADY_ASSIGNED',
+  DuplicateInOp: 'DUPLICATE_IN_OP',
+  NotAssigned: 'NOT_ASSIGNED',
+  Removed: 'REMOVED'
+} as const;
+
+export type AssigneeChangeStatus = typeof AssigneeChangeStatus[keyof typeof AssigneeChangeStatus];
+export const DependencyChangeStatus = {
+  Added: 'ADDED',
+  AlreadySet: 'ALREADY_SET',
+  DuplicateInOp: 'DUPLICATE_IN_OP',
+  NotSet: 'NOT_SET',
+  Removed: 'REMOVED',
+  /** The bug itself, which it can't depend on. */
+  Self: 'SELF'
+} as const;
+
+export type DependencyChangeStatus = typeof DependencyChangeStatus[keyof typeof DependencyChangeStatus];
 export const EntityEventType = {
   Created: 'CREATED',
   Removed: 'REMOVED',

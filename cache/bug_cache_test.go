@@ -19,10 +19,8 @@ func TestBugAssigneesAndDependencies(t *testing.T) {
 		t.Helper()
 		b, _, err := c.Bugs().New(t.Context(), "title", "message")
 		require.NoError(t, err)
-		for _, id := range dependencies {
-			_, err = b.AddDependency(t.Context(), id)
-			require.NoError(t, err)
-		}
+		_, _, err = b.ChangeDependencies(t.Context(), dependencies, nil)
+		require.NoError(t, err)
 		require.NoError(t, b.Commit(t.Context()))
 		return b
 	}
@@ -62,7 +60,7 @@ func TestBugAssigneesAndDependencies(t *testing.T) {
 
 		_, _, err := b.ChangeAssignees(t.Context(), nil, []entity.Id{rene.Id()})
 		require.NoError(t, err)
-		_, err = b.RemoveDependency(t.Context(), dependency.Id())
+		_, _, err = b.ChangeDependencies(t.Context(), nil, []entity.Id{dependency.Id()})
 		require.NoError(t, err)
 		require.NoError(t, b.Commit(t.Context()))
 

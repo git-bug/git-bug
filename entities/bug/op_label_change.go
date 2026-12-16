@@ -117,11 +117,21 @@ func (l LabelChangeTimelineItem) CombinedId() entity.CombinedId {
 // IsAuthored is a sign post-method for gqlgen, to mark compliance to an interface.
 func (l *LabelChangeTimelineItem) IsAuthored() {}
 
-// ChangeLabels is a convenience function to change labels on a bug. A label to
-// add that the config doesn't allow is refused, as the operation would be judged
-// by it, see LabelChangeOperation.Apply. As with the operation, a label both
-// added and removed is not set after the change.
+// ChangeLabels is a convenience function to change labels on a bug. It reports
+// what it does with each label given, and makes no operation if that changes
+// nothing. It fails if a label is invalid. A label to add that the config
+// doesn't allow is refused, as the operation would be judged by it, see
+// LabelChangeOperation.Apply. As with the operation, a label both added and
+// removed is not set after the change.
 func ChangeLabels(b Mutable, author identity.Interface, unixTime int64, add, remove []string, metadata map[string]string) ([]LabelChangeResult, *LabelChangeOperation, error) {
+	for _, list := range [][]string{add, remove} {
+		for _, str := range list {
+			if err := common.Label(str).Validate(); err != nil {
+				return nil, nil, fmt.Errorf("label: %w", err)
+			}
+		}
+	}
+
 	var added, removed []common.Label
 	var results []LabelChangeResult
 
@@ -161,7 +171,7 @@ func ChangeLabels(b Mutable, author identity.Interface, unixTime int64, add, rem
 	}
 
 	if len(added) == 0 && len(removed) == 0 {
-		return results, nil, fmt.Errorf("no label added or removed")
+		return results, nil, nil
 	}
 
 	op := NewLabelChangeOperation(author, unixTime, added, removed)
@@ -227,7 +237,7 @@ func (l LabelChangeStatus) MarshalGQL(w io.Writer) {
 	case LabelChangeDuplicateInOp:
 		_, _ = w.Write([]byte(strconv.Quote("DUPLICATE_IN_OP")))
 	case LabelChangeAlreadySet:
-		_, _ = w.Write([]byte(strconv.Quote("ALREADY_EXIST")))
+		_, _ = w.Write([]byte(strconv.Quote("ALREADY_SET")))
 	case LabelChangeDoesntExist:
 		_, _ = w.Write([]byte(strconv.Quote("DOESNT_EXIST")))
 	case LabelChangeNotAllowed:
@@ -249,7 +259,7 @@ func (l *LabelChangeStatus) UnmarshalGQL(v any) error {
 		*l = LabelChangeRemoved
 	case "DUPLICATE_IN_OP":
 		*l = LabelChangeDuplicateInOp
-	case "ALREADY_EXIST":
+	case "ALREADY_SET":
 		*l = LabelChangeAlreadySet
 	case "DOESNT_EXIST":
 		*l = LabelChangeDoesntExist

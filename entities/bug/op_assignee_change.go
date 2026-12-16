@@ -2,7 +2,9 @@ package bug
 
 import (
 	"fmt"
+	"io"
 	"slices"
+	"strconv"
 
 	"github.com/git-bug/git-bug/entities/identity"
 	"github.com/git-bug/git-bug/entity"
@@ -99,10 +101,18 @@ func (a *AssigneeChangeTimelineItem) CombinedId() entity.CombinedId {
 func (a *AssigneeChangeTimelineItem) IsAuthored() {}
 
 // ChangeAssignees is a convenience function to change the assignees of a bug. It
-// reports what it does with each identity given, and fails if that changes
-// nothing. As with the operation, an identity both added and removed is not
-// assigned after the change.
+// reports what it does with each identity given, and makes no operation if that
+// changes nothing. It fails if an id is invalid. As with the operation, an
+// identity both added and removed is not assigned after the change.
 func ChangeAssignees(b Mutable, author identity.Interface, unixTime int64, add, remove []entity.Id, metadata map[string]string) ([]AssigneeChangeResult, *AssigneeChangeOperation, error) {
+	for _, list := range [][]entity.Id{add, remove} {
+		for _, id := range list {
+			if err := id.Validate(); err != nil {
+				return nil, nil, fmt.Errorf("assignee: %w", err)
+			}
+		}
+	}
+
 	var added, removed []entity.Id
 	var results []AssigneeChangeResult
 
@@ -136,7 +146,7 @@ func ChangeAssignees(b Mutable, author identity.Interface, unixTime int64, add, 
 	}
 
 	if len(added) == 0 && len(removed) == 0 {
-		return results, nil, fmt.Errorf("no assignee added or removed")
+		return results, nil, nil
 	}
 
 	op := NewAssigneeChangeOp(author, unixTime, added, removed)
@@ -162,6 +172,45 @@ const (
 	AssigneeChangeAlreadyAssigned
 	AssigneeChangeNotAssigned
 )
+
+func (s AssigneeChangeStatus) MarshalGQL(w io.Writer) {
+	switch s {
+	case AssigneeChangeAdded:
+		_, _ = w.Write([]byte(strconv.Quote("ADDED")))
+	case AssigneeChangeRemoved:
+		_, _ = w.Write([]byte(strconv.Quote("REMOVED")))
+	case AssigneeChangeDuplicateInOp:
+		_, _ = w.Write([]byte(strconv.Quote("DUPLICATE_IN_OP")))
+	case AssigneeChangeAlreadyAssigned:
+		_, _ = w.Write([]byte(strconv.Quote("ALREADY_ASSIGNED")))
+	case AssigneeChangeNotAssigned:
+		_, _ = w.Write([]byte(strconv.Quote("NOT_ASSIGNED")))
+	default:
+		panic("missing case")
+	}
+}
+
+func (s *AssigneeChangeStatus) UnmarshalGQL(v any) error {
+	str, ok := v.(string)
+	if !ok {
+		return fmt.Errorf("enums must be strings")
+	}
+	switch str {
+	case "ADDED":
+		*s = AssigneeChangeAdded
+	case "REMOVED":
+		*s = AssigneeChangeRemoved
+	case "DUPLICATE_IN_OP":
+		*s = AssigneeChangeDuplicateInOp
+	case "ALREADY_ASSIGNED":
+		*s = AssigneeChangeAlreadyAssigned
+	case "NOT_ASSIGNED":
+		*s = AssigneeChangeNotAssigned
+	default:
+		return fmt.Errorf("%s is not a valid AssigneeChangeStatus", str)
+	}
+	return nil
+}
 
 type AssigneeChangeResult struct {
 	Assignee entity.Id

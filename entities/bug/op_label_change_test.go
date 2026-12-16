@@ -81,12 +81,31 @@ func TestChangeLabels(t *testing.T) {
 		require.Equal(t, []common.Label{"set"}, op.Removed)
 		require.Empty(t, b.Compile().Labels)
 
-		// nothing else changing, it is refused
+		// nothing else changing, no operation
 		before := len(b.Operations())
-		_, op, err = ChangeLabels(b, rene, unix, []string{"unset"}, []string{"unset"}, nil)
-		require.Error(t, err)
+		results, op, err = ChangeLabels(b, rene, unix, []string{"unset"}, []string{"unset"}, nil)
+		require.NoError(t, err)
+		require.Equal(t, []LabelChangeResult{
+			{Label: "unset", Status: LabelChangeDuplicateInOp},
+			{Label: "unset", Status: LabelChangeDoesntExist},
+		}, results)
 		require.Nil(t, op)
 		require.Len(t, b.Operations(), before)
+	})
+
+	t.Run("an invalid label, refused", func(t *testing.T) {
+		b, _, err := Create(rene, unix, "title", "message", nil, nil)
+		require.NoError(t, err)
+
+		for _, change := range []struct{ add, remove []string }{
+			{add: []string{"ok", " "}},
+			{add: []string{"ok"}, remove: []string{" "}},
+		} {
+			_, op, err := ChangeLabels(b, rene, unix, change.add, change.remove, nil)
+			require.Error(t, err)
+			require.Nil(t, op)
+		}
+		require.Len(t, b.Operations(), 1)
 	})
 }
 

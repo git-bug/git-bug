@@ -23,10 +23,8 @@ func TestUnitOfWork(t *testing.T) {
 		t.Helper()
 		b, _, err := c.Bugs().New(t.Context(), "title", "message")
 		require.NoError(t, err)
-		for _, id := range dependencies {
-			_, err = b.AddDependency(t.Context(), id)
-			require.NoError(t, err)
-		}
+		_, _, err = b.ChangeDependencies(t.Context(), dependencies, nil)
+		require.NoError(t, err)
 		require.NoError(t, b.Commit(t.Context()))
 		return b
 	}
@@ -224,7 +222,7 @@ func TestUnitOfWork(t *testing.T) {
 		require.NoError(t, err)
 		created, _, err := c.Bugs().New(ctx, "created", "message")
 		require.NoError(t, err)
-		_, err = created.AddDependency(ctx, dependency.Id())
+		_, _, err = created.ChangeDependencies(ctx, []entity.Id{dependency.Id()}, nil)
 		require.NoError(t, err)
 
 		ready, err := c.Bugs().Ready(ctx, dependent.Id())

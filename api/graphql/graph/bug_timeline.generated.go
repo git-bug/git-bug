@@ -28,10 +28,6 @@ type BugAddCommentTimelineItemResolver interface {
 	CreatedAt(ctx context.Context, obj *bug.AddCommentTimelineItem) (*time.Time, error)
 	LastEdit(ctx context.Context, obj *bug.AddCommentTimelineItem) (*time.Time, error)
 }
-type BugAddDependencyTimelineItemResolver interface {
-	Author(ctx context.Context, obj *bug.AddDependencyTimelineItem) (models.IdentityWrapper, error)
-	Date(ctx context.Context, obj *bug.AddDependencyTimelineItem) (*time.Time, error)
-}
 type BugAssigneeChangeTimelineItemResolver interface {
 	Author(ctx context.Context, obj *bug.AssigneeChangeTimelineItem) (models.IdentityWrapper, error)
 	Date(ctx context.Context, obj *bug.AssigneeChangeTimelineItem) (*time.Time, error)
@@ -47,13 +43,13 @@ type BugCreateTimelineItemResolver interface {
 	CreatedAt(ctx context.Context, obj *bug.CreateTimelineItem) (*time.Time, error)
 	LastEdit(ctx context.Context, obj *bug.CreateTimelineItem) (*time.Time, error)
 }
+type BugDependencyChangeTimelineItemResolver interface {
+	Author(ctx context.Context, obj *bug.DependencyChangeTimelineItem) (models.IdentityWrapper, error)
+	Date(ctx context.Context, obj *bug.DependencyChangeTimelineItem) (*time.Time, error)
+}
 type BugLabelChangeTimelineItemResolver interface {
 	Author(ctx context.Context, obj *bug.LabelChangeTimelineItem) (models.IdentityWrapper, error)
 	Date(ctx context.Context, obj *bug.LabelChangeTimelineItem) (*time.Time, error)
-}
-type BugRemoveDependencyTimelineItemResolver interface {
-	Author(ctx context.Context, obj *bug.RemoveDependencyTimelineItem) (models.IdentityWrapper, error)
-	Date(ctx context.Context, obj *bug.RemoveDependencyTimelineItem) (*time.Time, error)
 }
 type BugSetStatusTimelineItemResolver interface {
 	Author(ctx context.Context, obj *bug.SetStatusTimelineItem) (models.IdentityWrapper, error)
@@ -295,107 +291,6 @@ func (ec *executionContext) fieldContext_BugAddCommentTimelineItem_history(_ con
 		},
 	}
 	return fc, nil
-}
-
-func (ec *executionContext) _BugAddDependencyTimelineItem_id(ctx context.Context, field graphql.CollectedField, obj *bug.AddDependencyTimelineItem) (ret graphql.Marshaler) {
-	return graphql.ResolveField(
-		ctx,
-		ec.OperationContext,
-		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_BugAddDependencyTimelineItem_id(ctx, field)
-		},
-		func(ctx context.Context) (any, error) {
-			return obj.CombinedId(), nil
-		},
-		nil,
-		func(ctx context.Context, selections ast.SelectionSet, v entity.CombinedId) graphql.Marshaler {
-			return ec.marshalNCombinedId2githubᚗcomᚋgitᚑbugᚋgitᚑbugᚋentityᚐCombinedId(ctx, selections, v)
-		},
-		true,
-		true,
-	)
-}
-func (ec *executionContext) fieldContext_BugAddDependencyTimelineItem_id(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("BugAddDependencyTimelineItem", field, true, false, "CombinedId")
-}
-
-func (ec *executionContext) _BugAddDependencyTimelineItem_author(ctx context.Context, field graphql.CollectedField, obj *bug.AddDependencyTimelineItem) (ret graphql.Marshaler) {
-	return graphql.ResolveField(
-		ctx,
-		ec.OperationContext,
-		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_BugAddDependencyTimelineItem_author(ctx, field)
-		},
-		func(ctx context.Context) (any, error) {
-			return ec.Resolvers.BugAddDependencyTimelineItem().Author(ctx, obj)
-		},
-		nil,
-		func(ctx context.Context, selections ast.SelectionSet, v models.IdentityWrapper) graphql.Marshaler {
-			return ec.marshalNIdentity2githubᚗcomᚋgitᚑbugᚋgitᚑbugᚋapiᚋgraphqlᚋmodelsᚐIdentityWrapper(ctx, selections, v)
-		},
-		true,
-		true,
-	)
-}
-func (ec *executionContext) fieldContext_BugAddDependencyTimelineItem_author(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	fc = &graphql.FieldContext{
-		Object:     "BugAddDependencyTimelineItem",
-		Field:      field,
-		IsMethod:   true,
-		IsResolver: true,
-		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.childFields_Identity(ctx, field)
-		},
-	}
-	return fc, nil
-}
-
-func (ec *executionContext) _BugAddDependencyTimelineItem_date(ctx context.Context, field graphql.CollectedField, obj *bug.AddDependencyTimelineItem) (ret graphql.Marshaler) {
-	return graphql.ResolveField(
-		ctx,
-		ec.OperationContext,
-		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_BugAddDependencyTimelineItem_date(ctx, field)
-		},
-		func(ctx context.Context) (any, error) {
-			return ec.Resolvers.BugAddDependencyTimelineItem().Date(ctx, obj)
-		},
-		nil,
-		func(ctx context.Context, selections ast.SelectionSet, v *time.Time) graphql.Marshaler {
-			return ec.marshalNTime2ᚖtimeᚐTime(ctx, selections, v)
-		},
-		true,
-		true,
-	)
-}
-func (ec *executionContext) fieldContext_BugAddDependencyTimelineItem_date(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("BugAddDependencyTimelineItem", field, true, true, "Time")
-}
-
-func (ec *executionContext) _BugAddDependencyTimelineItem_dependencyId(ctx context.Context, field graphql.CollectedField, obj *bug.AddDependencyTimelineItem) (ret graphql.Marshaler) {
-	return graphql.ResolveField(
-		ctx,
-		ec.OperationContext,
-		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_BugAddDependencyTimelineItem_dependencyId(ctx, field)
-		},
-		func(ctx context.Context) (any, error) {
-			return obj.Dependency, nil
-		},
-		nil,
-		func(ctx context.Context, selections ast.SelectionSet, v entity.Id) graphql.Marshaler {
-			return ec.marshalNID2githubᚗcomᚋgitᚑbugᚋgitᚑbugᚋentityᚐId(ctx, selections, v)
-		},
-		true,
-		true,
-	)
-}
-func (ec *executionContext) fieldContext_BugAddDependencyTimelineItem_dependencyId(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("BugAddDependencyTimelineItem", field, false, false, "ID")
 }
 
 func (ec *executionContext) _BugAssigneeChangeTimelineItem_id(ctx context.Context, field graphql.CollectedField, obj *bug.AssigneeChangeTimelineItem) (ret graphql.Marshaler) {
@@ -825,6 +720,130 @@ func (ec *executionContext) fieldContext_BugCreateTimelineItem_history(_ context
 	return fc, nil
 }
 
+func (ec *executionContext) _BugDependencyChangeTimelineItem_id(ctx context.Context, field graphql.CollectedField, obj *bug.DependencyChangeTimelineItem) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_BugDependencyChangeTimelineItem_id(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.CombinedId(), nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v entity.CombinedId) graphql.Marshaler {
+			return ec.marshalNCombinedId2githubᚗcomᚋgitᚑbugᚋgitᚑbugᚋentityᚐCombinedId(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_BugDependencyChangeTimelineItem_id(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("BugDependencyChangeTimelineItem", field, true, false, "CombinedId")
+}
+
+func (ec *executionContext) _BugDependencyChangeTimelineItem_author(ctx context.Context, field graphql.CollectedField, obj *bug.DependencyChangeTimelineItem) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_BugDependencyChangeTimelineItem_author(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return ec.Resolvers.BugDependencyChangeTimelineItem().Author(ctx, obj)
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v models.IdentityWrapper) graphql.Marshaler {
+			return ec.marshalNIdentity2githubᚗcomᚋgitᚑbugᚋgitᚑbugᚋapiᚋgraphqlᚋmodelsᚐIdentityWrapper(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_BugDependencyChangeTimelineItem_author(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "BugDependencyChangeTimelineItem",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_Identity(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _BugDependencyChangeTimelineItem_date(ctx context.Context, field graphql.CollectedField, obj *bug.DependencyChangeTimelineItem) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_BugDependencyChangeTimelineItem_date(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return ec.Resolvers.BugDependencyChangeTimelineItem().Date(ctx, obj)
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *time.Time) graphql.Marshaler {
+			return ec.marshalNTime2ᚖtimeᚐTime(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_BugDependencyChangeTimelineItem_date(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("BugDependencyChangeTimelineItem", field, true, true, "Time")
+}
+
+func (ec *executionContext) _BugDependencyChangeTimelineItem_addedIds(ctx context.Context, field graphql.CollectedField, obj *bug.DependencyChangeTimelineItem) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_BugDependencyChangeTimelineItem_addedIds(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Added, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v []entity.Id) graphql.Marshaler {
+			return ec.marshalNID2ᚕgithubᚗcomᚋgitᚑbugᚋgitᚑbugᚋentityᚐIdᚄ(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_BugDependencyChangeTimelineItem_addedIds(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("BugDependencyChangeTimelineItem", field, false, false, "ID")
+}
+
+func (ec *executionContext) _BugDependencyChangeTimelineItem_removedIds(ctx context.Context, field graphql.CollectedField, obj *bug.DependencyChangeTimelineItem) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_BugDependencyChangeTimelineItem_removedIds(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Removed, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v []entity.Id) graphql.Marshaler {
+			return ec.marshalNID2ᚕgithubᚗcomᚋgitᚑbugᚋgitᚑbugᚋentityᚐIdᚄ(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_BugDependencyChangeTimelineItem_removedIds(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("BugDependencyChangeTimelineItem", field, false, false, "ID")
+}
+
 func (ec *executionContext) _BugLabelChangeTimelineItem_id(ctx context.Context, field graphql.CollectedField, obj *bug.LabelChangeTimelineItem) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -965,107 +984,6 @@ func (ec *executionContext) fieldContext_BugLabelChangeTimelineItem_removed(_ co
 		},
 	}
 	return fc, nil
-}
-
-func (ec *executionContext) _BugRemoveDependencyTimelineItem_id(ctx context.Context, field graphql.CollectedField, obj *bug.RemoveDependencyTimelineItem) (ret graphql.Marshaler) {
-	return graphql.ResolveField(
-		ctx,
-		ec.OperationContext,
-		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_BugRemoveDependencyTimelineItem_id(ctx, field)
-		},
-		func(ctx context.Context) (any, error) {
-			return obj.CombinedId(), nil
-		},
-		nil,
-		func(ctx context.Context, selections ast.SelectionSet, v entity.CombinedId) graphql.Marshaler {
-			return ec.marshalNCombinedId2githubᚗcomᚋgitᚑbugᚋgitᚑbugᚋentityᚐCombinedId(ctx, selections, v)
-		},
-		true,
-		true,
-	)
-}
-func (ec *executionContext) fieldContext_BugRemoveDependencyTimelineItem_id(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("BugRemoveDependencyTimelineItem", field, true, false, "CombinedId")
-}
-
-func (ec *executionContext) _BugRemoveDependencyTimelineItem_author(ctx context.Context, field graphql.CollectedField, obj *bug.RemoveDependencyTimelineItem) (ret graphql.Marshaler) {
-	return graphql.ResolveField(
-		ctx,
-		ec.OperationContext,
-		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_BugRemoveDependencyTimelineItem_author(ctx, field)
-		},
-		func(ctx context.Context) (any, error) {
-			return ec.Resolvers.BugRemoveDependencyTimelineItem().Author(ctx, obj)
-		},
-		nil,
-		func(ctx context.Context, selections ast.SelectionSet, v models.IdentityWrapper) graphql.Marshaler {
-			return ec.marshalNIdentity2githubᚗcomᚋgitᚑbugᚋgitᚑbugᚋapiᚋgraphqlᚋmodelsᚐIdentityWrapper(ctx, selections, v)
-		},
-		true,
-		true,
-	)
-}
-func (ec *executionContext) fieldContext_BugRemoveDependencyTimelineItem_author(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	fc = &graphql.FieldContext{
-		Object:     "BugRemoveDependencyTimelineItem",
-		Field:      field,
-		IsMethod:   true,
-		IsResolver: true,
-		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.childFields_Identity(ctx, field)
-		},
-	}
-	return fc, nil
-}
-
-func (ec *executionContext) _BugRemoveDependencyTimelineItem_date(ctx context.Context, field graphql.CollectedField, obj *bug.RemoveDependencyTimelineItem) (ret graphql.Marshaler) {
-	return graphql.ResolveField(
-		ctx,
-		ec.OperationContext,
-		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_BugRemoveDependencyTimelineItem_date(ctx, field)
-		},
-		func(ctx context.Context) (any, error) {
-			return ec.Resolvers.BugRemoveDependencyTimelineItem().Date(ctx, obj)
-		},
-		nil,
-		func(ctx context.Context, selections ast.SelectionSet, v *time.Time) graphql.Marshaler {
-			return ec.marshalNTime2ᚖtimeᚐTime(ctx, selections, v)
-		},
-		true,
-		true,
-	)
-}
-func (ec *executionContext) fieldContext_BugRemoveDependencyTimelineItem_date(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("BugRemoveDependencyTimelineItem", field, true, true, "Time")
-}
-
-func (ec *executionContext) _BugRemoveDependencyTimelineItem_dependencyId(ctx context.Context, field graphql.CollectedField, obj *bug.RemoveDependencyTimelineItem) (ret graphql.Marshaler) {
-	return graphql.ResolveField(
-		ctx,
-		ec.OperationContext,
-		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_BugRemoveDependencyTimelineItem_dependencyId(ctx, field)
-		},
-		func(ctx context.Context) (any, error) {
-			return obj.Dependency, nil
-		},
-		nil,
-		func(ctx context.Context, selections ast.SelectionSet, v entity.Id) graphql.Marshaler {
-			return ec.marshalNID2githubᚗcomᚋgitᚑbugᚋgitᚑbugᚋentityᚐId(ctx, selections, v)
-		},
-		true,
-		true,
-	)
-}
-func (ec *executionContext) fieldContext_BugRemoveDependencyTimelineItem_dependencyId(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("BugRemoveDependencyTimelineItem", field, false, false, "ID")
 }
 
 func (ec *executionContext) _BugSetStatusTimelineItem_id(ctx context.Context, field graphql.CollectedField, obj *bug.SetStatusTimelineItem) (ret graphql.Marshaler) {
@@ -1493,11 +1411,6 @@ func (ec *executionContext) _BugTimelineItem(ctx context.Context, sel ast.Select
 			return graphql.Null
 		}
 		return ec._BugSetStatusTimelineItem(ctx, sel, obj)
-	case *bug.RemoveDependencyTimelineItem:
-		if obj == nil {
-			return graphql.Null
-		}
-		return ec._BugRemoveDependencyTimelineItem(ctx, sel, obj)
 	case bug.LabelChangeTimelineItem:
 		return ec._BugLabelChangeTimelineItem(ctx, sel, &obj)
 	case *bug.LabelChangeTimelineItem:
@@ -1505,6 +1418,11 @@ func (ec *executionContext) _BugTimelineItem(ctx context.Context, sel ast.Select
 			return graphql.Null
 		}
 		return ec._BugLabelChangeTimelineItem(ctx, sel, obj)
+	case *bug.DependencyChangeTimelineItem:
+		if obj == nil {
+			return graphql.Null
+		}
+		return ec._BugDependencyChangeTimelineItem(ctx, sel, obj)
 	case *bug.CreateTimelineItem:
 		if obj == nil {
 			return graphql.Null
@@ -1515,11 +1433,6 @@ func (ec *executionContext) _BugTimelineItem(ctx context.Context, sel ast.Select
 			return graphql.Null
 		}
 		return ec._BugAssigneeChangeTimelineItem(ctx, sel, obj)
-	case *bug.AddDependencyTimelineItem:
-		if obj == nil {
-			return graphql.Null
-		}
-		return ec._BugAddDependencyTimelineItem(ctx, sel, obj)
 	case *bug.AddCommentTimelineItem:
 		if obj == nil {
 			return graphql.Null
@@ -1594,56 +1507,6 @@ func (ec *executionContext) _BugAddCommentTimelineItem(ctx context.Context, sel 
 			}
 		case "history":
 			out.Values[i] = ec._BugAddCommentTimelineItem_history(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				atomic.AddUint32(&out.Invalids, 1)
-			}
-		default:
-			panic("unknown field " + strconv.Quote(field.Name))
-		}
-	}
-	out.Dispatch(ctx)
-	if out.Invalids > 0 {
-		return graphql.Null
-	}
-
-	if n := len(deferred.Defers); n > 0 {
-		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
-		ec.ProcessDeferredGroup(deferred)
-	}
-
-	return out
-}
-
-var bugAddDependencyTimelineItemImplementors = []string{"BugAddDependencyTimelineItem", "BugTimelineItem", "Authored"}
-
-func (ec *executionContext) _BugAddDependencyTimelineItem(ctx context.Context, sel ast.SelectionSet, obj *bug.AddDependencyTimelineItem) graphql.Marshaler {
-	fields := graphql.CollectFields(ec.OperationContext, sel, bugAddDependencyTimelineItemImplementors)
-
-	out := graphql.NewFieldSet(fields)
-	deferred := graphql.NewDeferredGroup(ctx)
-	for i, field := range fields {
-		switch field.Name {
-		case "__typename":
-			out.Values[i] = graphql.MarshalString("BugAddDependencyTimelineItem")
-		case "id":
-			out.Values[i] = ec._BugAddDependencyTimelineItem_id(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				atomic.AddUint32(&out.Invalids, 1)
-			}
-		case "author":
-			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
-				true, true,
-				func(ctx context.Context) graphql.Marshaler {
-					return ec._BugAddDependencyTimelineItem_author(ctx, field, obj)
-				})
-		case "date":
-			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
-				true, true,
-				func(ctx context.Context) graphql.Marshaler {
-					return ec._BugAddDependencyTimelineItem_date(ctx, field, obj)
-				})
-		case "dependencyId":
-			out.Values[i] = ec._BugAddDependencyTimelineItem_dependencyId(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
 				atomic.AddUint32(&out.Invalids, 1)
 			}
@@ -1840,6 +1703,61 @@ func (ec *executionContext) _BugCreateTimelineItem(ctx context.Context, sel ast.
 	return out
 }
 
+var bugDependencyChangeTimelineItemImplementors = []string{"BugDependencyChangeTimelineItem", "BugTimelineItem", "Authored"}
+
+func (ec *executionContext) _BugDependencyChangeTimelineItem(ctx context.Context, sel ast.SelectionSet, obj *bug.DependencyChangeTimelineItem) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, bugDependencyChangeTimelineItemImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := graphql.NewDeferredGroup(ctx)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("BugDependencyChangeTimelineItem")
+		case "id":
+			out.Values[i] = ec._BugDependencyChangeTimelineItem_id(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				atomic.AddUint32(&out.Invalids, 1)
+			}
+		case "author":
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._BugDependencyChangeTimelineItem_author(ctx, field, obj)
+				})
+		case "date":
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._BugDependencyChangeTimelineItem_date(ctx, field, obj)
+				})
+		case "addedIds":
+			out.Values[i] = ec._BugDependencyChangeTimelineItem_addedIds(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				atomic.AddUint32(&out.Invalids, 1)
+			}
+		case "removedIds":
+			out.Values[i] = ec._BugDependencyChangeTimelineItem_removedIds(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				atomic.AddUint32(&out.Invalids, 1)
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
+	}
+
+	return out
+}
+
 var bugLabelChangeTimelineItemImplementors = []string{"BugLabelChangeTimelineItem", "BugTimelineItem", "Authored"}
 
 func (ec *executionContext) _BugLabelChangeTimelineItem(ctx context.Context, sel ast.SelectionSet, obj *bug.LabelChangeTimelineItem) graphql.Marshaler {
@@ -1875,56 +1793,6 @@ func (ec *executionContext) _BugLabelChangeTimelineItem(ctx context.Context, sel
 			}
 		case "removed":
 			out.Values[i] = ec._BugLabelChangeTimelineItem_removed(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				atomic.AddUint32(&out.Invalids, 1)
-			}
-		default:
-			panic("unknown field " + strconv.Quote(field.Name))
-		}
-	}
-	out.Dispatch(ctx)
-	if out.Invalids > 0 {
-		return graphql.Null
-	}
-
-	if n := len(deferred.Defers); n > 0 {
-		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
-		ec.ProcessDeferredGroup(deferred)
-	}
-
-	return out
-}
-
-var bugRemoveDependencyTimelineItemImplementors = []string{"BugRemoveDependencyTimelineItem", "BugTimelineItem", "Authored"}
-
-func (ec *executionContext) _BugRemoveDependencyTimelineItem(ctx context.Context, sel ast.SelectionSet, obj *bug.RemoveDependencyTimelineItem) graphql.Marshaler {
-	fields := graphql.CollectFields(ec.OperationContext, sel, bugRemoveDependencyTimelineItemImplementors)
-
-	out := graphql.NewFieldSet(fields)
-	deferred := graphql.NewDeferredGroup(ctx)
-	for i, field := range fields {
-		switch field.Name {
-		case "__typename":
-			out.Values[i] = graphql.MarshalString("BugRemoveDependencyTimelineItem")
-		case "id":
-			out.Values[i] = ec._BugRemoveDependencyTimelineItem_id(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				atomic.AddUint32(&out.Invalids, 1)
-			}
-		case "author":
-			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
-				true, true,
-				func(ctx context.Context) graphql.Marshaler {
-					return ec._BugRemoveDependencyTimelineItem_author(ctx, field, obj)
-				})
-		case "date":
-			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
-				true, true,
-				func(ctx context.Context) graphql.Marshaler {
-					return ec._BugRemoveDependencyTimelineItem_date(ctx, field, obj)
-				})
-		case "dependencyId":
-			out.Values[i] = ec._BugRemoveDependencyTimelineItem_dependencyId(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
 				atomic.AddUint32(&out.Invalids, 1)
 			}

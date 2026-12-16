@@ -43,8 +43,7 @@ func TestSnapshotClone(t *testing.T) {
 		create,
 		NewAddCommentOp(rene, unix, "comment", nil),
 		NewLabelChangeOperation(rene, unix, []common.Label{"first", "second"}, nil),
-		NewAddDependencyOp(rene, unix, first),
-		NewAddDependencyOp(rene, unix, second),
+		NewDependencyChangeOp(rene, unix, []entity.Id{first, second}, nil),
 		NewAssigneeChangeOp(rene, unix, []entity.Id{first, second}, nil),
 	}
 
@@ -57,8 +56,7 @@ func TestSnapshotClone(t *testing.T) {
 		NewSetTitleOp(isaac, unix, "edited title"),
 		NewSetStatusOp(isaac, unix, common.ClosedStatus),
 		NewLabelChangeOperation(isaac, unix, []common.Label{"third"}, []common.Label{"first"}),
-		NewRemoveDependencyOp(isaac, unix, first),
-		NewAddDependencyOp(isaac, unix, third),
+		NewDependencyChangeOp(isaac, unix, []entity.Id{third}, []entity.Id{first}),
 		NewAssigneeChangeOp(isaac, unix, nil, []entity.Id{first}),
 	}
 

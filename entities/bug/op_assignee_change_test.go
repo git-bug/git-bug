@@ -36,17 +36,17 @@ func TestAssigneeChangeFormat(t *testing.T) {
 	}{
 		{
 			"added",
-			`{"type":12,"timestamp":1609495200,"nonce":"MMMMMMMMMMMMMMMMMMMMMMMMMMMM","added":["63f11b2fffac2a312850b87431cb37e1f2f423b61ef64df49ac46524cbc512b3"]}`,
+			`{"type":11,"timestamp":1609495200,"nonce":"MMMMMMMMMMMMMMMMMMMMMMMMMMMM","added":["63f11b2fffac2a312850b87431cb37e1f2f423b61ef64df49ac46524cbc512b3"]}`,
 			[]entity.Id{second}, nil,
 		},
 		{
 			"removed",
-			`{"type":12,"timestamp":1609498800,"nonce":"PPPPPPPPPPPPPPPPPPPPPPPPPPPP","removed":["63f11b2fffac2a312850b87431cb37e1f2f423b61ef64df49ac46524cbc512b3"]}`,
+			`{"type":11,"timestamp":1609498800,"nonce":"PPPPPPPPPPPPPPPPPPPPPPPPPPPP","removed":["63f11b2fffac2a312850b87431cb37e1f2f423b61ef64df49ac46524cbc512b3"]}`,
 			nil, []entity.Id{second},
 		},
 		{
 			"both",
-			`{"type":12,"timestamp":1609488000,"nonce":"jVz9uB2sQ8rPeAcX6YfJdOAAAAA=","added":["b29b7b2e0acb0a91dcf3c6c9d8e5f4a3b2c1d0e9f8a7b6c5d4e3f2a1b0c9d8e7"],"removed":["63f11b2fffac2a312850b87431cb37e1f2f423b61ef64df49ac46524cbc512b3"]}`,
+			`{"type":11,"timestamp":1609488000,"nonce":"jVz9uB2sQ8rPeAcX6YfJdOAAAAA=","added":["b29b7b2e0acb0a91dcf3c6c9d8e5f4a3b2c1d0e9f8a7b6c5d4e3f2a1b0c9d8e7"],"removed":["63f11b2fffac2a312850b87431cb37e1f2f423b61ef64df49ac46524cbc512b3"]}`,
 			[]entity.Id{first}, []entity.Id{second},
 		},
 	}
@@ -178,12 +178,30 @@ func TestChangeAssignees(t *testing.T) {
 		require.Len(t, b.Operations(), before)
 	}
 
-	t.Run("refused", func(t *testing.T) {
+	// requireUnchanged checks that a change succeeded with the given results,
+	// without an operation
+	requireUnchanged := func(t *testing.T, b *Bug, add, remove []entity.Id, want []AssigneeChangeResult) {
+		t.Helper()
+		before := len(b.Operations())
+		results, op, err := ChangeAssignees(b, rene, unix, add, remove, nil)
+		require.NoError(t, err)
+		require.Equal(t, want, results)
+		require.Nil(t, op)
+		require.Len(t, b.Operations(), before)
+	}
+
+	t.Run("an invalid id, refused", func(t *testing.T) {
 		b := newBug(t)
-		requireRefused(t, b, nil, nil)
-		requireRefused(t, b, []entity.Id{"invalid"}, nil)
-		requireRefused(t, b, nil, []entity.Id{"invalid"})
-		requireRefused(t, b, nil, []entity.Id{absent})
+		requireRefused(t, b, []entity.Id{absent, "invalid"}, nil)
+		requireRefused(t, b, []entity.Id{absent}, []entity.Id{"invalid"})
+	})
+
+	t.Run("nothing to change", func(t *testing.T) {
+		b := newBug(t)
+		requireUnchanged(t, b, nil, nil, nil)
+		requireUnchanged(t, b, nil, []entity.Id{absent}, []AssigneeChangeResult{
+			{Assignee: absent, Status: AssigneeChangeNotAssigned},
+		})
 	})
 
 	t.Run("added", func(t *testing.T) {
@@ -202,7 +220,9 @@ func TestChangeAssignees(t *testing.T) {
 		require.True(t, b.Compile().HasAssignee(rene.Id()))
 		require.True(t, b.Compile().HasAssignee(absent))
 
-		requireRefused(t, b, []entity.Id{absent}, nil)
+		requireUnchanged(t, b, []entity.Id{absent}, nil, []AssigneeChangeResult{
+			{Assignee: absent, Status: AssigneeChangeAlreadyAssigned},
+		})
 	})
 
 	t.Run("only what changes", func(t *testing.T) {
@@ -218,7 +238,9 @@ func TestChangeAssignees(t *testing.T) {
 		require.Equal(t, []entity.Id{rene.Id()}, op.Removed)
 		require.Equal(t, []entity.Id{absent}, b.Compile().Assignees)
 
-		requireRefused(t, b, nil, []entity.Id{rene.Id()})
+		requireUnchanged(t, b, nil, []entity.Id{rene.Id()}, []AssigneeChangeResult{
+			{Assignee: rene.Id(), Status: AssigneeChangeNotAssigned},
+		})
 	})
 
 	t.Run("in both lists, not assigned after", func(t *testing.T) {
@@ -236,6 +258,9 @@ func TestChangeAssignees(t *testing.T) {
 		require.Equal(t, []entity.Id{rene.Id()}, op.Removed)
 		require.Empty(t, b.Compile().Assignees)
 
-		requireRefused(t, b, []entity.Id{absent}, []entity.Id{absent})
+		requireUnchanged(t, b, []entity.Id{absent}, []entity.Id{absent}, []AssigneeChangeResult{
+			{Assignee: absent, Status: AssigneeChangeDuplicateInOp},
+			{Assignee: absent, Status: AssigneeChangeNotAssigned},
+		})
 	})
 }

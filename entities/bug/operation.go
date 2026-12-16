@@ -20,8 +20,7 @@ const (
 	_ // reserved: existing bugs may hold operations of this type
 	SetMetadataOp
 	_ // reserved: setting the parent of a bug, not implemented yet
-	AddDependencyOp
-	RemoveDependencyOp
+	DependencyChangeOp
 	AssigneeChangeOp
 )
 
@@ -53,18 +52,16 @@ func operationUnmarshaler(_ context.Context, raw json.RawMessage, resolvers enti
 	switch t.OperationType {
 	case AddCommentOp:
 		op, required = &AddCommentOperation{}, []string{"message"}
-	case AddDependencyOp:
-		op = &AddDependencyOperation{}
 	case AssigneeChangeOp:
 		op = &AssigneeChangeOperation{}
 	case CreateOp:
 		op, required = &CreateOperation{}, []string{"message"}
+	case DependencyChangeOp:
+		op = &DependencyChangeOperation{}
 	case EditCommentOp:
 		op, required = &EditCommentOperation{}, []string{"message"}
 	case LabelChangeOp:
 		op = &LabelChangeOperation{}
-	case RemoveDependencyOp:
-		op = &RemoveDependencyOperation{}
 	case SetMetadataOp:
 		op = &dag.SetMetadataOperation[*Snapshot]{}
 	case SetStatusOp:
