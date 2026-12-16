@@ -7,6 +7,7 @@ import { GitFork, FolderOpen, AlertCircle } from "lucide-react";
 import { useEffect } from "react";
 
 import { graphql } from "@/__generated__/gql";
+import { usePageTitle } from "@/lib/page-title";
 
 const REPOSITORIES_QUERY = graphql(`
   query Repositories {
@@ -37,6 +38,7 @@ function repoLabel(name: string): string {
 }
 
 function RouteComponent() {
+  usePageTitle("Repositories");
   const { repositoriesRef } = Route.useLoaderData();
   const { data, error } = useReadQuery(repositoriesRef);
   const navigate = useNavigate();

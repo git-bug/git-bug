@@ -6,6 +6,7 @@
 //      is visible but the text itself is hidden in favour of the backdrop.
 
 import {
+  autoUpdate,
   useFloating,
   useDismiss,
   useListNavigation,
@@ -13,12 +14,12 @@ import {
   offset,
   flip,
   size,
-  FloatingPortal,
 } from "@floating-ui/react";
 import {
   createContext,
   useContext,
   useState,
+  useId,
   useRef,
   useMemo,
   useEffect,
@@ -205,6 +206,7 @@ interface QueryInputContextValue {
   value: string;
   segments: Segment[];
   inputRef: React.RefObject<HTMLInputElement | null>;
+  listId: string;
   suggestions: Suggestion[];
   activeIndex: number | null;
   showDropdown: boolean;
@@ -251,6 +253,7 @@ export function Root({
   children,
 }: RootProps) {
   const inputRef = useRef<HTMLInputElement>(null);
+  const listId = useId();
   const [completion, setCompletion] = useState<CompletionInfo | null>(null);
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
@@ -267,6 +270,7 @@ export function Root({
 
   // floating-ui for dropdown positioning
   const { refs, floatingStyles, context } = useFloating({
+    whileElementsMounted: autoUpdate,
     open: showDropdown || loading,
     onOpenChange(nextOpen) {
       if (!nextOpen) {
@@ -404,6 +408,7 @@ export function Root({
     value,
     segments,
     inputRef,
+    listId,
     suggestions,
     activeIndex,
     showDropdown,
@@ -433,6 +438,7 @@ export function Root({
         )}
         onClick={() => inputRef.current?.focus()}
         {...getReferenceProps()}
+        aria-activedescendant={undefined}
       >
         {children}
       </div>
@@ -453,15 +459,17 @@ export function Icon({ children }: IconProps) {
 }
 
 interface InputProps {
+  "aria-label": string;
   placeholder?: string;
   className?: string;
 }
 
-export function Input({ placeholder, className }: InputProps) {
+export function Input({ "aria-label": label, placeholder, className }: InputProps) {
   const {
     value,
     segments,
     inputRef,
+    listId,
     handleChange,
     handleKeyDown,
     handleSelect,
@@ -469,12 +477,15 @@ export function Input({ placeholder, className }: InputProps) {
     suggestions,
   } = useQueryInput();
 
+  const backdrop = useRef<HTMLDivElement>(null);
+
   return (
     <>
-      {/* Colored backdrop */}
+      {/* Scroll highlighted tokens with the caret in narrow search boxes. */}
       <div
+        ref={backdrop}
         aria-hidden
-        className="text-foreground pointer-events-none absolute inset-0 flex items-center overflow-hidden pr-3 pl-9 font-mono text-sm whitespace-pre"
+        className="text-foreground pointer-events-none absolute inset-y-0 right-3 left-9 flex items-center overflow-hidden font-mono text-sm whitespace-pre"
       >
         {value === "" ? null : segments.map((seg, i) => renderSegment(seg, i))}
       </div>
@@ -488,9 +499,16 @@ export function Input({ placeholder, className }: InputProps) {
         onChange={handleChange}
         onKeyDown={handleKeyDown}
         onSelect={handleSelect}
+        onScroll={(event) => {
+          if (backdrop.current) backdrop.current.scrollLeft = event.currentTarget.scrollLeft;
+        }}
         role="combobox"
+        aria-label={label}
+        aria-controls={suggestions.length > 0 ? listId : undefined}
         aria-expanded={suggestions.length > 0}
-        aria-activedescendant={activeIndex != null ? `query-option-${activeIndex}` : undefined}
+        aria-activedescendant={
+          suggestions.length && activeIndex != null ? `${listId}-${activeIndex}` : undefined
+        }
         className={cn(
           "caret-foreground placeholder:text-muted-foreground relative w-full bg-transparent py-2 pr-3 pl-9 font-mono text-sm text-transparent outline-hidden placeholder:font-sans",
           className,
@@ -508,6 +526,7 @@ export function Completions() {
     activeIndex,
     showDropdown,
     loading,
+    listId,
     selectSuggestion,
     floatingRef,
     floatingStyles,
@@ -519,33 +538,40 @@ export function Completions() {
   if (!showDropdown && !loading) return null;
 
   return (
-    <FloatingPortal>
-      <Listbox.Content ref={floatingRef} style={floatingStyles} {...getFloatingProps()}>
-        {loading && suggestions.length === 0 && (
-          <div className="text-muted-foreground px-3 py-2 text-sm">Loading…</div>
-        )}
-        {suggestions.map((s, i) => (
-          <Listbox.Item
-            key={`${s.value}-${s.label}`}
-            id={`query-option-${i}`}
-            ref={(el) => {
-              elementsRef.current[i] = el;
-            }}
-            active={activeIndex === i}
-            onMouseDown={(e) => {
-              e.preventDefault();
-              selectSuggestion(i);
-            }}
-            {...getItemProps()}
-          >
-            {s.icon}
-            <span className="font-mono">{s.label}</span>
-            {s.description && (
-              <span className="text-muted-foreground ml-auto text-xs">{s.description}</span>
-            )}
-          </Listbox.Item>
-        ))}
-      </Listbox.Content>
-    </FloatingPortal>
+    <Listbox.Content
+      ref={floatingRef}
+      style={floatingStyles}
+      {...getFloatingProps()}
+      id={listId}
+      role="listbox"
+      aria-label="Search suggestions"
+    >
+      {loading && suggestions.length === 0 && (
+        <div className="text-muted-foreground px-3 py-2 text-sm">Loading…</div>
+      )}
+      {suggestions.map((s, i) => (
+        <Listbox.Item
+          key={`${s.value}-${s.label}`}
+          id={`${listId}-${i}`}
+          tabIndex={-1}
+          aria-selected={activeIndex === i}
+          ref={(el) => {
+            elementsRef.current[i] = el;
+          }}
+          active={activeIndex === i}
+          onMouseDown={(e) => {
+            e.preventDefault();
+            selectSuggestion(i);
+          }}
+          {...getItemProps()}
+        >
+          {s.icon}
+          <span className="font-mono wrap-anywhere">{s.label}</span>
+          {s.description && (
+            <span className="text-muted-foreground ml-auto text-xs">{s.description}</span>
+          )}
+        </Listbox.Item>
+      ))}
+    </Listbox.Content>
   );
 }

@@ -6,6 +6,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { graphql } from "@/__generated__/gql";
 import { FileContent } from "@/components/code/file-content";
 import { Skeleton } from "@/components/ui/skeleton";
+import { usePageTitle } from "@/lib/page-title";
 
 const BLOB_QUERY = graphql(`
   query CodePageBlob($repo: String, $ref: String!, $path: String!) {
@@ -44,7 +45,8 @@ export const Route = createFileRoute("/$repo/_code/blob/$ref/$")({
 });
 
 function BlobView() {
-  const { repo, ref: gitRef } = Route.useParams();
+  const { repo, ref: gitRef, _splat: path } = Route.useParams();
+  usePageTitle(`${path} · ${gitRef} · Code`);
   const { blobRef } = Route.useLoaderData();
   const { data } = useReadQuery(blobRef);
 

@@ -40,7 +40,7 @@ exports[`IssueRow/ClosedIssue matches snapshot 1`] = `
           Add dark mode support
         </a>
         <span
-          class="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium "
+          class="inline-flex max-w-full items-center rounded-full px-2 py-0.5 text-xs font-medium wrap-anywhere "
           style="background-color: rgb(163, 230, 53); color: rgba(0, 0, 0, 0.75);"
         >
           enhancement
@@ -134,13 +134,13 @@ exports[`IssueRow/List matches snapshot 1`] = `
             Fix login page crash on empty email
           </a>
           <span
-            class="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium "
+            class="inline-flex max-w-full items-center rounded-full px-2 py-0.5 text-xs font-medium wrap-anywhere "
             style="background-color: rgb(252, 41, 41); color: rgba(255, 255, 255, 0.9);"
           >
             bug
           </span>
           <span
-            class="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium "
+            class="inline-flex max-w-full items-center rounded-full px-2 py-0.5 text-xs font-medium wrap-anywhere "
             style="background-color: rgb(255, 152, 0); color: rgba(0, 0, 0, 0.75);"
           >
             priority
@@ -224,7 +224,7 @@ exports[`IssueRow/List matches snapshot 1`] = `
             Add dark mode support
           </a>
           <span
-            class="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium "
+            class="inline-flex max-w-full items-center rounded-full px-2 py-0.5 text-xs font-medium wrap-anywhere "
             style="background-color: rgb(163, 230, 53); color: rgba(0, 0, 0, 0.75);"
           >
             enhancement
@@ -437,13 +437,13 @@ exports[`IssueRow/OpenIssue matches snapshot 1`] = `
           Fix login page crash on empty email
         </a>
         <span
-          class="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium "
+          class="inline-flex max-w-full items-center rounded-full px-2 py-0.5 text-xs font-medium wrap-anywhere "
           style="background-color: rgb(252, 41, 41); color: rgba(255, 255, 255, 0.9);"
         >
           bug
         </span>
         <span
-          class="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium "
+          class="inline-flex max-w-full items-center rounded-full px-2 py-0.5 text-xs font-medium wrap-anywhere "
           style="background-color: rgb(255, 152, 0); color: rgba(0, 0, 0, 0.75);"
         >
           priority

@@ -4,6 +4,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import * as v from "valibot";
 
 import { CommitList } from "@/components/code/commit-list";
+import { usePageTitle } from "@/lib/page-title";
 
 const commitsSearchSchema = v.object({
   path: v.fallback(v.optional(v.string()), undefined),
@@ -19,6 +20,7 @@ function CommitsView() {
   const { ref: currentRef } = Route.useParams();
   const { ref: repoRef } = Route.useRouteContext();
   const { path } = Route.useSearch();
+  usePageTitle(path ? `${path} · ${currentRef} · Commits` : `${currentRef} · Commits`);
 
   return <CommitList repo={repoRef} gitRef={currentRef} path={path} />;
 }

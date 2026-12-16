@@ -4,19 +4,19 @@ Status legend: done / partial / todo / n/a
 
 ## Shared Components (`src/components/shared/`)
 
-| Component       | Fragments                                                    | Split/Compound                                      | Stories | Interaction Tests                                 | Snapshot Tests | Notes                                                    |
-| --------------- | ------------------------------------------------------------ | --------------------------------------------------- | ------- | ------------------------------------------------- | -------------- | -------------------------------------------------------- |
-| comment-card    | done (`IdentitySummary`)                                     | done (Root/AuthorAvatar/Card/CardHeader/CardBody)   | done    | n/a (display only)                                | done           | Uses `withApollo` decorator                              |
-| empty-state     | n/a                                                          | n/a (simple wrapper)                                | done    | n/a                                               | done           |                                                          |
-| issue-filters   | n/a (callbacks only)                                         | todo (single export, complex)                       | done    | partial (sorting; no dropdown/keyboard tests yet) | todo           | Has complex floating-ui interactions, needs `withApollo` |
-| issue-row       | done (`BugSummary`, spreads `IdentitySummary`+`LabelFields`) | done (Root/StatusIcon/TitleArea/Meta/CommentCount)  | done    | n/a (display only)                                | done           | Uses `withApollo` + `withRouter`                         |
-| label-badge     | done (`LabelFields`)                                         | n/a                                                 | done    | n/a                                               | done           | Uses `withApollo` decorator                              |
-| pagination      | n/a                                                          | done (Root/Info/Previous/Next)                      | done    | n/a (links only)                                  | done           |                                                          |
-| query-input     | n/a                                                          | done (Root/Icon/Input/Completions)                  | done    | done                                              | done           | Complex autocomplete                                     |
-| section-heading | n/a                                                          | n/a                                                 | done    | n/a                                               | done           |                                                          |
-| status-badge    | n/a                                                          | n/a                                                 | done    | n/a                                               | done           |                                                          |
-| status-tabs     | n/a                                                          | done (Root/Tab/OpenIndicator/ClosedIndicator/Count) | done    | n/a (links only)                                  | done           |                                                          |
-| write-preview   | n/a                                                          | done (Root/Tabs/WriteSlot/PreviewSlot)              | done    | done                                              | done           |                                                          |
+| Component       | Fragments                                                    | Split/Compound                                      | Stories | Interaction Tests                                | Snapshot Tests | Notes                            |
+| --------------- | ------------------------------------------------------------ | --------------------------------------------------- | ------- | ------------------------------------------------ | -------------- | -------------------------------- |
+| comment-card    | done (`IdentitySummary`)                                     | done (Root/AuthorAvatar/Card/CardHeader/CardBody)   | done    | n/a (display only)                               | done           | Uses `withApollo` decorator      |
+| empty-state     | n/a                                                          | n/a (simple wrapper)                                | done    | n/a                                              | done           |                                  |
+| issue-filters   | n/a (callbacks only)                                         | done (SearchFilter, separate sort control)          | done    | done (filtering, keyboard, selection and resize) | todo           | Uses `withApollo` decorator      |
+| issue-row       | done (`BugSummary`, spreads `IdentitySummary`+`LabelFields`) | done (Root/StatusIcon/TitleArea/Meta/CommentCount)  | done    | n/a (display only)                               | done           | Uses `withApollo` + `withRouter` |
+| label-badge     | done (`LabelFields`)                                         | n/a                                                 | done    | n/a                                              | done           | Uses `withApollo` decorator      |
+| pagination      | n/a                                                          | done (Root/Info/Previous/Next)                      | done    | n/a (links only)                                 | done           |                                  |
+| query-input     | n/a                                                          | done (Root/Icon/Input/Completions)                  | done    | done                                             | done           | Complex autocomplete             |
+| section-heading | n/a                                                          | n/a                                                 | done    | n/a                                              | done           |                                  |
+| status-badge    | n/a                                                          | n/a                                                 | done    | n/a                                              | done           |                                  |
+| status-tabs     | n/a                                                          | done (Root/Tab/OpenIndicator/ClosedIndicator/Count) | done    | n/a (links only)                                 | done           |                                  |
+| write-preview   | n/a                                                          | done (Root/Tabs/WriteSlot/PreviewSlot)              | done    | done                                             | done           |                                  |
 
 ## Bug Components (`src/components/bugs/`)
 
@@ -26,6 +26,12 @@ Status legend: done / partial / todo / n/a
 | comment-box  | n/a (mutations only)                        | n/a                                                      | done    | done              | done           | Uses `useAuth`, needs Apollo mock                               |
 | title-editor | n/a (mutation only)                         | n/a                                                      | done    | done              | done           | Uses `useAuth`                                                  |
 | label-editor | partial (uses `LabelFields` via LabelBadge) | n/a                                                      | done    | done              | todo           | Demo story with local state                                     |
+
+## Board Components (`src/components/boards/`)
+
+| Component      | Fragments                                  | Split/Compound | Stories | Interaction Tests     | Snapshot Tests | Notes                       |
+| -------------- | ------------------------------------------ | -------------- | ------- | --------------------- | -------------- | --------------------------- |
+| board-switcher | done (`BoardSwitcherBoards` on connection) | n/a            | done    | done (`Opened` story) | done           | Uses `withRouter` decorator |
 
 ## Code Components (`src/components/code/`)
 
@@ -48,7 +54,7 @@ Status legend: done / partial / todo / n/a
 
 | Component | Fragments | Split/Compound          | Stories              | Interaction Tests   | Snapshot Tests | Notes                   |
 | --------- | --------- | ----------------------- | -------------------- | ------------------- | -------------- | ----------------------- |
-| header    | n/a       | done (RepoNav exported) | done                 | todo (theme toggle) | done           | Uses `useAuth` + router |
+| header    | n/a       | done (RepoNav exported) | done                 | done (theme picker) | done           | Uses `useAuth` + router |
 | shell     | n/a       | n/a                     | n/a (layout wrapper) | n/a                 | n/a            |                         |
 
 ## UI Primitives (`src/components/ui/`)
@@ -71,16 +77,22 @@ All built on @base-ui/react. Fragment/split columns are n/a for these.
 
 ## Route Pages (no stories expected, but may need component extraction)
 
-| Route                         | Fragments                                                 | Extractable UI             | Notes                                                     |
-| ----------------------------- | --------------------------------------------------------- | -------------------------- | --------------------------------------------------------- |
-| `/$repo/_issues/issues/$id`   | done (spreads BugSummary, IdentitySummary, TimelineItems) | todo: participants list    | Accesses participant fields directly                      |
-| `/$repo/_issues/issues/index` | done (spreads BugSummary)                                 | todo: completion providers | Large file, complex query parsing                         |
-| `/$repo/_issues/user/$id`     | partial (spreads BugSummary, IdentitySummary)             | todo: profile header       | Accesses identity fields directly                         |
-| `/$repo/_code/tree/$ref/$`    | todo                                                      | n/a                        | Accesses tree/commit fields directly, data from 2 queries |
-| `/$repo/commit/$hash`         | todo                                                      | todo: commit header        | Accesses all commit fields directly                       |
-| `/$repo/_code`                | done (uses RefSelectorRefs via preload)                   | n/a                        | Layout route                                              |
-| `/$repo/_issues`              | done (preloads labels with LabelFields)                   | n/a                        | Layout route                                              |
-| `/$repo`                      | done (REFS_QUERY with RefSelectorRefs)                    | n/a                        | Layout route                                              |
+| Route                              | Fragments                                                 | Extractable UI             | Notes                                                     |
+| ---------------------------------- | --------------------------------------------------------- | -------------------------- | --------------------------------------------------------- |
+| `/$repo/_issues/issues/$id`        | done (spreads BugSummary, IdentitySummary, TimelineItems) | todo: participants list    | Accesses participant fields directly                      |
+| `/$repo/_issues/issues/index`      | done (spreads BugSummary)                                 | todo: completion providers | Large file, complex query parsing                         |
+| `/$repo/_issues/user/$id`          | partial (spreads BugSummary, IdentitySummary)             | todo: profile header       | Accesses identity fields directly                         |
+| `/$repo/_code/tree/$ref/$`         | todo                                                      | n/a                        | Accesses tree/commit fields directly, data from 2 queries |
+| `/$repo/commit/$hash`              | todo                                                      | todo: commit header        | Accesses all commit fields directly                       |
+| `/$repo/_code`                     | done (uses RefSelectorRefs via preload)                   | n/a                        | Layout route                                              |
+| `/$repo/_issues`                   | done (preloads labels with LabelFields)                   | n/a                        | Layout route                                              |
+| `/$repo/_boards/boards/$id`        | n/a                                                       | n/a                        | The board is a placeholder                                |
+| `/$repo/_boards/boards/index`      | n/a                                                       | n/a                        | Opens the preferred board when entering from the tab      |
+| `/$repo/_boards`                   | done (spreads BoardSwitcherBoards)                        | n/a                        | Shares a live query between the list and the switcher     |
+| `/$repo/_settings/settings/labels` | n/a                                                       | n/a                        | Placeholder                                               |
+| `/$repo/_settings/settings/index`  | n/a                                                       | n/a                        | Redirects to the first section                            |
+| `/$repo/_settings`                 | n/a                                                       | n/a                        | Layout route, lists the sections on the left              |
+| `/$repo`                           | done (REFS_QUERY with RefSelectorRefs)                    | n/a                        | Layout route                                              |
 
 ## Infrastructure
 

@@ -382,9 +382,9 @@ function CommentBody({ data: item, repo }: { data: CommentData; repo: string | n
 
   return (
     <CommentCard.Root>
-      <CommentCard.AuthorAvatar author={item.author} />
+      <CommentCard.AuthorAvatar author={item.author} className="hidden sm:flex" />
       <CommentCard.Card>
-        <CommentCard.CardHeader>
+        <CommentCard.CardHeader className="flex-wrap gap-y-1 wrap-anywhere">
           <Link
             to="/$repo/user/$id"
             params={{ repo: repo!, id: item.author.humanId }}
@@ -417,6 +417,7 @@ function CommentBody({ data: item, repo }: { data: CommentData; repo: string | n
             <Textarea
               value={editValue}
               onChange={(e) => setEditValue(e.target.value)}
+              aria-label="Edit comment"
               className="min-h-24 font-mono text-sm"
               autoFocus
               onKeyDown={(e) => {
@@ -464,7 +465,7 @@ type TitleChangeNode = Extract<TimelineNode, { __typename: "BugSetTitleTimelineI
 
 function EventRow({ icon, children }: { icon: React.ReactNode; children: React.ReactNode }) {
   return (
-    <div className="text-muted-foreground flex items-center gap-3 pl-2 text-sm">
+    <div className="text-muted-foreground flex items-center gap-2 text-sm wrap-anywhere sm:gap-3 sm:pl-2">
       <span className="flex size-8 shrink-0 items-center justify-center">{icon}</span>
       {children}
     </div>

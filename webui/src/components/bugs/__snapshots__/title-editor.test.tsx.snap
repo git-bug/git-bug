@@ -6,18 +6,18 @@ exports[`TitleEditor/Default matches snapshot 1`] = `
     class="group flex items-start gap-2"
   >
     <h1
-      class="text-foreground flex-1 text-2xl leading-tight font-semibold"
+      class="text-foreground min-w-0 flex-1 text-xl leading-tight font-semibold wrap-anywhere sm:text-2xl"
     >
       Fix login page crash on empty email
       <span
-        class="text-muted-foreground ml-2 text-xl font-normal"
+        class="text-muted-foreground ml-2 text-base font-normal sm:text-xl"
       >
         #
         a1b2c3
       </span>
     </h1>
     <button
-      class="text-muted-foreground hover:text-foreground mt-1 shrink-0 opacity-0 transition-opacity group-hover:opacity-100"
+      class="text-muted-foreground hover:text-foreground flex size-8 shrink-0 items-center justify-center rounded-md transition-opacity group-hover:opacity-100 focus-visible:opacity-100 pointer-fine:opacity-0"
       title="Edit title"
     >
       <svg
@@ -51,18 +51,18 @@ exports[`TitleEditor/LongTitle matches snapshot 1`] = `
     class="group flex items-start gap-2"
   >
     <h1
-      class="text-foreground flex-1 text-2xl leading-tight font-semibold"
+      class="text-foreground min-w-0 flex-1 text-xl leading-tight font-semibold wrap-anywhere sm:text-2xl"
     >
       Very long issue title that spans multiple lines and tests how the component handles overflow in the layout
       <span
-        class="text-muted-foreground ml-2 text-xl font-normal"
+        class="text-muted-foreground ml-2 text-base font-normal sm:text-xl"
       >
         #
         d4e5f6
       </span>
     </h1>
     <button
-      class="text-muted-foreground hover:text-foreground mt-1 shrink-0 opacity-0 transition-opacity group-hover:opacity-100"
+      class="text-muted-foreground hover:text-foreground flex size-8 shrink-0 items-center justify-center rounded-md transition-opacity group-hover:opacity-100 focus-visible:opacity-100 pointer-fine:opacity-0"
       title="Edit title"
     >
       <svg
