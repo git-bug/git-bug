@@ -6,6 +6,7 @@ import (
 	"github.com/git-bug/git-bug/api/graphql/connections"
 	"github.com/git-bug/git-bug/api/graphql/graph"
 	"github.com/git-bug/git-bug/api/graphql/models"
+	"github.com/git-bug/git-bug/entities/board"
 	"github.com/git-bug/git-bug/entities/bug"
 	"github.com/git-bug/git-bug/entity/dag"
 )
@@ -16,6 +17,11 @@ type bugResolver struct{}
 
 func (bugResolver) HumanID(_ context.Context, obj models.BugWrapper) (string, error) {
 	return obj.Id().Human(), nil
+}
+
+func (bugResolver) Boards(ctx context.Context, obj models.BugWrapper, after *string, before *string, first *int, last *int) (*models.BoardConnection, error) {
+	ids := obj.Repo().Boards().Holding(ctx, board.Reference{Namespace: bug.Namespace, Id: obj.Id()})
+	return boardConnection(ctx, obj.Repo(), ids, after, before, first, last)
 }
 
 func (bugResolver) Comments(ctx context.Context, obj models.BugWrapper, after *string, before *string, first *int, last *int) (*models.BugCommentConnection, error) {

@@ -22,7 +22,8 @@ import (
 // 4: entities make their IDs from data, not git commit
 // 5: record the commit each excerpt was built from
 // 6: excerpts in JSON, in a SQLite DB
-// 7: bug excerpts record assignees and dependencies
+// 7: bug excerpts record assignees and dependencies, board excerpts the entities
+// of their items
 // TODO: if entities evolve independently, consider make that versioning per entity
 const formatVersion = 7
 

@@ -29,6 +29,9 @@ type BugWrapper interface {
 	Timeline(ctx context.Context) ([]bug.TimelineItem, error)
 	Operations(ctx context.Context) ([]dag.Operation, error)
 
+	// Repo is the repository the bug comes from, see the package documentation.
+	Repo() *cache.RepoCache
+
 	// IsAuthored is a sign-post method for gqlgen, to mark compliance to an interface.
 	IsAuthored()
 	// IsEntity is a sign post-method for gqlgen, to mark compliance to an interface.
@@ -155,6 +158,10 @@ func (lb *lazyBug) Operations(ctx context.Context) ([]dag.Operation, error) {
 	return lb.snap.Operations, nil
 }
 
+func (lb *lazyBug) Repo() *cache.RepoCache {
+	return lb.cache
+}
+
 // IsAuthored is a sign-post method for gqlgen, to mark compliance to an interface.
 func (lb *lazyBug) IsAuthored() {}
 
@@ -165,10 +172,12 @@ var _ BugWrapper = &loadedBug{}
 
 type loadedBug struct {
 	*bug.Snapshot
+	repo *cache.RepoCache
 }
 
-func NewLoadedBug(snap *bug.Snapshot) *loadedBug {
-	return &loadedBug{Snapshot: snap}
+// NewLoadedBug wraps the snapshot of a bug of repo.
+func NewLoadedBug(repo *cache.RepoCache, snap *bug.Snapshot) *loadedBug {
+	return &loadedBug{Snapshot: snap, repo: repo}
 }
 
 func (l *loadedBug) LastEdit() time.Time {
@@ -221,6 +230,10 @@ func (l *loadedBug) Timeline(ctx context.Context) ([]bug.TimelineItem, error) {
 
 func (l *loadedBug) Operations(ctx context.Context) ([]dag.Operation, error) {
 	return l.Snapshot.Operations, nil
+}
+
+func (l *loadedBug) Repo() *cache.RepoCache {
+	return l.repo
 }
 
 // IsAuthored is a sign-post method for gqlgen, to mark compliance to an interface.

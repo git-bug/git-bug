@@ -88,7 +88,7 @@ func NewRepoCacheBoard(repo repository.Repo,
 // only Resolve does, to change it. The snapshot is shared and must not be
 // modified.
 func (c *RepoCacheBoard) ResolveSnapshot(ctx context.Context, id entity.Id) (*board.Snapshot, error) {
-	if view, ok := c.heldView(ctx, id); ok {
+	if view, ok := c.unitOfWork(ctx).view(c.SubCache, id); ok {
 		return view.Snapshot(), nil
 	}
 	shared, err := c.loaded(ctx, id)
@@ -96,6 +96,13 @@ func (c *RepoCacheBoard) ResolveSnapshot(ctx context.Context, id entity.Id) (*bo
 		return nil, err
 	}
 	return shared.Compile(), nil
+}
+
+// Holding returns the ids of the boards that hold the given entity, sorted. The
+// entity doesn't have to be in the repository. Within a unit of work, it sees the
+// views of the unit of work, see UnitOfWork.
+func (c *RepoCacheBoard) Holding(ctx context.Context, ref board.Reference) []entity.Id {
+	return c.linkSources(ctx, itemLink(ref))
 }
 
 // New creates a new board, with no column.
@@ -125,5 +132,5 @@ func (c *RepoCacheBoard) NewRaw(ctx context.Context, author identity.Interface, 
 
 	cached := c.newView(newSharedBoard(board.NewBoard()))
 	cached.Append(op)
-	return c.join(ctx, cached), op, nil
+	return c.unitOfWork(ctx).join(c.SubCache, cached), op, nil
 }

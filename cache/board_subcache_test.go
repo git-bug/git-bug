@@ -196,6 +196,75 @@ func TestBoardCache(t *testing.T) {
 		require.Equal(t, staged, layoutOf(b.Snapshot()))
 	})
 
+	t.Run("the boards holding an entity", func(t *testing.T) {
+		repo := repotest.NewGoGitRepo(t, false)
+		c, _ := newTestCacheWithUser(t, repo)
+
+		newRef := func(t *testing.T) board.Reference {
+			t.Helper()
+			b, _, err := c.Bugs().New(t.Context(), "title", "message")
+			require.NoError(t, err)
+			require.NoError(t, b.Commit(t.Context()))
+			return board.Reference{Namespace: bug.Namespace, Id: b.Id()}
+		}
+		newBoard := func(t *testing.T) *BoardCache {
+			t.Helper()
+			b, _, err := c.Boards().New(t.Context(), "Roadmap", "")
+			require.NoError(t, err)
+			require.NoError(t, b.Commit(t.Context()))
+			return b
+		}
+
+		shared, single, converted := newRef(t), newRef(t), newRef(t)
+		// an entity that isn't in the repository, of a type this client doesn't know
+		unknown := board.Reference{Namespace: "unknown", Id: entity.DeriveId([]byte(t.Name()))}
+		first, second := newBoard(t), newBoard(t)
+
+		_, _, err := first.AddItemEntity(t.Context(), shared, "", "", "")
+		require.NoError(t, err)
+		_, singleItem, err := first.AddItemEntity(t.Context(), single, "", "", "")
+		require.NoError(t, err)
+		_, draft, err := first.AddItemDraft(t.Context(), "an idea", "", "", "")
+		require.NoError(t, err)
+		require.NoError(t, first.Commit(t.Context()))
+		_, _, err = second.AddItemEntity(t.Context(), shared, "", "", "")
+		require.NoError(t, err)
+		_, _, err = second.AddItemEntity(t.Context(), unknown, "", "", "")
+		require.NoError(t, err)
+		require.NoError(t, second.Commit(t.Context()))
+
+		both := slices.Sorted(slices.Values([]entity.Id{first.Id(), second.Id()}))
+		require.Equal(t, both, c.Boards().Holding(t.Context(), shared))
+		require.Equal(t, []entity.Id{first.Id()}, c.Boards().Holding(t.Context(), single))
+		require.Equal(t, []entity.Id{second.Id()}, c.Boards().Holding(t.Context(), unknown))
+		require.Empty(t, c.Boards().Holding(t.Context(), converted))
+		// the same id in another namespace is another entity
+		require.Empty(t, c.Boards().Holding(t.Context(), board.Reference{Namespace: "other", Id: shared.Id}))
+
+		_, err = first.RemoveItem(t.Context(), singleItem.Id())
+		require.NoError(t, err)
+		_, err = first.ConvertDraft(t.Context(), draft.Id(), converted)
+		require.NoError(t, err)
+		require.NoError(t, first.Commit(t.Context()))
+
+		requireHolding := func(c *RepoCache) {
+			t.Helper()
+			require.Equal(t, both, c.Boards().Holding(t.Context(), shared))
+			require.Empty(t, c.Boards().Holding(t.Context(), single))
+			require.Equal(t, []entity.Id{first.Id()}, c.Boards().Holding(t.Context(), converted))
+		}
+		requireHolding(c)
+
+		// the same for another process, from the index
+		requireHolding(createTestRepoCacheNoEvents(t, repo))
+
+		// a board removed no longer holds anything
+		require.NoError(t, c.Boards().Remove(t.Context(), first.Id().String()))
+		require.Equal(t, []entity.Id{second.Id()}, c.Boards().Holding(t.Context(), shared))
+		require.Empty(t, c.Boards().Holding(t.Context(), converted))
+		requireBacklinksOfExcerpts(t, c.boards.SubCache)
+	})
+
 	t.Run("boards are pushed, pulled and merged", func(t *testing.T) {
 		repoA, repoB, _ := repotest.SetupGoGitReposAndRemote(t)
 		cacheA, reneA := newTestCacheWithUser(t, repoA)

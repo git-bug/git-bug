@@ -82,6 +82,24 @@ func (b *BugExcerpt) Id() entity.Id {
 	return b.id
 }
 
+// dependencyRelation is the relation of the links of a bug to its dependencies,
+// see dependencyLink.
+const dependencyRelation = "dependency"
+
+// dependencyLink returns the link of a bug to its dependency id.
+func dependencyLink(id entity.Id) link {
+	return link{relation: dependencyRelation, namespace: bug.Namespace, target: id}
+}
+
+// links returns the links of the bug to its dependencies.
+func (b *BugExcerpt) links() []link {
+	links := make([]link, len(b.Dependencies))
+	for i, id := range b.Dependencies {
+		links[i] = dependencyLink(id)
+	}
+	return sortLinks(links)
+}
+
 func (b *BugExcerpt) CreateTime() time.Time {
 	return time.Unix(b.CreateUnixTime, 0)
 }

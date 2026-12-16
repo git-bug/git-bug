@@ -344,6 +344,7 @@ type ComplexityRoot struct {
 	Bug struct {
 		Actors       func(childComplexity int, after *string, before *string, first *int, last *int) int
 		Author       func(childComplexity int) int
+		Boards       func(childComplexity int, after *string, before *string, first *int, last *int) int
 		Comments     func(childComplexity int, after *string, before *string, first *int, last *int) int
 		CreatedAt    func(childComplexity int) int
 		HumanID      func(childComplexity int) int
@@ -1858,6 +1859,17 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Bug.Author(childComplexity), true
+	case "Bug.boards":
+		if e.ComplexityRoot.Bug.Boards == nil {
+			break
+		}
+
+		args, err := ec.field_Bug_boards_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Bug.Boards(childComplexity, args["after"].(*string), args["before"].(*string), args["first"].(*int), args["last"].(*int)), true
 	case "Bug.comments":
 		if e.ComplexityRoot.Bug.Comments == nil {
 			break
@@ -4880,6 +4892,18 @@ type BoardUnknownOperation implements Operation & Authored
     last: Int
   ): IdentityConnection!
 
+  """The boards holding the bug, the most recently created first."""
+  boards(
+    """Returns the elements in the list that come after the specified cursor."""
+    after: String
+    """Returns the elements in the list that come before the specified cursor."""
+    before: String
+    """Returns the first _n_ elements from the list."""
+    first: Int
+    """Returns the last _n_ elements from the list."""
+    last: Int
+  ): BoardConnection!
+
   comments(
     """Returns the elements in the list that come after the specified cursor."""
     after: String
@@ -6502,6 +6526,8 @@ func (ec *executionContext) childFields_Bug(ctx context.Context, field graphql.C
 		return ec.fieldContext_Bug_actors(ctx, field)
 	case "participants":
 		return ec.fieldContext_Bug_participants(ctx, field)
+	case "boards":
+		return ec.fieldContext_Bug_boards(ctx, field)
 	case "comments":
 		return ec.fieldContext_Bug_comments(ctx, field)
 	case "timeline":

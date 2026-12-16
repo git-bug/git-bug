@@ -2,7 +2,6 @@ package cache
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"maps"
@@ -68,6 +67,27 @@ func requireDerivedBuiltFromRefs(t *testing.T, repo repository.Repo, c *RepoCach
 	identitiesBuiltFrom, identitiesExcerpts := maps.Clone(c.identities.builtFrom), len(c.identities.excerpts)
 	c.identities.muMaps.RUnlock()
 	check(identity.Namespace, identitiesBuiltFrom, identitiesExcerpts)
+
+	requireBacklinksOfExcerpts(t, c.bugs.SubCache)
+	requireBacklinksOfExcerpts(t, c.boards.SubCache)
+	requireBacklinksOfExcerpts(t, c.identities.SubCache)
+}
+
+// requireBacklinksOfExcerpts checks that the backlinks of sc, changed as its
+// excerpts changed, are those built from its excerpts at once.
+func requireBacklinksOfExcerpts[SharedT Shared, ExcerptT Excerpt, ViewT entityView](t *testing.T, sc *SubCache[SharedT, ExcerptT, ViewT]) {
+	t.Helper()
+
+	// copied under the lock and checked after, see requireDerivedBuiltFromRefs
+	sc.muMaps.RLock()
+	expected := make(backlinks)
+	for id, excerpt := range sc.excerpts {
+		expected.update(id, nil, excerpt.links())
+	}
+	actual := sortedBacklinks(sc.backlinks)
+	sc.muMaps.RUnlock()
+
+	require.Equal(t, sortedBacklinks(expected), actual)
 }
 
 // clearBugIndex removes every bug from the index, as a lost index would look
@@ -161,23 +181,48 @@ func TestSubCacheDerived(t *testing.T) {
 		require.NoError(t, err)
 		_, _, err = b.ChangeLabels(t.Context(), []string{"bug", "ui"}, nil)
 		require.NoError(t, err)
+		_, _, err = b.ChangeAssignees(t.Context(), []entity.Id{other.Id()}, nil)
+		require.NoError(t, err)
+		_, err = b.AddDependency(t.Context(), entity.DeriveId([]byte("a dependency")))
+		require.NoError(t, err)
 		_, err = b.Close(t.Context())
 		require.NoError(t, err)
 		require.NoError(t, b.Commit(t.Context()))
+		bo, _, err := c.Boards().New(t.Context(), "title", "description")
+		require.NoError(t, err)
+		_, _, err = bo.AddItemEntity(t.Context(), board.Reference{Namespace: bug.Namespace, Id: b.Id()}, "", "", "")
+		require.NoError(t, err)
+		_, _, err = bo.AddItemDraft(t.Context(), "a draft", "", "", "")
+		require.NoError(t, err)
+		require.NoError(t, bo.Commit(t.Context()))
+
+		// the excerpt stored in the index
+		stored := func(t *testing.T, namespace string, id entity.Id) []byte {
+			t.Helper()
+			index, err := repo.GetIndex(namespace, formatVersion)
+			require.NoError(t, err)
+			_, raw, err := index.Excerpt(t.Context(), id.String())
+			require.NoError(t, err)
+			return raw
+		}
 
 		bugExcerpt, err := c.Bugs().ResolveExcerpt(t.Context(), b.Id())
 		require.NoError(t, err)
-		raw, err := json.Marshal(bugExcerpt)
-		require.NoError(t, err)
-		decodedBug, ok := c.bugs.decodeExcerpt(b.Id(), raw)
+		require.NotEmpty(t, bugExcerpt.Dependencies)
+		decodedBug, ok := c.bugs.decodeExcerpt(b.Id(), stored(t, bug.Namespace, b.Id()))
 		require.True(t, ok)
 		require.Equal(t, bugExcerpt, decodedBug)
 
+		boardExcerpt, err := c.Boards().ResolveExcerpt(t.Context(), bo.Id())
+		require.NoError(t, err)
+		require.NotEmpty(t, boardExcerpt.Entities)
+		decodedBoard, ok := c.boards.decodeExcerpt(bo.Id(), stored(t, board.Namespace, bo.Id()))
+		require.True(t, ok)
+		require.Equal(t, boardExcerpt, decodedBoard)
+
 		identityExcerpt, err := c.Identities().ResolveExcerpt(t.Context(), other.Id())
 		require.NoError(t, err)
-		raw, err = json.Marshal(identityExcerpt)
-		require.NoError(t, err)
-		decodedIdentity, ok := c.identities.decodeExcerpt(other.Id(), raw)
+		decodedIdentity, ok := c.identities.decodeExcerpt(other.Id(), stored(t, identity.Namespace, other.Id()))
 		require.True(t, ok)
 		require.Equal(t, identityExcerpt, decodedIdentity)
 	})

@@ -2,22 +2,18 @@ package resolvers
 
 import (
 	"bytes"
-	"cmp"
 	"context"
 	"errors"
 	"fmt"
 	"io"
 	"math"
-	"slices"
 	"sort"
-	"strings"
 	"time"
 
 	"github.com/git-bug/git-bug/api/auth"
 	"github.com/git-bug/git-bug/api/graphql/connections"
 	"github.com/git-bug/git-bug/api/graphql/graph"
 	"github.com/git-bug/git-bug/api/graphql/models"
-	"github.com/git-bug/git-bug/cache"
 	"github.com/git-bug/git-bug/entities/common"
 	"github.com/git-bug/git-bug/entity"
 	"github.com/git-bug/git-bug/query"
@@ -105,50 +101,7 @@ func (repoResolver) Bug(ctx context.Context, obj *models.Repository, prefix stri
 }
 
 func (repoResolver) AllBoards(ctx context.Context, obj *models.Repository, after *string, before *string, first *int, last *int) (*models.BoardConnection, error) {
-	input := models.ConnectionInput{
-		Before: before,
-		After:  after,
-		First:  first,
-		Last:   last,
-	}
-
-	var excerpts []*cache.BoardExcerpt
-	for _, id := range obj.Repo.Boards().AllIds() {
-		excerpt, err := obj.Repo.Boards().ResolveExcerpt(ctx, id)
-		if err != nil {
-			return nil, err
-		}
-		excerpts = append(excerpts, excerpt)
-	}
-	// the most recently created first
-	slices.SortFunc(excerpts, func(a, b *cache.BoardExcerpt) int {
-		return cmp.Or(
-			cmp.Compare(b.CreateLamportTime, a.CreateLamportTime),
-			strings.Compare(a.Id().String(), b.Id().String()),
-		)
-	})
-
-	edger := func(excerpt *cache.BoardExcerpt, offset int) connections.Edge {
-		return models.BoardEdge{
-			Node:   models.NewLazyBoard(obj.Repo, excerpt),
-			Cursor: connections.OffsetToCursor(offset),
-		}
-	}
-
-	conMaker := func(edges []*models.BoardEdge, _ []*cache.BoardExcerpt, info *models.PageInfo, totalCount int) (*models.BoardConnection, error) {
-		nodes := make([]models.BoardWrapper, len(edges))
-		for i, edge := range edges {
-			nodes[i] = edge.Node
-		}
-		return &models.BoardConnection{
-			Edges:      edges,
-			Nodes:      nodes,
-			PageInfo:   info,
-			TotalCount: totalCount,
-		}, nil
-	}
-
-	return connections.Connection(excerpts, edger, conMaker, input)
+	return boardConnection(ctx, obj.Repo, obj.Repo.Boards().AllIds(), after, before, first, last)
 }
 
 func (repoResolver) Board(ctx context.Context, obj *models.Repository, prefix string) (models.BoardWrapper, error) {

@@ -1,4 +1,8 @@
-// Package models contains the various GraphQL data models
+// Package models contains the various GraphQL data models.
+//
+// A query can reach several repositories, through Query.repository. Each model
+// carries the repository it comes from, so that the resolvers of its fields find
+// what it refers to, such as the boards holding a bug, in that same repository.
 package models
 
 import (

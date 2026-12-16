@@ -35,12 +35,13 @@ import (
 // the loaded copy of its entity it was made from, which stops following the
 // repository once the cache evicted it.
 //
-// It is safe for concurrent use.
+// It is safe for concurrent use. A nil *UnitOfWork is no unit of work: it holds no
+// view, see withoutUnitOfWork.
 type UnitOfWork struct {
 	mu sync.Mutex
 	// the views, per subcache then per entity: the same entity can be in several
-	// repositories, each with its own view. A subcache adds them, see
-	// SubCache.join.
+	// repositories, each with its own view. Only join adds them, so the views of
+	// a subcache are of its view type.
 	views map[cacheMgmt]map[entity.Id]entityView
 }
 
@@ -73,6 +74,54 @@ func withoutUnitOfWork(ctx context.Context) context.Context {
 func unitOfWorkOf(ctx context.Context) *UnitOfWork {
 	u, _ := ctx.Value(unitOfWorkKey{}).(*UnitOfWork)
 	return u
+}
+
+// view returns the view of the entity id of sc that the unit of work holds, if
+// any.
+func (u *UnitOfWork) view[SharedT Shared, ExcerptT Excerpt, ViewT entityView](sc *SubCache[SharedT, ExcerptT, ViewT], id entity.Id) (ViewT, bool) {
+	if u == nil {
+		return *new(ViewT), false
+	}
+	u.mu.Lock()
+	defer u.mu.Unlock()
+	view, ok := u.views[sc][id]
+	if !ok {
+		return *new(ViewT), false
+	}
+	return view.(ViewT), true
+}
+
+// viewsOf returns the views of the entities of sc that the unit of work holds.
+func (u *UnitOfWork) viewsOf[SharedT Shared, ExcerptT Excerpt, ViewT entityView](sc *SubCache[SharedT, ExcerptT, ViewT]) []ViewT {
+	if u == nil {
+		return nil
+	}
+	u.mu.Lock()
+	defer u.mu.Unlock()
+	views := make([]ViewT, 0, len(u.views[sc]))
+	for _, view := range u.views[sc] {
+		views = append(views, view.(ViewT))
+	}
+	return views
+}
+
+// join has the unit of work hold view, the view of an entity of sc, unless it
+// holds one for that entity already: the first view of an entity is the one of
+// the unit of work. It returns that view: view itself without a unit of work.
+func (u *UnitOfWork) join[SharedT Shared, ExcerptT Excerpt, ViewT entityView](sc *SubCache[SharedT, ExcerptT, ViewT], view ViewT) ViewT {
+	if u == nil {
+		return view
+	}
+	u.mu.Lock()
+	defer u.mu.Unlock()
+	if held, ok := u.views[sc][view.Id()]; ok {
+		return held.(ViewT)
+	}
+	if u.views[sc] == nil {
+		u.views[sc] = make(map[entity.Id]entityView)
+	}
+	u.views[sc][view.Id()] = view
+	return view
 }
 
 // Commit commits the views holding staged operations. It stops at the first
