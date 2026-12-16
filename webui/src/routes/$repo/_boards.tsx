@@ -5,8 +5,8 @@ import { graphql } from "@/__generated__/gql";
 import { useEntitiesChanged, useRefetch } from "@/lib/live-updates";
 
 const BOARD_LIST_QUERY = graphql(`
-  query BoardList($ref: String) {
-    repository(ref: $ref) {
+  query BoardList($repo: String!) {
+    repository(ref: $repo) {
       name
       allBoards {
         ...BoardSwitcherBoards
@@ -30,10 +30,10 @@ export const Route = createFileRoute("/$repo/_boards")({
   loader: {
     // Automatic selection must wait for the current list on re-entry.
     staleReloadMode: "blocking",
-    handler: async ({ context: { preloadQuery, ref } }) => {
+    handler: async ({ context: { preloadQuery }, params: { repo } }) => {
       const boardListRef = preloadQuery(BOARD_LIST_QUERY, {
         fetchPolicy: "network-only",
-        variables: { ref },
+        variables: { repo },
       });
       return { boardListRef: await preloadQuery.toPromise(boardListRef) };
     },
@@ -41,7 +41,7 @@ export const Route = createFileRoute("/$repo/_boards")({
 });
 
 function BoardsLayout() {
-  const { ref } = Route.useRouteContext();
-  useEntitiesChanged(ref, EntityType.Board, null, useRefetch(BOARD_LIST_QUERY));
+  const { repo } = Route.useParams();
+  useEntitiesChanged(repo, EntityType.Board, null, useRefetch(BOARD_LIST_QUERY));
   return <Outlet />;
 }

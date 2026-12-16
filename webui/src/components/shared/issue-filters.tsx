@@ -48,6 +48,7 @@ export interface IdentityItem {
 }
 
 interface IssueFiltersProps {
+  repo: string;
   labels: readonly LabelItem[];
   identities: readonly IdentityItem[];
   selectedLabels: string[];
@@ -61,6 +62,7 @@ interface IssueFiltersProps {
 }
 
 export function IssueFilters({
+  repo,
   labels,
   identities,
   selectedLabels,
@@ -71,7 +73,7 @@ export function IssueFilters({
   sort,
   onSortChange,
 }: IssueFiltersProps) {
-  const { user } = useAuth();
+  const { user } = useAuth(repo);
 
   const validLabels = useMemo(
     () => labels.toSorted((a, b) => a.name.localeCompare(b.name)),

@@ -180,7 +180,8 @@ func (repoResolver) Identity(ctx context.Context, obj *models.Repository, prefix
 
 func (repoResolver) UserIdentity(ctx context.Context, obj *models.Repository) (models.IdentityWrapper, error) {
 	id, err := auth.UserFromCtx(ctx, obj.Repo)
-	if err == auth.ErrNotAuthenticated {
+	// A user of one repository may have no identity in another.
+	if err == auth.ErrNotAuthenticated || entity.IsErrNotFound(err) {
 		return nil, nil
 	} else if err != nil {
 		return nil, err

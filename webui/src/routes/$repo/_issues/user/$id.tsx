@@ -16,14 +16,14 @@ import { usePageTitle } from "@/lib/page-title";
 
 const USER_PROFILE_QUERY = graphql(`
   query UserProfile(
-    $ref: String
+    $repo: String!
     $prefix: String!
     $openQuery: String!
     $closedQuery: String!
     $listQuery: String!
     $after: String
   ) {
-    repository(ref: $ref) {
+    repository(ref: $repo) {
       name
       identity(prefix: $prefix) {
         id
@@ -94,11 +94,11 @@ export const Route = createFileRoute("/$repo/_issues/user/$id")({
   pendingComponent: ProfileSkeleton,
   validateSearch: (search) => v.parse(profileSearchSchema, search),
   loaderDeps: ({ search: { status, after, page, prev } }) => ({ status, after, page, prev }),
-  loader: async ({ context: { preloadQuery, ref }, params: { id }, deps: { status, after } }) => {
+  loader: async ({ context: { preloadQuery }, params: { repo, id }, deps: { status, after } }) => {
     const profileRef = preloadQuery(USER_PROFILE_QUERY, {
       fetchPolicy: "network-only",
       variables: {
-        ref,
+        repo,
         prefix: id,
         openQuery: `author:${id} status:open`,
         closedQuery: `author:${id} status:closed`,
@@ -113,15 +113,14 @@ export const Route = createFileRoute("/$repo/_issues/user/$id")({
 function RouteComponent() {
   const { id, repo } = Route.useParams();
   const { status: statusFilter, after, page = 1, prev = "" } = Route.useSearch();
-  const { ref } = Route.useRouteContext();
   const { profileRef } = Route.useLoaderData();
   const { data } = useReadQuery(profileRef);
-  const changes = usePendingChanges(ref, EntityType.Bug, USER_PROFILE_QUERY, profileRef);
+  const changes = usePendingChanges(repo, EntityType.Bug, USER_PROFILE_QUERY, profileRef);
 
   const identity = data?.repository?.identity;
   usePageTitle(identity ? `${identity.displayName} · Profile` : "User not found");
   useEntitiesChanged(
-    ref,
+    repo,
     EntityType.Identity,
     identity ? [identity.id] : [],
     useRefetch(USER_PROFILE_QUERY),

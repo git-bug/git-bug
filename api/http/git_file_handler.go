@@ -23,7 +23,7 @@ import (
 //     "feature/foo") and matches the ref that is most specific.
 //
 // Expected gorilla/mux parameters:
-//   - "repo": the repo ref or "" for the default one
+//   - "repo": the registered repository name
 //   - "rest": the hash, or the ref+path combined
 type gitFileHandler struct {
 	mrc *cache.MultiRepoCache
@@ -36,15 +36,7 @@ func NewGitFileHandler(mrc *cache.MultiRepoCache) http.Handler {
 func (gfh *gitFileHandler) ServeHTTP(rw http.ResponseWriter, r *http.Request) {
 	vars := mux.Vars(r)
 
-	var repo *cache.RepoCache
-	var err error
-
-	switch repoVar := vars["repo"]; repoVar {
-	case "", "_":
-		_, repo, err = gfh.mrc.DefaultRepo()
-	default:
-		repo, err = gfh.mrc.ResolveRepo(repoVar)
-	}
+	repo, err := gfh.mrc.ResolveRepo(vars["repo"])
 	if err != nil {
 		http.Error(rw, "invalid repo reference", http.StatusBadRequest)
 		return

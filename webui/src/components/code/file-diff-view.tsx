@@ -9,7 +9,7 @@ import { graphql } from "@/__generated__/gql";
 import { cn } from "@/lib/utils";
 
 const DIFF_QUERY = graphql(`
-  query FileDiff($repo: String, $hash: String!, $path: String!) {
+  query FileDiff($repo: String!, $hash: String!, $path: String!) {
     repository(ref: $repo) {
       name
       commit(hash: $hash) {
@@ -38,7 +38,7 @@ const DIFF_QUERY = graphql(`
 `);
 
 interface FileDiffViewProps {
-  repo: string | null;
+  repo: string;
   hash: string;
   path: string;
   oldPath?: string;

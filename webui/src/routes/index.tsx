@@ -28,15 +28,6 @@ export const Route = createFileRoute("/")({
   },
 });
 
-// The default repository has an empty name, and "_" as URL slug.
-function repoSlug(name: string): string {
-  return name || "_";
-}
-
-function repoLabel(name: string): string {
-  return name || "default";
-}
-
 function RouteComponent() {
   usePageTitle("Repositories");
   const { repositoriesRef } = Route.useLoaderData();
@@ -49,7 +40,7 @@ function RouteComponent() {
     if (nodes.length === 1 && nodes[0]) {
       void navigate({
         to: "/$repo",
-        params: { repo: repoSlug(nodes[0].name) },
+        params: { repo: nodes[0].name },
         replace: true,
       });
     }
@@ -72,13 +63,13 @@ function RouteComponent() {
       <div className="divide-border border-border divide-y rounded-md border">
         {data?.repositories.nodes.map((repo) => (
           <Link
-            key={repoSlug(repo.name)}
+            key={repo.name}
             to="/$repo"
-            params={{ repo: repoSlug(repo.name) }}
+            params={{ repo: repo.name }}
             className="hover:bg-muted/50 flex items-center gap-3 px-4 py-4 transition-colors"
           >
             <FolderOpen className="text-muted-foreground size-5 shrink-0" />
-            <p className="text-foreground font-medium">{repoLabel(repo.name)}</p>
+            <p className="text-foreground font-medium">{repo.name}</p>
           </Link>
         ))}
 

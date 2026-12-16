@@ -60,8 +60,7 @@ const mockApolloClient = new ApolloClient({
         if (operation.operationName === "UserIdentity") {
           data.repository = {
             __typename: "Repository",
-            // Required by the cache key policy; empty is the default repo.
-            name: "",
+            name: operation.variables.repo,
             userIdentity: {
               __typename: "Identity",
               id: "mock-user",

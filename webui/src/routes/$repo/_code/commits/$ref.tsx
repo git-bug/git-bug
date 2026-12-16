@@ -17,10 +17,9 @@ export const Route = createFileRoute("/$repo/_code/commits/$ref")({
 });
 
 function CommitsView() {
-  const { ref: currentRef } = Route.useParams();
-  const { ref: repoRef } = Route.useRouteContext();
+  const { repo, ref: currentRef } = Route.useParams();
   const { path } = Route.useSearch();
   usePageTitle(path ? `${path} · ${currentRef} · Commits` : `${currentRef} · Commits`);
 
-  return <CommitList repo={repoRef} gitRef={currentRef} path={path} />;
+  return <CommitList repo={repo} gitRef={currentRef} path={path} />;
 }
