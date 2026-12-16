@@ -20,18 +20,20 @@ import (
 )
 
 type bugOptions struct {
-	statusQuery         []string
-	authorQuery         []string
-	metadataQuery       []string
-	participantQuery    []string
-	actorQuery          []string
-	labelQuery          []string
-	titleQuery          []string
-	noQuery             []string
-	sortBy              string
-	sortDirection       string
-	outputFormat        string
-	outputFormatChanged bool
+	statusQuery          []string
+	authorQuery          []string
+	metadataQuery        []string
+	participantQuery     []string
+	actorQuery           []string
+	labelQuery           []string
+	titleQuery           []string
+	noQuery              []string
+	sortBy               string
+	sortDirection        string
+	sortByChanged        bool
+	sortDirectionChanged bool
+	outputFormat         string
+	outputFormatChanged  bool
 }
 
 func NewBugCommand(env *execenv.Env) *cobra.Command {
@@ -58,6 +60,8 @@ git bug status:open --by creation "foo bar" baz
 		PreRunE: execenv.LoadBackend(env),
 		RunE: execenv.CloseBackend(env, func(cmd *cobra.Command, args []string) error {
 			options.outputFormatChanged = cmd.Flags().Changed("format")
+			options.sortByChanged = cmd.Flags().Changed("by")
+			options.sortDirectionChanged = cmd.Flags().Changed("direction")
 			return runBug(env, options, args)
 		}),
 		ValidArgsFunction: completion.Ls(env),
@@ -124,12 +128,13 @@ git bug status:open --by creation "foo bar" baz
 func runBug(env *execenv.Env, opts bugOptions, args []string) error {
 	var q *query.Query
 	var err error
+	var querySortSpecified bool
 
 	if len(args) >= 1 {
 		// either the shell or cobra remove the quotes, we need them back for the query parsing
 		assembled := repairQuery(args)
 
-		q, err = query.Parse(assembled)
+		q, querySortSpecified, err = query.ParseWithSorting(assembled)
 		if err != nil {
 			return err
 		}
@@ -137,7 +142,7 @@ func runBug(env *execenv.Env, opts bugOptions, args []string) error {
 		q = query.NewQuery()
 	}
 
-	err = completeQuery(q, opts)
+	err = completeQuery(q, opts, querySortSpecified)
 	if err != nil {
 		return err
 	}
@@ -356,7 +361,7 @@ func bugsOrgmodeFormatter(env *execenv.Env, excerpts []*cache.BugExcerpt) error 
 }
 
 // Finish the command flags transformation into the query.Query
-func completeQuery(q *query.Query, opts bugOptions) error {
+func completeQuery(q *query.Query, opts bugOptions, querySortSpecified bool) error {
 	for _, str := range opts.statusQuery {
 		status, err := common.StatusFromString(str)
 		if err != nil {
@@ -390,24 +395,28 @@ func completeQuery(q *query.Query, opts bugOptions) error {
 		}
 	}
 
-	switch opts.sortBy {
-	case "id":
-		q.OrderBy = query.OrderById
-	case "creation":
-		q.OrderBy = query.OrderByCreation
-	case "edit":
-		q.OrderBy = query.OrderByEdit
-	default:
-		return fmt.Errorf("unknown sort flag %s", opts.sortBy)
+	if opts.sortByChanged || !querySortSpecified {
+		switch opts.sortBy {
+		case "id":
+			q.OrderBy = query.OrderById
+		case "creation":
+			q.OrderBy = query.OrderByCreation
+		case "edit":
+			q.OrderBy = query.OrderByEdit
+		default:
+			return fmt.Errorf("unknown sort flag %s", opts.sortBy)
+		}
 	}
 
-	switch opts.sortDirection {
-	case "asc":
-		q.OrderDirection = query.OrderAscending
-	case "desc":
-		q.OrderDirection = query.OrderDescending
-	default:
-		return fmt.Errorf("unknown sort direction %s", opts.sortDirection)
+	if opts.sortDirectionChanged || !querySortSpecified {
+		switch opts.sortDirection {
+		case "asc":
+			q.OrderDirection = query.OrderAscending
+		case "desc":
+			q.OrderDirection = query.OrderDescending
+		default:
+			return fmt.Errorf("unknown sort direction %s", opts.sortDirection)
+		}
 	}
 
 	return nil

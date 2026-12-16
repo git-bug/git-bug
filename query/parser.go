@@ -12,9 +12,17 @@ import (
 //
 // Supported filter qualifiers and syntax are described in docs/queries.md
 func Parse(query string) (*Query, error) {
+	q, _, err := ParseWithSorting(query)
+	return q, err
+}
+
+// ParseWithSorting parses a query and reports whether it contains a sort qualifier.
+// Callers can use this to distinguish the query's default ordering from an
+// explicitly requested ordering.
+func ParseWithSorting(query string) (*Query, bool, error) {
 	tokens, err := tokenize(query)
 	if err != nil {
-		return nil, err
+		return nil, false, err
 	}
 
 	q := &Query{
@@ -34,7 +42,7 @@ func Parse(query string) (*Query, error) {
 			case "status", "state":
 				status, err := common.StatusFromString(t.value)
 				if err != nil {
-					return nil, err
+					return nil, false, err
 				}
 				q.Status = append(q.Status, status)
 			case "author":
@@ -52,20 +60,20 @@ func Parse(query string) (*Query, error) {
 				case "label":
 					q.NoLabel = true
 				default:
-					return nil, fmt.Errorf("unknown \"no\" filter \"%s\"", t.value)
+					return nil, false, fmt.Errorf("unknown \"no\" filter \"%s\"", t.value)
 				}
 			case "sort":
 				if sortingDone {
-					return nil, fmt.Errorf("multiple sorting")
+					return nil, false, fmt.Errorf("multiple sorting")
 				}
 				err = parseSorting(q, t.value)
 				if err != nil {
-					return nil, err
+					return nil, false, err
 				}
 				sortingDone = true
 
 			default:
-				return nil, fmt.Errorf("unknown qualifier \"%s\"", t.qualifier)
+				return nil, false, fmt.Errorf("unknown qualifier \"%s\"", t.qualifier)
 			}
 
 		case tokenKindKVV:
@@ -74,11 +82,11 @@ func Parse(query string) (*Query, error) {
 				q.Metadata = append(q.Metadata, StringPair{Key: t.subQualifier, Value: t.value})
 
 			default:
-				return nil, fmt.Errorf("unknown qualifier \"%s:%s\"", t.qualifier, t.subQualifier)
+				return nil, false, fmt.Errorf("unknown qualifier \"%s:%s\"", t.qualifier, t.subQualifier)
 			}
 		}
 	}
-	return q, nil
+	return q, sortingDone, nil
 }
 
 func parseSorting(q *Query, value string) error {
