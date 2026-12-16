@@ -4,10 +4,11 @@ import { AlertTriangle } from "lucide-react";
 import { Shell } from "@/components/layout/shell";
 import { Button } from "@/components/ui/button";
 import { ButtonLink } from "@/components/ui/button-link";
-import type { preloadQuery } from "@/lib/apollo";
+import type { client, preloadQuery } from "@/lib/apollo";
 import { usePageTitle } from "@/lib/page-title";
 
 export interface RouterContext {
+  client: typeof client;
   preloadQuery: typeof preloadQuery;
 }
 

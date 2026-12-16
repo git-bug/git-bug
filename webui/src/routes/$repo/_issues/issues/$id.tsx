@@ -3,86 +3,39 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { formatDistanceToNow } from "date-fns";
 
 import { EntityType } from "@/__generated__/enums";
-import { graphql } from "@/__generated__/gql";
+import { ActivityGap } from "@/components/bugs/activity-gap";
 import { CommentBox } from "@/components/bugs/comment-box";
-import { usePageTitle } from "@/lib/page-title";
-
-const BUG_DETAIL_QUERY = graphql(`
-  query BugDetail($repo: String!, $prefix: String!) {
-    repository(ref: $repo) {
-      name
-      bug(prefix: $prefix) {
-        ...BugSummary
-        id
-        humanId
-        title
-        status
-        createdAt
-        labels {
-          name
-          color {
-            R
-            G
-            B
-          }
-          ...LabelFields
-        }
-        author {
-          humanId
-          displayName
-        }
-        lastEdit
-        participants(first: 20) {
-          nodes {
-            ...IdentitySummary
-            id
-            humanId
-            displayName
-            avatarUrl
-          }
-        }
-        timeline(first: 250) {
-          ...TimelineItems
-        }
-      }
-    }
-  }
-`);
+import { BUG_DETAIL_QUERY, loadIssue, useIssueDetail } from "@/components/bugs/issue-detail";
 import { LabelEditor } from "@/components/bugs/label-editor";
+import { Participants } from "@/components/bugs/participants";
 import { Timeline } from "@/components/bugs/timeline";
 import { TitleEditor } from "@/components/bugs/title-editor";
 import { EmptyState } from "@/components/shared/empty-state";
-import { SectionHeading } from "@/components/shared/section-heading";
 import { StatusBadge } from "@/components/shared/status-badge";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { BackLink } from "@/components/ui/back-link";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useEntitiesChanged, useRefetch } from "@/lib/live-updates";
+import { usePageTitle } from "@/lib/page-title";
 
 export const Route = createFileRoute("/$repo/_issues/issues/$id")({
   component: RouteComponent,
   pendingComponent: BugDetailSkeleton,
-  loader: async ({ context: { preloadQuery }, params: { repo, id } }) => {
-    const bugDetailRef = preloadQuery(BUG_DETAIL_QUERY, {
-      fetchPolicy: "network-only",
-      variables: { repo, prefix: id },
-    });
-    return { bugDetailRef: await preloadQuery.toPromise(bugDetailRef) };
-  },
+  loader: ({ context: { client }, params: { repo, id } }) => loadIssue(client, repo, id),
 });
 
-// Issue detail page (/:repo/issues/:id). Shows title, status, timeline of
-// comments and events, and a sidebar with labels and participants.
 function RouteComponent() {
-  const { repo } = Route.useParams();
-  const { bugDetailRef } = Route.useLoaderData();
+  const { repo, id } = Route.useParams();
+  return <IssueDetail key={`${repo}:${id}`} repo={repo} id={id} />;
+}
+
+function IssueDetail({ repo, id }: { repo: string; id: string }) {
   const { labelsRef } = Route.useRouteContext();
-  const { data } = useReadQuery(bugDetailRef);
+  const initial = Route.useLoaderData();
+  const { bug, activity } = useIssueDetail(repo, id, initial);
   const { data: labelsData } = useReadQuery(labelsRef);
   const validLabels = labelsData?.repository?.validLabels.nodes ?? [];
 
-  const bug = data?.repository?.bug;
   usePageTitle(bug ? `${bug.title} · Issues` : "Issue not found");
   const refetch = useRefetch(BUG_DETAIL_QUERY);
   useEntitiesChanged(repo, EntityType.Bug, bug ? [bug.id] : [], refetch);
@@ -94,7 +47,7 @@ function RouteComponent() {
   }
 
   return (
-    <div key={`${repo}:${bug.id}`}>
+    <div key={bug.id}>
       <BackLink to="/$repo/issues" params={{ repo }} search={{ q: "status:open", after: "" }}>
         Back to issues
       </BackLink>
@@ -135,35 +88,20 @@ function RouteComponent() {
 
           <Separator className="hidden md:block" />
 
-          <div>
-            <SectionHeading>Participants</SectionHeading>
-            <div className="flex flex-wrap gap-1.5">
-              {bug.participants.nodes.map((p) => {
-                return (
-                  <Link
-                    key={p.id}
-                    to="/$repo/user/$id"
-                    params={{ repo, id: p.humanId }}
-                    search={{ status: "open" as const, after: "" }}
-                    title={p.displayName}
-                  >
-                    <span className="sr-only">{`View profile of ${p.displayName}`}</span>
-                    <Avatar aria-hidden="true" className="size-6">
-                      <AvatarImage src={p.avatarUrl ?? undefined} alt={p.displayName} />
-                      <AvatarFallback className="text-[10px]">
-                        {p.displayName.slice(0, 2).toUpperCase()}
-                      </AvatarFallback>
-                    </Avatar>
-                  </Link>
-                );
-              })}
-            </div>
-          </div>
+          <Participants repo={repo} participants={bug.participants.nodes} />
         </aside>
 
-        {/* Timeline + comment box */}
-        <div className="min-w-0 space-y-4">
-          <Timeline repo={repo} timeline={bug.timeline} />
+        {/* Expanding activity should not anchor the viewport to the comment box below it. */}
+        <div className="min-w-0 space-y-4 [overflow-anchor:none]">
+          <Timeline
+            repo={repo}
+            timeline={bug.timeline}
+            pagination={{
+              opening: bug.opening,
+              totalCount: bug.timeline.totalCount,
+              gap: activity.hidden > 0 ? <ActivityGap {...activity} /> : null,
+            }}
+          />
           <CommentBox bugPrefix={bug.humanId} bugStatus={bug.status} repo={repo} />
         </div>
       </div>
