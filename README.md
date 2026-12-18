@@ -63,6 +63,20 @@ Often, projects need to have their bug-tracker public and accept editions from a
 
 ## CLI usage
 
+Display the installed version:
+
+```shell
+git bug version
+```
+
+Get help about the available commands:
+
+```shell
+git bug --help
+git bug bridge --help
+git bug bug --help
+```
+
 Create a new identity:
 
 ```shell
@@ -92,19 +106,19 @@ git bug pull [<remote>]
 List existing bugs:
 
 ```shell
-git bug ls
+git bug bug
 ```
 
 Filter and sort bugs using a [query][doc/usage/query]:
 
 ```shell
-git bug ls "status:open sort:edit"
+git bug bug status:open sort:edit
 ```
 
 Search for bugs by text content:
 
 ```shell
-git bug ls "foo bar" baz
+git bug bug "foo bar" baz
 ```
 
 You can now use commands like `show`, `comment`, `open` or `close` to display and modify bugs. For more details about each command, you can run `git bug <command> --help` or read the [command's documentation][doc/cli].
