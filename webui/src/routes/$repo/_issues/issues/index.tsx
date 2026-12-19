@@ -1,5 +1,5 @@
-import { useReadQuery } from "@apollo/client/react";
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useQuery, useReadQuery } from "@apollo/client/react";
+import { createFileRoute, Link, useLoaderData, useNavigate } from "@tanstack/react-router";
 import { formatDistanceToNow } from "date-fns";
 import { Search } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -9,6 +9,25 @@ import { EntityType } from "@/__generated__/enums";
 import { graphql } from "@/__generated__/gql";
 import { IssueFilters } from "@/components/shared/issue-filters";
 import { usePageTitle } from "@/lib/page-title";
+
+const ALL_IDENTITIES_QUERY = graphql(`
+  query AllIdentities($repo: String!) {
+    repository(ref: $repo) {
+      name
+      allIdentities(first: 1000) {
+        nodes {
+          id
+          humanId
+          name
+          email
+          login
+          displayName
+          avatarUrl
+        }
+      }
+    }
+  }
+`);
 
 const BUG_LIST_QUERY = graphql(`
   query BugList(
@@ -67,7 +86,7 @@ import type { CompletionProvider } from "@/components/shared/query-input";
 import * as StatusTabs from "@/components/shared/status-tabs";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { usePendingChanges } from "@/lib/live-updates";
+import { useEntitiesChanged, usePendingChanges, useRefetch } from "@/lib/live-updates";
 import type { SortValue, StatusFilter } from "@/lib/query-utils";
 import {
   authorQueryValue,
@@ -91,18 +110,17 @@ export const Route = createFileRoute("/$repo/_issues/issues/")({
   loader: async ({ context: { preloadQuery }, params: { repo }, deps: { q, after } }) => {
     const parsed = parseQueryString(q);
     const baseQuery = buildBaseQuery(parsed.labels, parsed.author, parsed.freeText);
-    const bugListRef = preloadQuery(BUG_LIST_QUERY, {
-      fetchPolicy: "network-only",
-      variables: {
-        repo,
-        openQuery: `status:open ${baseQuery}`.trim(),
-        closedQuery: `status:closed ${baseQuery}`.trim(),
-        listQuery: q,
-        first: PAGE_SIZE,
-        after: after || undefined,
-      },
-    });
-    return { bugListRef: await preloadQuery.toPromise(bugListRef) };
+    const variables = {
+      repo,
+      openQuery: `status:open ${baseQuery}`.trim(),
+      closedQuery: `status:closed ${baseQuery}`.trim(),
+      listQuery: q,
+      first: PAGE_SIZE,
+      after: after || undefined,
+    };
+    const requestedAt = performance.now();
+    const bugListRef = preloadQuery(BUG_LIST_QUERY, { fetchPolicy: "network-only", variables });
+    return { bugListRef: await preloadQuery.toPromise(bugListRef), variables, requestedAt };
   },
 });
 
@@ -134,12 +152,26 @@ function RouteComponent() {
     setDraft(q);
   }
 
-  const { bugListRef } = Route.useLoaderData();
-  const { labelsRef, identitiesRef } = Route.useRouteContext();
+  const { bugListRef, variables, requestedAt } = Route.useLoaderData();
+  const { labelsRef } = useLoaderData({ from: "/$repo/_issues" });
   const { data } = useReadQuery(bugListRef);
-  const changes = usePendingChanges(repo, EntityType.Bug, BUG_LIST_QUERY, bugListRef);
+  const changes = usePendingChanges(EntityType.Bug, BUG_LIST_QUERY, variables, requestedAt);
   const { data: labelsData } = useReadQuery(labelsRef);
-  const { data: identitiesData } = useReadQuery(identitiesRef);
+  // Only the list needs author suggestions. Keep them through filter and page changes.
+  const {
+    data: identitiesData,
+    error: identitiesError,
+    refetch: refetchIdentities,
+  } = useQuery(ALL_IDENTITIES_QUERY, {
+    variables: { repo },
+    fetchPolicy: "cache-and-network",
+  });
+  useEntitiesChanged(
+    repo,
+    EntityType.Identity,
+    null,
+    useRefetch(ALL_IDENTITIES_QUERY, { repo }, "authors"),
+  );
 
   const openCount = data?.repository?.openCount.totalCount ?? 0;
   const closedCount = data?.repository?.closedCount.totalCount ?? 0;
@@ -302,12 +334,21 @@ function RouteComponent() {
             <IssueFilters
               repo={repo}
               labels={knownLabels ?? []}
-              identities={allIdentities ?? []}
+              identities={allIdentities}
+              onRetryIdentities={
+                identitiesError && !allIdentities
+                  ? () => {
+                      // a failure shows as identitiesError again
+                      refetchIdentities().catch(() => {});
+                    }
+                  : undefined
+              }
               selectedLabels={selectedLabels}
               onLabelsChange={(labels) =>
                 applyFilters(statusFilter, labels, selectedAuthorQuery, parsed.freeText)
               }
               selectedAuthorId={selectedAuthorId}
+              selectedAuthorQuery={selectedAuthorQuery}
               onAuthorChange={(_id, qv) =>
                 applyFilters(statusFilter, selectedLabels, qv, parsed.freeText)
               }
@@ -320,7 +361,7 @@ function RouteComponent() {
           </div>
         </div>
 
-        <ChangesBanner count={changes.count} onRefresh={changes.refresh} />
+        <ChangesBanner {...changes} />
 
         {/* Bug rows */}
         {bugs?.nodes.length === 0 && <EmptyState>No {statusFilter ?? ""} issues found.</EmptyState>}

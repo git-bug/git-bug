@@ -26,7 +26,6 @@ export const Route = createFileRoute("/$repo/_boards")({
   component: BoardsLayout,
   // The list and the switcher share a live query while this layout is mounted.
   // Refresh on entry to catch changes made while another section was open.
-  shouldReload: ({ cause }) => cause === "enter",
   loader: {
     // Automatic selection must wait for the current list on re-entry.
     staleReloadMode: "blocking",
@@ -42,6 +41,11 @@ export const Route = createFileRoute("/$repo/_boards")({
 
 function BoardsLayout() {
   const { repo } = Route.useParams();
-  useEntitiesChanged(repo, EntityType.Board, null, useRefetch(BOARD_LIST_QUERY));
+  useEntitiesChanged(
+    repo,
+    EntityType.Board,
+    null,
+    useRefetch(BOARD_LIST_QUERY, { repo }, "boards"),
+  );
   return <Outlet />;
 }

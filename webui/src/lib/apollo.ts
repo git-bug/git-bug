@@ -11,6 +11,7 @@ import { isSubscriptionOperation } from "@apollo/client/utilities";
 import { createClient } from "graphql-ws";
 
 import introspection from "@/__generated__/possible-types";
+import { sequentialQueries } from "@/lib/sequential-queries";
 
 // The concrete types of each interface, without which the cache never matches
 // a fragment on an interface (`... on Authored`).  Exported, like typePolicies,
@@ -26,24 +27,28 @@ const httpLink = new HttpLink({
 // Subscriptions go over a single websocket, opened on the first subscription
 // and retried when it drops.  Same origin as the page, so it carries the same
 // cookies as the HTTP requests.
-const wsLink = new GraphQLWsLink(
-  createClient({
-    url: () => {
-      const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
-      return `${protocol}//${window.location.host}/graphql`;
-    },
-    retryAttempts: Infinity,
-    on: {
-      // the changes made while disconnected were never told: refetch what the
-      // views display
-      connected: (_socket, _payload, wasRetry) => {
-        if (wasRetry) client.refetchQueries({ include: "active" }).catch(() => {});
-      },
-    },
-  }),
-);
+const wsClient = createClient({
+  url: () => {
+    const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
+    return `${protocol}//${window.location.host}/graphql`;
+  },
+  retryAttempts: Infinity,
+});
+const wsLink = new GraphQLWsLink(wsClient);
 
-const link = ApolloLink.split(({ query }) => isSubscriptionOperation(query), wsLink, httpLink);
+// Only mounted views know how to recover from missed changes. In particular,
+// issue lists should stay put until the reader asks to refresh.
+export function onReconnect(callback: () => void) {
+  return wsClient.on("connected", (_socket, _payload, wasRetry) => {
+    if (wasRetry) callback();
+  });
+}
+
+const link = ApolloLink.split(
+  ({ query }) => isSubscriptionOperation(query),
+  wsLink,
+  ApolloLink.from([sequentialQueries(), httpLink]),
+);
 
 // Repository has no `id`; `name` identifies it.
 // Every query selecting `repository` must also select `name`, or Apollo throws

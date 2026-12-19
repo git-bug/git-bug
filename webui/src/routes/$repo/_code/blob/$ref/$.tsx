@@ -38,6 +38,7 @@ export const Route = createFileRoute("/$repo/_code/blob/$ref/$")({
   beforeLoad: () => ({ viewMode: "blob" as const }),
   loader: async ({ context: { preloadQuery }, params: { repo, ref: gitRef, _splat: path } }) => {
     const blobRef = preloadQuery(BLOB_QUERY, {
+      fetchPolicy: "network-only",
       variables: { repo, ref: gitRef, path: path || "" },
     });
     return { blobRef: await preloadQuery.toPromise(blobRef) };

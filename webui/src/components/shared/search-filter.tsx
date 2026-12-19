@@ -14,6 +14,7 @@ import {
 import { ChevronDown, X } from "lucide-react";
 import { useId, useMemo, useRef, useState, type ReactNode } from "react";
 
+import { Button } from "@/components/ui/button";
 import * as Listbox from "@/components/ui/listbox";
 import { cn } from "@/lib/utils";
 
@@ -40,6 +41,10 @@ interface SearchFilterProps {
   multiple?: boolean;
   getOptions: (query: string) => { options: FilterOption[]; hint?: string };
   onClear?: () => void;
+  /** The options are still loading, rather than there being none. */
+  loading?: boolean;
+  /** Loads the options again. Given when loading them failed. */
+  onRetry?: () => void;
 }
 
 // The filter supplies its ranking and selection rules. Both pointer and keyboard
@@ -51,6 +56,8 @@ export function SearchFilter({
   multiple = false,
   getOptions,
   onClear,
+  loading = false,
+  onRetry,
 }: SearchFilterProps) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
@@ -160,7 +167,9 @@ export function SearchFilter({
               aria-label={listName}
               aria-multiselectable={multiple || undefined}
             >
-              {!options.length && <Listbox.Empty>No {listName.toLowerCase()} found</Listbox.Empty>}
+              {!options.length && !loading && !onRetry && (
+                <Listbox.Empty>No {listName.toLowerCase()} found</Listbox.Empty>
+              )}
               {options.map((option, i) => (
                 <Listbox.Item
                   key={option.key}
@@ -177,6 +186,28 @@ export function SearchFilter({
                 </Listbox.Item>
               ))}
             </Listbox.ScrollArea>
+            {/* outside the listbox, which may only hold options */}
+            {(loading || onRetry) && (
+              <Listbox.Empty role="status">
+                {onRetry
+                  ? `Couldn’t load ${listName.toLowerCase()}`
+                  : `Loading ${listName.toLowerCase()}…`}
+              </Listbox.Empty>
+            )}
+            {onRetry && (
+              <Button
+                variant="outline"
+                size="sm"
+                className="mx-auto mb-3"
+                onClick={() => {
+                  // the button goes away while loading
+                  searchRef.current?.focus();
+                  onRetry();
+                }}
+              >
+                Retry
+              </Button>
+            )}
             {hint && (
               <div className="text-muted-foreground px-2 py-1.5 text-center text-xs">{hint}</div>
             )}

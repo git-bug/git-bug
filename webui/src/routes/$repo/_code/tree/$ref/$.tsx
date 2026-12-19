@@ -74,6 +74,7 @@ export const Route = createFileRoute("/$repo/_code/tree/$ref/$")({
   beforeLoad: () => ({ viewMode: "tree" as const }),
   loader: async ({ context: { preloadQuery }, params: { repo, ref: gitRef, _splat: path } }) => {
     const treeRef = preloadQuery(TREE_QUERY, {
+      fetchPolicy: "network-only",
       variables: { repo, ref: gitRef, ...(path ? { path } : {}) },
     });
     return { treeRef: await preloadQuery.toPromise(treeRef) };
@@ -90,6 +91,7 @@ function TreeView() {
   // Last commits and readme are cascading queries — they depend on the tree result
   const entryNames = entries.map((e) => e.name);
   const { data: lastCommitsData } = useQuery(LAST_COMMITS_QUERY, {
+    fetchPolicy: "cache-and-network",
     variables: {
       repo,
       ref: currentRef,
@@ -115,6 +117,7 @@ function TreeView() {
       : readmeEntry.name
     : null;
   const { data: readmeBlobData } = useQuery(README_QUERY, {
+    fetchPolicy: "cache-and-network",
     variables: { repo, ref: currentRef, path: readmePath || "" },
     skip: !readmePath,
   });
