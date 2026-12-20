@@ -27,10 +27,9 @@ export const Route = createFileRoute("/$repo/_code")({
 
 function CodeLayout() {
   const { repo } = Route.useParams();
-  const { ref: repoRef, refsRef } = Route.useRouteContext();
+  const { refsRef } = Route.useRouteContext();
   const { data: refsData } = useReadQuery(refsRef);
   const refs = refsData?.repository?.refs;
-  const repoName = refsData?.repository?.name || repoRef || "default-repo";
 
   // Read child route params (ref and splat path)
   const allParams = useParams({ strict: false });
@@ -74,12 +73,7 @@ function CodeLayout() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <CodeBreadcrumb
-          repoName={repoName}
-          currentRef={currentRef}
-          path={currentPath}
-          repo={repo}
-        />
+        <CodeBreadcrumb currentRef={currentRef} path={currentPath} repo={repo} />
         <div className="flex items-center gap-2">
           {viewMode === "commits" ? (
             <ButtonLink

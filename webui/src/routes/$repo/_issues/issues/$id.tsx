@@ -8,8 +8,8 @@ import { CommentBox } from "@/components/bugs/comment-box";
 import { usePageTitle } from "@/lib/page-title";
 
 const BUG_DETAIL_QUERY = graphql(`
-  query BugDetail($ref: String, $prefix: String!) {
-    repository(ref: $ref) {
+  query BugDetail($repo: String!, $prefix: String!) {
+    repository(ref: $repo) {
       name
       bug(prefix: $prefix) {
         ...BugSummary
@@ -63,10 +63,10 @@ import { useEntitiesChanged, useRefetch } from "@/lib/live-updates";
 export const Route = createFileRoute("/$repo/_issues/issues/$id")({
   component: RouteComponent,
   pendingComponent: BugDetailSkeleton,
-  loader: async ({ context: { preloadQuery, ref }, params: { id } }) => {
+  loader: async ({ context: { preloadQuery }, params: { repo, id } }) => {
     const bugDetailRef = preloadQuery(BUG_DETAIL_QUERY, {
       fetchPolicy: "network-only",
-      variables: { ref, prefix: id },
+      variables: { repo, prefix: id },
     });
     return { bugDetailRef: await preloadQuery.toPromise(bugDetailRef) };
   },
@@ -75,7 +75,6 @@ export const Route = createFileRoute("/$repo/_issues/issues/$id")({
 // Issue detail page (/:repo/issues/:id). Shows title, status, timeline of
 // comments and events, and a sidebar with labels and participants.
 function RouteComponent() {
-  const { ref } = Route.useRouteContext();
   const { repo } = Route.useParams();
   const { bugDetailRef } = Route.useLoaderData();
   const { labelsRef } = Route.useRouteContext();
@@ -86,22 +85,22 @@ function RouteComponent() {
   const bug = data?.repository?.bug;
   usePageTitle(bug ? `${bug.title} · Issues` : "Issue not found");
   const refetch = useRefetch(BUG_DETAIL_QUERY);
-  useEntitiesChanged(ref, EntityType.Bug, bug ? [bug.id] : [], refetch);
+  useEntitiesChanged(repo, EntityType.Bug, bug ? [bug.id] : [], refetch);
   // the names and avatars it shows, of every identity it may show
-  useEntitiesChanged(ref, EntityType.Identity, bug ? null : [], refetch);
+  useEntitiesChanged(repo, EntityType.Identity, bug ? null : [], refetch);
 
   if (!bug) {
     return <EmptyState className="py-16">Issue not found.</EmptyState>;
   }
 
   return (
-    <div>
+    <div key={`${repo}:${bug.id}`}>
       <BackLink to="/$repo/issues" params={{ repo }} search={{ q: "status:open", after: "" }}>
         Back to issues
       </BackLink>
 
       <div className="mb-3">
-        <TitleEditor bugPrefix={bug.humanId} title={bug.title} humanId={bug.humanId} repo={ref} />
+        <TitleEditor bugPrefix={bug.humanId} title={bug.title} humanId={bug.humanId} repo={repo} />
       </div>
 
       <div className="text-muted-foreground mb-4 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm wrap-anywhere md:mb-6">
@@ -109,7 +108,7 @@ function RouteComponent() {
         <span>
           <Link
             to="/$repo/user/$id"
-            params={{ repo: repo, id: bug.author.humanId }}
+            params={{ repo, id: bug.author.humanId }}
             search={{ status: "open" as const, after: "" }}
             className="text-foreground font-medium hover:underline"
           >
@@ -128,10 +127,9 @@ function RouteComponent() {
           className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 md:col-start-2 md:row-start-1 md:block md:space-y-6"
         >
           <LabelEditor
-            key={bug.id}
             bugPrefix={bug.humanId}
             currentLabels={bug.labels}
-            repo={ref}
+            repo={repo}
             validLabels={validLabels}
           />
 
@@ -145,7 +143,7 @@ function RouteComponent() {
                   <Link
                     key={p.id}
                     to="/$repo/user/$id"
-                    params={{ repo: repo, id: p.humanId }}
+                    params={{ repo, id: p.humanId }}
                     search={{ status: "open" as const, after: "" }}
                     title={p.displayName}
                   >
@@ -165,8 +163,8 @@ function RouteComponent() {
 
         {/* Timeline + comment box */}
         <div className="min-w-0 space-y-4">
-          <Timeline key={bug.id} repo={repo} timeline={bug.timeline} />
-          <CommentBox key={bug.id} bugPrefix={bug.humanId} bugStatus={bug.status} repo={ref} />
+          <Timeline repo={repo} timeline={bug.timeline} />
+          <CommentBox bugPrefix={bug.humanId} bugStatus={bug.status} repo={repo} />
         </div>
       </div>
     </div>

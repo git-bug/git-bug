@@ -6,6 +6,6 @@ import { useLayoutEffect } from "react";
 export function usePageTitle(title: string) {
   const { repo } = useParams({ strict: false });
   useLayoutEffect(() => {
-    document.title = [title, repo === "_" ? null : repo, "git-bug"].filter(Boolean).join(" · ");
+    document.title = [title, repo, "git-bug"].filter(Boolean).join(" · ");
   }, [title, repo]);
 }

@@ -18,17 +18,7 @@ type rootQueryResolver struct {
 }
 
 func (r rootQueryResolver) Repository(_ context.Context, ref *string) (*models.Repository, error) {
-	var name string
-	var repo *cache.RepoCache
-	var err error
-
-	if ref == nil {
-		name, repo, err = r.cache.DefaultRepo()
-	} else {
-		name = *ref
-		repo, err = r.cache.ResolveRepo(name)
-	}
-
+	name, repo, err := resolveRepo(r.cache, ref)
 	if err != nil {
 		return nil, nil
 	}

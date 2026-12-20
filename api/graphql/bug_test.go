@@ -30,7 +30,7 @@ func TestBugs(t *testing.T) {
 	t.Cleanup(func() { require.NoError(t, mrc.Close()) })
 	rc, err := cache.NewRepoCacheNoEvents(repo, nil)
 	require.NoError(t, err)
-	mrc.Add("", rc)
+	mrc.Add("_", rc)
 
 	handler := NewHandler(mrc, nil, false)
 
@@ -235,7 +235,7 @@ func TestBugHistory(t *testing.T) {
 	t.Cleanup(func() { require.NoError(t, mrc.Close()) })
 	rc, err := cache.NewRepoCacheNoEvents(repo, nil)
 	require.NoError(t, err)
-	mrc.Add("", rc)
+	mrc.Add("_", rc)
 
 	rene, err := rc.Identities().New(t.Context(), "René Descartes", "rene@descartes.fr")
 	require.NoError(t, err)

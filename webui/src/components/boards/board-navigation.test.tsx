@@ -10,6 +10,7 @@ import { rememberBoard } from "@/lib/board-preference";
 import { routeTree } from "@/routeTree.gen";
 
 function renderRepo(titles: string[], path: string) {
+  const name = path.split("/")[1];
   const boards = titles.map((title, i) => ({
     __typename: "Board",
     id: `full-${i}`,
@@ -22,13 +23,14 @@ function renderRepo(titles: string[], path: string) {
   const client = new ApolloClient({
     cache: new InMemoryCache({ typePolicies }),
     link: new ApolloLink(({ operationName, variables }) => {
+      if (variables.repo !== name) return of({ data: { repository: null } });
       if (operationName === "EntitiesChanged") {
         return variables.ids === null ? changes : EMPTY;
       }
       if (operationName === "BoardList") listRequests++;
       const repository = {
         __typename: "Repository",
-        name: "",
+        name,
         userIdentity: null,
         head: null,
         refs: { __typename: "GitRefConnection", nodes: [] },
@@ -115,9 +117,9 @@ test("a repository with no boards opens the empty list", async () => {
 });
 
 test("navigation updates the page title and focuses the main content", async () => {
-  renderRepo(["Spring", "Winter"], "/_/boards");
+  renderRepo(["Spring", "Winter"], "/project/boards");
   const link = await screen.findByRole("link", { name: "Spring" });
-  expect(document.title).toBe("Boards · git-bug");
+  expect(document.title).toBe("Boards · project · git-bug");
   const main = screen.getByRole("main");
   expect(screen.getByRole("link", { name: "Skip to content" }).getAttribute("href")).toBe(
     `#${main.id}`,
@@ -126,12 +128,12 @@ test("navigation updates the page title and focuses the main content", async () 
   fireEvent.click(link);
   await screen.findByRole("heading", { name: /Spring/ });
   await waitFor(() => expect(document.activeElement).toBe(main));
-  expect(document.title).toBe("Spring · Boards · git-bug");
+  expect(document.title).toBe("Spring · Boards · project · git-bug");
 
   const settings = screen.getByRole("link", { name: "Settings" });
   settings.focus();
   fireEvent.click(settings);
   await screen.findByRole("heading", { name: "Labels" });
   await waitFor(() => expect(document.activeElement).toBe(main));
-  expect(document.title).toBe("Labels · Settings · git-bug");
+  expect(document.title).toBe("Labels · Settings · project · git-bug");
 });

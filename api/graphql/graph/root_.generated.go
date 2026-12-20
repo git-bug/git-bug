@@ -6076,7 +6076,7 @@ type OperationEdge {
 }
 `, BuiltIn: false},
 	{Name: "../schema/repository.graphql", Input: `type Repository {
-    """The name of the repository. Empty for the default (unnamed) repository in a single-repo setup."""
+    """The registered repository name. Use it unchanged as ref or repoRef."""
     name: String!
 
     """All the bugs"""
@@ -6221,8 +6221,8 @@ type RepositoryEdge {
 }
 `, BuiltIn: false},
 	{Name: "../schema/root.graphql", Input: `type Query {
-    """Access a repository by reference/name. If no ref is given, the default repository is returned if any.
-    Returns null if the referenced repository does not exist."""
+    """Lookup by exact repository name. A null or omitted ref selects the only registered repository.
+    Returns null if the name is unknown or there is no unique default."""
     repository(ref: String): Repository
 
     """List all registered repositories."""

@@ -62,6 +62,7 @@ function renderFilters(props: RenderProps = {}) {
 
   render(
     <IssueFilters
+      repo="_"
       labels={props.labels ?? DEFAULT_LABELS}
       identities={props.identities ?? DEFAULT_IDENTITIES}
       selectedLabels={props.selectedLabels ?? []}
@@ -215,6 +216,7 @@ describe("LabelFilter — callbacks", () => {
       const [labels, setLabels] = useState<string[]>([]);
       return (
         <IssueFilters
+          repo="_"
           labels={DEFAULT_LABELS}
           identities={[]}
           selectedLabels={labels}
@@ -591,6 +593,7 @@ describe("AuthorFilter — parent re-renders", () => {
           {tick}
         </button>
         <IssueFilters
+          repo="_"
           labels={DEFAULT_LABELS}
           identities={DEFAULT_IDENTITIES}
           selectedLabels={[]}

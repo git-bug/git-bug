@@ -32,17 +32,16 @@ function RouteComponent() {
   usePageTitle("New issue");
   const navigate = useNavigate();
   const { repo } = Route.useParams();
-  const { ref } = Route.useRouteContext();
   // kept until the issue is created, even across a reload
-  const [title, setTitle] = useDraft(`${ref ?? "_"}:new-issue:title`);
-  const [message, setMessage] = useDraft(`${ref ?? "_"}:new-issue:message`);
+  const [title, setTitle] = useDraft(`${repo}:new-issue:title`);
+  const [message, setMessage] = useDraft(`${repo}:new-issue:message`);
   // a failure resolves with its error, shown below the form, rather than throwing
   const [createBug, { loading, error }] = useMutation(BUG_CREATE_MUTATION, { errorPolicy: "all" });
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     const result = await createBug({
-      variables: { input: { title: title.trim(), message: message.trim(), repoRef: ref } },
+      variables: { input: { title: title.trim(), message: message.trim(), repoRef: repo } },
     });
     const humanId = result.data?.bugCreate.bug.humanId;
     if (humanId) {
@@ -50,7 +49,7 @@ function RouteComponent() {
       setMessage("");
       void navigate({
         to: "/$repo/issues/$id",
-        params: { repo: repo, id: humanId },
+        params: { repo, id: humanId },
       });
     }
   }
@@ -102,7 +101,7 @@ function RouteComponent() {
         <div className="flex justify-end gap-2">
           <ButtonLink
             to="/$repo/issues"
-            params={{ repo: repo }}
+            params={{ repo }}
             search={{ q: "status:open", after: "" }}
             variant="ghost"
           >

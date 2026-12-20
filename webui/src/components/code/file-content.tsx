@@ -18,7 +18,6 @@ function isMarkdownPath(path: string): boolean {
 
 interface FileContentProps {
   blob: FragmentType<typeof FILE_VIEWER_BLOB_FRAGMENT>;
-  /** Repo URL slug ("_" for the default repository). */
   repo: string;
   /** Git ref (branch, tag, or hash) the file is viewed at. */
   gitRef: string;

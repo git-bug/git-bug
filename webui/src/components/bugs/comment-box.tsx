@@ -68,16 +68,15 @@ const BUG_STATUS_CLOSE_MUTATION = graphql(`
 interface CommentBoxProps {
   bugPrefix: string;
   bugStatus: Status;
-  /** Current repo slug, passed as `repoRef` to the mutations. */
-  repo?: string | null;
+  repo: string;
 }
 
 // Write/preview comment form at the bottom of BugDetailPage. Also contains the
 // Close / Reopen button. Hidden entirely in read-only mode (no logged-in user).
 export function CommentBox({ bugPrefix, bugStatus, repo }: CommentBoxProps) {
-  const { user } = useAuth();
+  const { user } = useAuth(repo);
   // kept until sent, even across a reload
-  const [message, setMessage] = useDraft(`${repo ?? "_"}:${bugPrefix}:comment`);
+  const [message, setMessage] = useDraft(`${repo}:${bugPrefix}:comment`);
   const [preview, setPreview] = useState(false);
 
   // The live updates refetch the bug too, but not without the websocket: the

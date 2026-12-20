@@ -23,6 +23,59 @@ import (
 	"github.com/git-bug/git-bug/repository/repotest"
 )
 
+func TestRepositoryReferences(t *testing.T) {
+	mrc := cache.NewMultiRepoCache()
+	t.Cleanup(func() { require.NoError(t, mrc.Close()) })
+	add := func(name string) *cache.RepoCache {
+		rc, err := cache.NewRepoCacheNoEvents(repotest.NewGoGitRepo(t, false), nil)
+		require.NoError(t, err)
+		mrc.Add(name, rc)
+		return rc
+	}
+
+	type repo struct{ Name string }
+	project := add("project")
+	var single struct{ Implicit, NullRef, Local *repo }
+	client.New(NewHandler(mrc, nil, false)).MustPost(`{
+		implicit: repository { name }
+		nullRef: repository(ref: null) { name }
+		local: repository(ref: "_") { name }
+	}`, &single)
+	require.Equal(t, &repo{"project"}, single.Implicit)
+	require.Equal(t, single.Implicit, single.NullRef)
+	require.Nil(t, single.Local)
+
+	add("_")
+	user, err := project.Identities().New(t.Context(), "Test User", "user@example.com")
+	require.NoError(t, err)
+	c := client.New(auth.Middleware(user.Id())(NewHandler(mrc, nil, false)))
+	type identity struct{ ID string }
+	var multi struct {
+		Repositories    struct{ Nodes []repo }
+		Implicit, Empty *repo
+		Local, Project  *struct {
+			Name         string
+			UserIdentity *identity
+		}
+	}
+	c.MustPost(`{
+		repositories { nodes { name } }
+		implicit: repository { name }
+		empty: repository(ref: "") { name }
+		local: repository(ref: "_") { name userIdentity { id } }
+		project: repository(ref: "project") { name userIdentity { id } }
+	}`, &multi)
+	require.Equal(t, []repo{{"_"}, {"project"}}, multi.Repositories.Nodes)
+	require.Nil(t, multi.Implicit)
+	require.Nil(t, multi.Empty)
+	require.NotNil(t, multi.Local)
+	require.Equal(t, "_", multi.Local.Name)
+	require.Nil(t, multi.Local.UserIdentity)
+	require.NotNil(t, multi.Project)
+	require.Equal(t, "project", multi.Project.Name)
+	require.Equal(t, &identity{user.Id().String()}, multi.Project.UserIdentity)
+}
+
 func TestSubscriptions(t *testing.T) {
 	repo := repotest.NewGoGitRepo(t, false)
 
@@ -30,7 +83,7 @@ func TestSubscriptions(t *testing.T) {
 	t.Cleanup(func() { require.NoError(t, mrc.Close()) })
 	rc, err := cache.NewRepoCacheNoEvents(repo, nil)
 	require.NoError(t, err)
-	mrc.Add("", rc)
+	mrc.Add("_", rc)
 
 	rene, err := rc.Identities().New(t.Context(), "René Descartes", "rene@descartes.fr")
 	require.NoError(t, err)
@@ -95,7 +148,7 @@ func TestSubscriptions(t *testing.T) {
 	})
 
 	t.Run("all entities of a type", func(t *testing.T) {
-		sub := c.Websocket(`subscription { entitiesChanged(type: BUG) { event id } }`)
+		sub := c.Websocket(`subscription { entitiesChanged(repoRef: "_", type: BUG) { event id } }`)
 		t.Cleanup(func() { _ = sub.Close() })
 
 		created := make(map[string]bool)
@@ -160,7 +213,7 @@ func TestMutations(t *testing.T) {
 	t.Cleanup(func() { require.NoError(t, mrc.Close()) })
 	rc, err := cache.NewRepoCacheNoEvents(repo, nil)
 	require.NoError(t, err)
-	mrc.Add("", rc)
+	mrc.Add("_", rc)
 
 	rene, err := rc.Identities().New(t.Context(), "René Descartes", "rene@descartes.fr")
 	require.NoError(t, err)
@@ -276,7 +329,7 @@ func TestMutations(t *testing.T) {
 		t.Cleanup(func() { require.NoError(t, mrc.Close()) })
 		rcA, err := cache.NewRepoCacheNoEvents(repoA, nil)
 		require.NoError(t, err)
-		mrc.Add("a", rcA)
+		mrc.Add("_", rcA)
 		rcB, err := cache.NewRepoCacheNoEvents(repoB, nil)
 		require.NoError(t, err)
 		mrc.Add("b", rcB)
@@ -296,7 +349,7 @@ func TestMutations(t *testing.T) {
 		c := client.New(auth.Middleware(rene.Id())(NewHandler(mrc, nil, false)))
 		var data map[string]any
 		c.MustPost(fmt.Sprintf(`mutation {
-			a: bugSetTitle(input: {repoRef: "a", prefix: "%[1]s", title: "title a"}) { operation { id } }
+			a: bugSetTitle(input: {repoRef: "_", prefix: "%[1]s", title: "title a"}) { operation { id } }
 			b: bugSetTitle(input: {repoRef: "b", prefix: "%[1]s", title: "title b"}) { operation { id } }
 		}`, b.Id()), &data)
 

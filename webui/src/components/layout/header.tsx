@@ -17,12 +17,11 @@ import { cn } from "@/lib/utils";
 import { Logo } from "./logo";
 
 export function Header() {
-  const { user } = useAuth();
   const { theme, setTheme } = useTheme();
 
   // Detect if we're inside a /$repo route and grab the slug.
-  const params = useParams({ strict: false });
-  const repo = params.repo ?? null;
+  const { repo } = useParams({ strict: false });
+  const { user } = useAuth(repo);
 
   return (
     <header className="border-border bg-background/95 sticky top-0 z-50 border-b backdrop-blur">

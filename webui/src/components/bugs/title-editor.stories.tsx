@@ -14,6 +14,7 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
   args: {
+    repo: "_",
     bugPrefix: "abc123",
     title: "Fix login page crash on empty email",
     humanId: "a1b2c3",
@@ -22,6 +23,7 @@ export const Default: Story = {
 
 export const LongTitle: Story = {
   args: {
+    repo: "_",
     bugPrefix: "def456",
     title:
       "Very long issue title that spans multiple lines and tests how the component handles overflow in the layout",

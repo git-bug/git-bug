@@ -33,7 +33,7 @@ vi.mock("@/lib/auth", () => ({
   })),
 }));
 
-function renderCommentBox(props: { bugPrefix?: string; bugStatus?: Status; repo?: string | null }) {
+function renderCommentBox(props: { bugPrefix?: string; bugStatus?: Status; repo?: string }) {
   const { bugPrefix = "bug1", bugStatus = Status.Open, repo = "myrepo" } = props;
   return render(
     <MockedProvider showWarnings={false}>
@@ -123,7 +123,7 @@ describe("CommentBox — mutation variables", () => {
     await waitFor(() => expect(screen.getByPlaceholderText("Leave a comment…")).toHaveValue(""));
   });
 
-  it("addComment — works with null repoRef (default repo)", async () => {
+  it("addComment — passes the local repository name unchanged", async () => {
     const { matchVars, mock } = mockMutation(BugAddCommentDocument, {
       bugAddComment: { bug: { id: "1" } },
     });
@@ -131,7 +131,7 @@ describe("CommentBox — mutation variables", () => {
     render(
       <MockedProvider mocks={[mock]} showWarnings={false}>
         <Suspense>
-          <CommentBox bugPrefix={PREFIX} bugStatus={Status.Open} repo={null} />
+          <CommentBox bugPrefix={PREFIX} bugStatus={Status.Open} repo="_" />
         </Suspense>
       </MockedProvider>,
     );
@@ -141,7 +141,7 @@ describe("CommentBox — mutation variables", () => {
 
     await waitFor(() => expect(matchVars).toHaveBeenCalled());
     expect(matchVars).toHaveBeenCalledWith({
-      input: { prefix: PREFIX, message: MESSAGE, repoRef: null },
+      input: { prefix: PREFIX, message: MESSAGE, repoRef: "_" },
     });
     await waitFor(() => expect(screen.getByPlaceholderText("Leave a comment…")).toHaveValue(""));
   });

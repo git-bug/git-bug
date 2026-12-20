@@ -12,8 +12,8 @@ import { useEntitiesChanged, useRefetch } from "@/lib/live-updates";
 import { usePageTitle } from "@/lib/page-title";
 
 const BOARD_DETAIL_QUERY = graphql(`
-  query BoardDetail($ref: String, $prefix: String!) {
-    repository(ref: $ref) {
+  query BoardDetail($repo: String!, $prefix: String!) {
+    repository(ref: $repo) {
       name
       board(prefix: $prefix) {
         id
@@ -28,10 +28,10 @@ export const Route = createFileRoute("/$repo/_boards/boards/$id")({
   staticData: { fullWidth: true },
   component: RouteComponent,
   pendingComponent: BoardSkeleton,
-  loader: async ({ context: { preloadQuery, ref }, params: { id } }) => {
+  loader: async ({ context: { preloadQuery }, params: { repo, id } }) => {
     const boardDetailRef = preloadQuery(BOARD_DETAIL_QUERY, {
       fetchPolicy: "network-only",
-      variables: { ref, prefix: id },
+      variables: { repo, prefix: id },
     });
     return { boardDetailRef: await preloadQuery.toPromise(boardDetailRef) };
   },
@@ -40,7 +40,6 @@ export const Route = createFileRoute("/$repo/_boards/boards/$id")({
 // Board page (/:repo/boards/:id), using the whole width of the window. The
 // board itself is a placeholder for now.
 function RouteComponent() {
-  const { ref } = Route.useRouteContext();
   const { repo } = Route.useParams();
   const { boardListRef } = useLoaderData({ from: "/$repo/_boards" });
   const { boardDetailRef } = Route.useLoaderData();
@@ -50,7 +49,7 @@ function RouteComponent() {
   const board = data?.repository?.board;
   usePageTitle(board ? `${board.title} · Boards` : "Board not found");
   const refetch = useRefetch(BOARD_DETAIL_QUERY);
-  useEntitiesChanged(ref, EntityType.Board, board ? [board.id] : [], refetch);
+  useEntitiesChanged(repo, EntityType.Board, board ? [board.id] : [], refetch);
   const boards = boardsData?.repository?.allBoards;
 
   // Only a displayed board counts as a visit, never a link preload.

@@ -1,5 +1,5 @@
 type Repository {
-    """The name of the repository. Empty for the default (unnamed) repository in a single-repo setup."""
+    """The registered repository name. Use it unchanged as ref or repoRef."""
     name: String!
 
     """All the bugs"""

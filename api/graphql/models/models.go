@@ -19,8 +19,7 @@ type ConnectionInput struct {
 }
 
 type Repository struct {
-	// Name is the name of the repository in the MultiRepoCache, empty for an
-	// unnamed one.
+	// Name is the name of the repository in the MultiRepoCache.
 	Name string
 	Repo *cache.RepoCache
 }

@@ -36,7 +36,7 @@ const LABEL_URGENT: LabelData = { name: "urgent", color: { R: 255, G: 165, B: 0 
 function renderEditor(props: {
   currentLabels?: LabelData[];
   validLabels?: LabelData[];
-  repo?: string | null;
+  repo?: string;
   mocks?: MockedResponse<any, any>[];
 }) {
   const {
@@ -193,16 +193,16 @@ describe("LabelEditor — applying labels", () => {
     expect(screen.getByRole("option", { name: "bug" })).toHaveAttribute("aria-selected", "true");
   });
 
-  it("works with null repoRef (default repo)", async () => {
+  it("passes the local repository name unchanged", async () => {
     const { matchVars, mock } = mockChangeLabels();
-    renderEditor({ currentLabels: [], repo: null, mocks: [mock] });
+    renderEditor({ currentLabels: [], repo: "_", mocks: [mock] });
     openPopover();
     toggle("bug");
     closePopover();
 
     await waitFor(() => expect(matchVars).toHaveBeenCalled());
     expect(matchVars).toHaveBeenCalledWith({
-      input: { prefix: "bug1", repoRef: null, added: ["bug"], Removed: [] },
+      input: { prefix: "bug1", repoRef: "_", added: ["bug"], Removed: [] },
     });
   });
 });

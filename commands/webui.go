@@ -102,7 +102,7 @@ func setupRoutes(env *execenv.Env, opts webUIOptions) (*mux.Router, error) {
 	}
 
 	mrc := cache.NewMultiRepoCache()
-	mrc.Add("", env.Backend)
+	mrc.Add("_", env.Backend)
 
 	var errOut io.Writer
 	if opts.dev || opts.logErrors {

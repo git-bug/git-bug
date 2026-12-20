@@ -5,8 +5,8 @@ import { graphql } from "@/__generated__/gql";
 import { useEntitiesChanged, useRefetch } from "@/lib/live-updates";
 
 const ALL_IDENTITIES_QUERY = graphql(`
-  query AllIdentities($ref: String) {
-    repository(ref: $ref) {
+  query AllIdentities($repo: String!) {
+    repository(ref: $repo) {
       name
       allIdentities(first: 1000) {
         nodes {
@@ -24,8 +24,8 @@ const ALL_IDENTITIES_QUERY = graphql(`
 `);
 
 const REPO_LABELS_QUERY = graphql(`
-  query RepoLabels($ref: String) {
-    repository(ref: $ref) {
+  query RepoLabels($repo: String!) {
+    repository(ref: $repo) {
       name
       validLabels {
         nodes {
@@ -59,12 +59,12 @@ const REPO_LABELS_QUERY = graphql(`
 export const Route = createFileRoute("/$repo/_issues")({
   staticData: { section: "issues" },
   component: IssuesLayout,
-  beforeLoad: ({ context: { preloadQuery, ref } }) => {
+  beforeLoad: ({ context: { preloadQuery }, params: { repo } }) => {
     const labelsRef = preloadQuery(REPO_LABELS_QUERY, {
-      variables: { ref },
+      variables: { repo },
     });
     const identitiesRef = preloadQuery(ALL_IDENTITIES_QUERY, {
-      variables: { ref },
+      variables: { repo },
     });
     return { labelsRef, identitiesRef };
   },
@@ -75,10 +75,10 @@ export const Route = createFileRoute("/$repo/_issues")({
 // a page reads.  The labels change with the bugs using them, and with the config
 // defining and allowing them.
 function IssuesLayout() {
-  const { ref } = Route.useRouteContext();
-  useEntitiesChanged(ref, EntityType.Identity, null, useRefetch(ALL_IDENTITIES_QUERY));
+  const { repo } = Route.useParams();
+  useEntitiesChanged(repo, EntityType.Identity, null, useRefetch(ALL_IDENTITIES_QUERY));
   const refetchLabels = useRefetch(REPO_LABELS_QUERY);
-  useEntitiesChanged(ref, EntityType.Bug, null, refetchLabels);
-  useEntitiesChanged(ref, EntityType.Config, null, refetchLabels);
+  useEntitiesChanged(repo, EntityType.Bug, null, refetchLabels);
+  useEntitiesChanged(repo, EntityType.Config, null, refetchLabels);
   return <Outlet />;
 }

@@ -35,7 +35,7 @@ type subscriptionResolver struct {
 }
 
 func (s subscriptionResolver) EntitiesChanged(ctx context.Context, repoRef *string, typeArg models.EntityType, ids []entity.Id) (<-chan []*models.EntityChange, error) {
-	repoName, err := s.resolveRepo(repoRef)
+	repoName, _, err := resolveRepo(s.cache, repoRef)
 	if err != nil {
 		return nil, err
 	}
@@ -82,13 +82,4 @@ func (s subscriptionResolver) EntitiesChanged(ctx context.Context, repoRef *stri
 		}
 	}()
 	return out, nil
-}
-
-func (s subscriptionResolver) resolveRepo(repoRef *string) (string, error) {
-	if repoRef == nil {
-		name, _, err := s.cache.DefaultRepo()
-		return name, err
-	}
-	_, err := s.cache.ResolveRepo(*repoRef)
-	return *repoRef, err
 }

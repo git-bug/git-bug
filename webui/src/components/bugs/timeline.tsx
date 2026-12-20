@@ -165,7 +165,7 @@ const DRAWN_ITEMS = new Set<TimelineNode["__typename"]>([
 // ── Timeline ─────────────────────────────────────────────────────────────────
 
 interface TimelineProps {
-  repo: string | null;
+  repo: string;
   timeline: FragmentType<typeof TIMELINE_ITEMS_FRAGMENT>;
 }
 
@@ -177,7 +177,7 @@ interface TimelineProps {
 export function Timeline({ repo, timeline }: TimelineProps) {
   const data = useFragment(TIMELINE_ITEMS_FRAGMENT, timeline);
   const nodes = data.nodes.filter((item) => DRAWN_ITEMS.has(item.__typename));
-  const highlights = useTimelineChanges(nodes);
+  const highlights = useTimelineChanges(repo, nodes);
 
   return (
     <div className="space-y-4">
@@ -197,7 +197,7 @@ export function Timeline({ repo, timeline }: TimelineProps) {
   );
 }
 
-function TimelineItem({ item, repo }: { item: TimelineNode; repo: string | null }) {
+function TimelineItem({ item, repo }: { item: TimelineNode; repo: string }) {
   switch (item.__typename) {
     case "BugCreateTimelineItem":
       return <CreateCommentItem item={item} repo={repo} />;
@@ -268,8 +268,8 @@ function describeChange(item: TimelineNode, edited: boolean) {
 // their highlight played by item id.  The highlight plays on each change, and
 // again when the toast's action brings the items into view.  The user's own
 // changes go unannounced.
-function useTimelineChanges(nodes: TimelineNode[]) {
-  const { user } = useAuth();
+function useTimelineChanges(repo: string, nodes: TimelineNode[]) {
+  const { user } = useAuth(repo);
   const keys = nodes.map(changeKey);
   const signature = keys.join(" ");
 
@@ -339,18 +339,18 @@ type CommentData =
   | ResultOf<typeof BUG_CREATE_COMMENT_FRAGMENT>
   | ResultOf<typeof BUG_ADD_COMMENT_FRAGMENT>;
 
-function CreateCommentItem({ item, repo }: { item: CreateNode; repo: string | null }) {
+function CreateCommentItem({ item, repo }: { item: CreateNode; repo: string }) {
   const data = useFragment(BUG_CREATE_COMMENT_FRAGMENT, item);
   return <CommentBody data={data} repo={repo} />;
 }
 
-function AddCommentItem({ item, repo }: { item: AddCommentNode; repo: string | null }) {
+function AddCommentItem({ item, repo }: { item: AddCommentNode; repo: string }) {
   const data = useFragment(BUG_ADD_COMMENT_FRAGMENT, item);
   return <CommentBody data={data} repo={repo} />;
 }
 
-function CommentBody({ data: item, repo }: { data: CommentData; repo: string | null }) {
-  const { user } = useAuth();
+function CommentBody({ data: item, repo }: { data: CommentData; repo: string }) {
+  const { user } = useAuth(repo);
   const [editing, setEditing] = useState(false);
   const [editValue, setEditValue] = useState(item.message ?? "");
 
@@ -387,7 +387,7 @@ function CommentBody({ data: item, repo }: { data: CommentData; repo: string | n
         <CommentCard.CardHeader className="flex-wrap gap-y-1 wrap-anywhere">
           <Link
             to="/$repo/user/$id"
-            params={{ repo: repo!, id: item.author.humanId }}
+            params={{ repo, id: item.author.humanId }}
             search={{ status: "open" as const, after: "" }}
             className="text-foreground font-medium hover:underline"
           >
@@ -472,14 +472,14 @@ function EventRow({ icon, children }: { icon: React.ReactNode; children: React.R
   );
 }
 
-function LabelChangeItem({ item, repo }: { item: LabelChangeNode; repo: string | null }) {
+function LabelChangeItem({ item, repo }: { item: LabelChangeNode; repo: string }) {
   const data = useFragment(LABEL_CHANGE_FRAGMENT, item);
   return (
     <EventRow icon={<Tag className="size-4" />}>
       <span>
         <Link
           to="/$repo/user/$id"
-          params={{ repo: repo!, id: data.author.humanId }}
+          params={{ repo, id: data.author.humanId }}
           search={{ status: "open" as const, after: "" }}
           className="text-foreground font-medium hover:underline"
         >
@@ -519,7 +519,7 @@ function LabelList({ labels }: { labels: LabelChangeData["added"] }) {
   );
 }
 
-function StatusChangeItem({ item, repo }: { item: StatusChangeNode; repo: string | null }) {
+function StatusChangeItem({ item, repo }: { item: StatusChangeNode; repo: string }) {
   const data = useFragment(STATUS_CHANGE_FRAGMENT, item);
   const isOpen = data.status === Status.Open;
   return (
@@ -535,7 +535,7 @@ function StatusChangeItem({ item, repo }: { item: StatusChangeNode; repo: string
       <span>
         <Link
           to="/$repo/user/$id"
-          params={{ repo: repo!, id: data.author.humanId }}
+          params={{ repo, id: data.author.humanId }}
           search={{ status: "open" as const, after: "" }}
           className="text-foreground font-medium hover:underline"
         >
@@ -548,14 +548,14 @@ function StatusChangeItem({ item, repo }: { item: StatusChangeNode; repo: string
   );
 }
 
-function TitleChangeItem({ item, repo }: { item: TitleChangeNode; repo: string | null }) {
+function TitleChangeItem({ item, repo }: { item: TitleChangeNode; repo: string }) {
   const data = useFragment(TITLE_CHANGE_FRAGMENT, item);
   return (
     <EventRow icon={<Pencil className="size-4" />}>
       <span>
         <Link
           to="/$repo/user/$id"
-          params={{ repo: repo!, id: data.author.humanId }}
+          params={{ repo, id: data.author.humanId }}
           search={{ status: "open" as const, after: "" }}
           className="text-foreground font-medium hover:underline"
         >
