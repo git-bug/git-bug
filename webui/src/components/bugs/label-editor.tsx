@@ -20,6 +20,7 @@ import { graphql } from "@/__generated__/gql";
 import { BugDetailDocument } from "@/__generated__/graphql";
 import { LabelBadge, LABEL_FIELDS_FRAGMENT } from "@/components/shared/label-badge";
 import { SectionHeading } from "@/components/shared/section-heading";
+import { Button } from "@/components/ui/button";
 import * as Listbox from "@/components/ui/listbox";
 import { toastManager } from "@/components/ui/toast";
 import { useAuth } from "@/lib/auth";
@@ -53,16 +54,25 @@ interface LabelEditorProps {
   bugPrefix: string;
   currentLabels: PickerLabel[];
   repo: string;
-  /** Pre-fetched valid labels for the repository: those that may be added. */
-  validLabels: PickerLabel[];
+  /** The labels the repository allows to add, undefined until loaded. */
+  validLabels: PickerLabel[] | undefined;
+  /** Loads the valid labels again. Given when loading them failed. */
+  onRetry?: () => void;
 }
 
 // Gear-icon popover in the BugDetailPage sidebar for adding/removing labels.
 // Lists the valid labels of the repo, and those of the bug that the repo no
 // longer allows, which can be removed but not added back; the labels toggled
 // while it is open are applied together by a single bugChangeLabels when it
-// closes.  Hidden in read-only mode.
-export function LabelEditor({ bugPrefix, currentLabels, repo, validLabels }: LabelEditorProps) {
+// closes.  Hidden in read-only mode, and until the valid labels are loaded, as
+// those of the bug would all look no longer allowed.
+export function LabelEditor({
+  bugPrefix,
+  currentLabels,
+  repo,
+  validLabels,
+  onRetry,
+}: LabelEditorProps) {
   const { user } = useAuth(repo);
   const [changeLabels, { loading: saving }] = useMutation(BUG_CHANGE_LABELS_MUTATION, {
     refetchQueries: [BugDetailDocument],
@@ -73,9 +83,9 @@ export function LabelEditor({ bugPrefix, currentLabels, repo, validLabels }: Lab
 
   // A label of the bug missing from the valid ones is no longer allowed: listed
   // while the bug has it, so that it can be removed, it is never added.
-  const allowedNames = new Set(validLabels.map((l) => l.name));
+  const allowedNames = new Set(validLabels?.map((l) => l.name));
   const options = [
-    ...validLabels,
+    ...(validLabels ?? []),
     ...currentLabels.filter((l) => !allowedNames.has(l.name)),
   ].toSorted((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
 
@@ -169,7 +179,7 @@ export function LabelEditor({ bugPrefix, currentLabels, repo, validLabels }: Lab
     <div>
       <div className="mb-2 flex items-center justify-between">
         <SectionHeading className="mb-0">Labels</SectionHeading>
-        {user && options.length > 0 && (
+        {user && validLabels && options.length > 0 && (
           <button
             ref={refs.setReference}
             // one change at a time, so that a failed one restores no stale choice
@@ -248,6 +258,18 @@ export function LabelEditor({ bugPrefix, currentLabels, repo, validLabels }: Lab
           {currentLabels.map((label) => (
             <LabelBadge key={label.name} label={label} />
           ))}
+        </div>
+      )}
+
+      {user && onRetry && (
+        <div
+          role="status"
+          className="text-muted-foreground mt-2 flex items-center justify-between gap-2 text-sm"
+        >
+          Couldn’t load the labels to choose from
+          <Button variant="outline" size="sm" onClick={onRetry}>
+            Retry
+          </Button>
         </div>
       )}
     </div>

@@ -1,11 +1,9 @@
-import { useReadQuery } from "@apollo/client/react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { formatDistanceToNow } from "date-fns";
 
-import { EntityType } from "@/__generated__/enums";
 import { ActivityGap } from "@/components/bugs/activity-gap";
 import { CommentBox } from "@/components/bugs/comment-box";
-import { BUG_DETAIL_QUERY, loadIssue, useIssueDetail } from "@/components/bugs/issue-detail";
+import { loadIssue, useIssueDetail } from "@/components/bugs/issue-detail";
 import { LabelEditor } from "@/components/bugs/label-editor";
 import { Participants } from "@/components/bugs/participants";
 import { Timeline } from "@/components/bugs/timeline";
@@ -15,8 +13,8 @@ import { StatusBadge } from "@/components/shared/status-badge";
 import { BackLink } from "@/components/ui/back-link";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useEntitiesChanged, useRefetch } from "@/lib/live-updates";
 import { usePageTitle } from "@/lib/page-title";
+import { useRepoLabels } from "@/lib/repo-labels";
 
 export const Route = createFileRoute("/$repo/_issues/issues/$id")({
   component: RouteComponent,
@@ -30,18 +28,11 @@ function RouteComponent() {
 }
 
 function IssueDetail({ repo, id }: { repo: string; id: string }) {
-  const { labelsRef } = Route.useRouteContext();
   const initial = Route.useLoaderData();
   const { bug, activity } = useIssueDetail(repo, id, initial);
-  const { data: labelsData } = useReadQuery(labelsRef);
-  const validLabels = labelsData?.repository?.validLabels.nodes ?? [];
+  const { validLabels, onRetry: onRetryLabels } = useRepoLabels(repo);
 
   usePageTitle(bug ? `${bug.title} · Issues` : "Issue not found");
-  const refetch = useRefetch(BUG_DETAIL_QUERY);
-  useEntitiesChanged(repo, EntityType.Bug, bug ? [bug.id] : [], refetch);
-  // the names and avatars it shows, of every identity it may show
-  useEntitiesChanged(repo, EntityType.Identity, bug ? null : [], refetch);
-
   if (!bug) {
     return <EmptyState className="py-16">Issue not found.</EmptyState>;
   }
@@ -84,6 +75,7 @@ function IssueDetail({ repo, id }: { repo: string; id: string }) {
             currentLabels={bug.labels}
             repo={repo}
             validLabels={validLabels}
+            onRetry={onRetryLabels}
           />
 
           <Separator className="hidden md:block" />

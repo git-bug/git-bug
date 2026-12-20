@@ -14,15 +14,8 @@ import { graphql } from "@/__generated__/gql";
 import * as IssueRow from "@/components/shared/issue-row";
 import { usePageTitle } from "@/lib/page-title";
 
-const USER_PROFILE_QUERY = graphql(`
-  query UserProfile(
-    $repo: String!
-    $prefix: String!
-    $openQuery: String!
-    $closedQuery: String!
-    $listQuery: String!
-    $after: String
-  ) {
+const PROFILE_IDENTITY_QUERY = graphql(`
+  query ProfileIdentity($repo: String!, $prefix: String!) {
     repository(ref: $repo) {
       name
       identity(prefix: $prefix) {
@@ -35,6 +28,20 @@ const USER_PROFILE_QUERY = graphql(`
         avatarUrl
         isProtected
       }
+    }
+  }
+`);
+
+const USER_PROFILE_QUERY = graphql(`
+  query UserProfile(
+    $repo: String!
+    $openQuery: String!
+    $closedQuery: String!
+    $listQuery: String!
+    $after: String
+  ) {
+    repository(ref: $repo) {
+      name
       openCount: allBugs(query: $openQuery, first: 1) {
         totalCount
       }
@@ -95,35 +102,39 @@ export const Route = createFileRoute("/$repo/_issues/user/$id")({
   validateSearch: (search) => v.parse(profileSearchSchema, search),
   loaderDeps: ({ search: { status, after, page, prev } }) => ({ status, after, page, prev }),
   loader: async ({ context: { preloadQuery }, params: { repo, id }, deps: { status, after } }) => {
-    const profileRef = preloadQuery(USER_PROFILE_QUERY, {
+    // Live identity updates must not also replace the paginated list of issues.
+    const identityRef = preloadQuery(PROFILE_IDENTITY_QUERY, {
       fetchPolicy: "network-only",
-      variables: {
-        repo,
-        prefix: id,
-        openQuery: `author:${id} status:open`,
-        closedQuery: `author:${id} status:closed`,
-        listQuery: `author:${id} status:${status}`,
-        after: after || undefined,
-      },
+      variables: { repo, prefix: id },
     });
-    return { profileRef: await preloadQuery.toPromise(profileRef) };
+    const variables = {
+      repo,
+      openQuery: `author:${id} status:open`,
+      closedQuery: `author:${id} status:closed`,
+      listQuery: `author:${id} status:${status}`,
+      after: after || undefined,
+    };
+    const requestedAt = performance.now();
+    const profileRef = preloadQuery(USER_PROFILE_QUERY, { fetchPolicy: "network-only", variables });
+    await Promise.all([preloadQuery.toPromise(identityRef), preloadQuery.toPromise(profileRef)]);
+    return { profileRef, identityRef, variables, requestedAt };
   },
 });
 
 function RouteComponent() {
   const { id, repo } = Route.useParams();
   const { status: statusFilter, after, page = 1, prev = "" } = Route.useSearch();
-  const { profileRef } = Route.useLoaderData();
+  const { profileRef, identityRef, variables, requestedAt } = Route.useLoaderData();
   const { data } = useReadQuery(profileRef);
-  const changes = usePendingChanges(repo, EntityType.Bug, USER_PROFILE_QUERY, profileRef);
+  const changes = usePendingChanges(EntityType.Bug, USER_PROFILE_QUERY, variables, requestedAt);
 
-  const identity = data?.repository?.identity;
+  const identity = useReadQuery(identityRef).data.repository?.identity;
   usePageTitle(identity ? `${identity.displayName} · Profile` : "User not found");
   useEntitiesChanged(
     repo,
     EntityType.Identity,
     identity ? [identity.id] : [],
-    useRefetch(USER_PROFILE_QUERY),
+    useRefetch(PROFILE_IDENTITY_QUERY, { repo, prefix: id }, "this profile"),
   );
   if (!identity) {
     return <div className="text-muted-foreground py-16 text-center text-sm">User not found.</div>;
@@ -208,7 +219,7 @@ function RouteComponent() {
           </StatusTabs.Tab>
         </StatusTabs.Root>
 
-        <ChangesBanner count={changes.count} onRefresh={changes.refresh} />
+        <ChangesBanner {...changes} />
 
         {bugs?.nodes.length === 0 && <EmptyState>No {statusFilter} issues.</EmptyState>}
 

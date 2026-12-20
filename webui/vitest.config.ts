@@ -47,13 +47,14 @@ export default mergeConfig(
             // Mid-run, a stray request for /index.html hits Vite's SPA
             // fallback and pulls the real app graph (main.tsx -> App ->
             // routeTree.gen -> all routes) into the test server.  That graph
-            // imports the bare "@apollo/client" root (src/lib/apollo.ts) and
-            // "valibot" (route search schemas), which are unreachable from
-            // the stories entries above.  On a cold cache Vite then
-            // re-optimizes and reloads the browser mid-run, which vitest
-            // does not recover from (tests hang until the CI timeout).
-            // Pre-bundling them up front makes the discovery a no-op.
-            include: ["@apollo/client", "valibot"],
+            // imports the bare "@apollo/client" root (src/lib/apollo.ts),
+            // "rxjs" (src/lib/sequential-queries.ts) and "valibot" (route
+            // search schemas), which are unreachable from the stories entries
+            // above.  On a cold cache Vite then re-optimizes and reloads the
+            // browser mid-run, which vitest does not recover from (tests hang
+            // until the CI timeout).  Pre-bundling them up front makes the
+            // discovery a no-op.
+            include: ["@apollo/client", "rxjs", "valibot"],
           },
           server: {
             warmup: {

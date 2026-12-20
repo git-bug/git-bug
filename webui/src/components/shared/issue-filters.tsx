@@ -49,11 +49,19 @@ export interface IdentityItem {
 
 interface IssueFiltersProps {
   repo: string;
-  labels: readonly LabelItem[];
-  identities: readonly IdentityItem[];
+  /** undefined until loaded */
+  labels: readonly LabelItem[] | undefined;
+  /** Loads the labels again. Given when loading them failed. */
+  onRetryLabels?: () => void;
+  /** undefined until loaded */
+  identities: readonly IdentityItem[] | undefined;
+  /** Loads the identities again. Given when loading them failed. */
+  onRetryIdentities?: () => void;
   selectedLabels: string[];
   onLabelsChange: (labels: string[]) => void;
   selectedAuthorId: string | null;
+  /** The author being filtered on as written in the query, shown when no identity matches it */
+  selectedAuthorQuery?: string | null;
   onAuthorChange: (humanId: string | null, queryValue: string | null) => void;
   /** humanIds of authors appearing in the current bug list, used to rank the initial suggestions */
   recentAuthorIds?: string[];
@@ -64,10 +72,13 @@ interface IssueFiltersProps {
 export function IssueFilters({
   repo,
   labels,
+  onRetryLabels,
   identities,
+  onRetryIdentities,
   selectedLabels,
   onLabelsChange,
   selectedAuthorId,
+  selectedAuthorQuery = null,
   onAuthorChange,
   recentAuthorIds = [],
   sort,
@@ -76,12 +87,12 @@ export function IssueFilters({
   const { user } = useAuth(repo);
 
   const validLabels = useMemo(
-    () => labels.toSorted((a, b) => a.name.localeCompare(b.name)),
+    () => (labels ?? []).toSorted((a, b) => a.name.localeCompare(b.name)),
     [labels],
   );
 
   const allIdentities = useMemo(
-    () => identities.toSorted((a, b) => a.displayName.localeCompare(b.displayName)),
+    () => (identities ?? []).toSorted((a, b) => a.displayName.localeCompare(b.displayName)),
     [identities],
   );
 
@@ -91,12 +102,17 @@ export function IssueFilters({
     <div className="flex flex-wrap items-center gap-1">
       <LabelFilter
         validLabels={validLabels}
+        loading={!labels && !onRetryLabels}
+        onRetry={onRetryLabels}
         selectedLabels={selectedLabels}
         onLabelsChange={onLabelsChange}
       />
       <AuthorFilter
         allIdentities={allIdentities}
+        loading={!identities && !onRetryIdentities}
+        onRetry={onRetryIdentities}
         selectedAuthorId={selectedAuthorId}
+        selectedAuthorQuery={selectedAuthorQuery}
         selectedAuthorIdentity={selectedAuthorIdentity}
         onAuthorChange={onAuthorChange}
         recentAuthorIds={recentAuthorIds}
@@ -220,10 +236,14 @@ function SortFilter({
 
 function LabelFilter({
   validLabels,
+  loading,
+  onRetry,
   selectedLabels,
   onLabelsChange,
 }: {
   validLabels: readonly LabelItem[];
+  loading: boolean;
+  onRetry: (() => void) | undefined;
   selectedLabels: string[];
   onLabelsChange: (labels: string[]) => void;
 }) {
@@ -270,6 +290,8 @@ function LabelFilter({
       multiple
       onClear={count ? () => onLabelsChange([]) : undefined}
       getOptions={getOptions}
+      loading={loading}
+      onRetry={onRetry}
     >
       <Tag className="hidden size-3.5 sm:block" />
       Labels
@@ -287,14 +309,20 @@ function LabelFilter({
 
 function AuthorFilter({
   allIdentities,
+  loading,
+  onRetry,
   selectedAuthorId,
+  selectedAuthorQuery,
   selectedAuthorIdentity,
   onAuthorChange,
   recentAuthorIds,
   currentUserId,
 }: {
   allIdentities: readonly IdentityItem[];
+  loading: boolean;
+  onRetry: (() => void) | undefined;
   selectedAuthorId: string | null;
+  selectedAuthorQuery: string | null;
   selectedAuthorIdentity: IdentityItem | undefined;
   onAuthorChange: (humanId: string | null, queryValue: string | null) => void;
   recentAuthorIds: string[];
@@ -365,8 +393,12 @@ function AuthorFilter({
     <SearchFilter
       name="Author"
       listName="Authors"
-      onClear={selectedAuthorId ? () => onAuthorChange(null, null) : undefined}
+      onClear={
+        selectedAuthorId || selectedAuthorQuery ? () => onAuthorChange(null, null) : undefined
+      }
       getOptions={getOptions}
+      loading={loading}
+      onRetry={onRetry}
     >
       {selectedAuthorIdentity ? (
         <>
@@ -385,7 +417,14 @@ function AuthorFilter({
       ) : (
         <>
           <User className="hidden size-3.5 sm:block" />
-          Author
+          {selectedAuthorQuery ? (
+            <>
+              <span className="sr-only">Author:</span>
+              <span className="truncate">{selectedAuthorQuery}</span>
+            </>
+          ) : (
+            "Author"
+          )}
         </>
       )}
     </SearchFilter>

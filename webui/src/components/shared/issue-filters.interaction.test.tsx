@@ -44,10 +44,12 @@ const DEFAULT_IDENTITIES: IdentityItem[] = [
 
 interface RenderProps {
   labels?: LabelItem[];
-  identities?: IdentityItem[];
+  identities?: IdentityItem[] | undefined;
+  onRetryIdentities?: () => void;
   selectedLabels?: string[];
   onLabelsChange?: (labels: string[]) => void;
   selectedAuthorId?: string | null;
+  selectedAuthorQuery?: string | null;
   onAuthorChange?: (humanId: string | null, queryValue: string | null) => void;
   recentAuthorIds?: string[];
   sort?: SortValue;
@@ -64,10 +66,12 @@ function renderFilters(props: RenderProps = {}) {
     <IssueFilters
       repo="_"
       labels={props.labels ?? DEFAULT_LABELS}
-      identities={props.identities ?? DEFAULT_IDENTITIES}
+      identities={"identities" in props ? props.identities : DEFAULT_IDENTITIES}
+      onRetryIdentities={props.onRetryIdentities}
       selectedLabels={props.selectedLabels ?? []}
       onLabelsChange={onLabelsChange}
       selectedAuthorId={props.selectedAuthorId ?? null}
+      selectedAuthorQuery={props.selectedAuthorQuery ?? null}
       onAuthorChange={onAuthorChange}
       recentAuthorIds={props.recentAuthorIds ?? []}
       sort={props.sort ?? "creation-desc"}
@@ -454,6 +458,38 @@ describe("AuthorFilter — search", () => {
       target: { value: "zzznomatch" },
     });
     expect(screen.getByText("No authors found")).toBeInTheDocument();
+  });
+});
+
+// ── AuthorFilter — identities not loaded ──────────────────────────────────────
+
+describe("AuthorFilter — identities not loaded", () => {
+  it("tells that the authors are loading rather than missing", () => {
+    renderFilters({ identities: undefined });
+    openAuthor();
+    expect(screen.getByRole("status")).toHaveTextContent("Loading authors…");
+    expect(screen.queryByText("No authors found")).toBeNull();
+  });
+
+  it("offers Retry after a failure, keeping the focus in the filter", () => {
+    const onRetryIdentities = vi.fn<() => void>();
+    renderFilters({ identities: undefined, onRetryIdentities });
+    openAuthor();
+    expect(screen.getByRole("status")).toHaveTextContent("Couldn’t load authors");
+    expect(screen.queryByText("No authors found")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(onRetryIdentities).toHaveBeenCalledOnce();
+    expect(screen.getByRole("combobox", { name: "Search authors" })).toHaveFocus();
+  });
+
+  it("shows the author of the query and allows clearing it", () => {
+    const { onAuthorChange } = renderFilters({
+      identities: undefined,
+      selectedAuthorQuery: "alice",
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Author: alice" }));
+    fireEvent.click(screen.getByRole("button", { name: "Clear author" }));
+    expect(onAuthorChange).toHaveBeenCalledWith(null, null);
   });
 });
 
