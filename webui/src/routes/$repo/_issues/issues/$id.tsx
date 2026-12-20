@@ -5,6 +5,7 @@ import { formatDistanceToNow } from "date-fns";
 import { EntityType } from "@/__generated__/enums";
 import { graphql } from "@/__generated__/gql";
 import { CommentBox } from "@/components/bugs/comment-box";
+import { usePageTitle } from "@/lib/page-title";
 
 const BUG_DETAIL_QUERY = graphql(`
   query BugDetail($ref: String, $prefix: String!) {
@@ -83,6 +84,7 @@ function RouteComponent() {
   const validLabels = labelsData?.repository?.validLabels.nodes ?? [];
 
   const bug = data?.repository?.bug;
+  usePageTitle(bug ? `${bug.title} · Issues` : "Issue not found");
   const refetch = useRefetch(BUG_DETAIL_QUERY);
   useEntitiesChanged(ref, EntityType.Bug, bug ? [bug.id] : [], refetch);
   // the names and avatars it shows, of every identity it may show
@@ -98,12 +100,11 @@ function RouteComponent() {
         Back to issues
       </BackLink>
 
-      {/* Title row — hover reveals edit button when logged in */}
       <div className="mb-3">
         <TitleEditor bugPrefix={bug.humanId} title={bug.title} humanId={bug.humanId} repo={ref} />
       </div>
 
-      <div className="text-muted-foreground mb-6 flex flex-wrap items-center gap-3 text-sm">
+      <div className="text-muted-foreground mb-4 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm wrap-anywhere md:mb-6">
         <StatusBadge status={bug.status} />
         <span>
           <Link
@@ -118,17 +119,14 @@ function RouteComponent() {
         </span>
       </div>
 
-      <Separator className="mb-6" />
+      <Separator className="mb-4 md:mb-6" />
 
-      <div className="flex gap-8">
-        {/* Timeline + comment box */}
-        <div className="min-w-0 flex-1 space-y-4">
-          <Timeline key={bug.id} repo={repo} timeline={bug.timeline} />
-          <CommentBox key={bug.id} bugPrefix={bug.humanId} bugStatus={bug.status} repo={ref} />
-        </div>
-
-        {/* Sidebar */}
-        <aside className="w-56 shrink-0 space-y-6">
+      <div className="grid grid-cols-1 gap-5 md:grid-cols-[minmax(0,1fr)_14rem] md:gap-8">
+        {/* Keep labels and participants within reach above long threads on phones. */}
+        <aside
+          aria-label="Issue details"
+          className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 md:col-start-2 md:row-start-1 md:block md:space-y-6"
+        >
           <LabelEditor
             key={bug.id}
             bugPrefix={bug.humanId}
@@ -137,7 +135,7 @@ function RouteComponent() {
             validLabels={validLabels}
           />
 
-          <Separator />
+          <Separator className="hidden md:block" />
 
           <div>
             <SectionHeading>Participants</SectionHeading>
@@ -151,7 +149,8 @@ function RouteComponent() {
                     search={{ status: "open" as const, after: "" }}
                     title={p.displayName}
                   >
-                    <Avatar className="size-6">
+                    <span className="sr-only">{`View profile of ${p.displayName}`}</span>
+                    <Avatar aria-hidden="true" className="size-6">
                       <AvatarImage src={p.avatarUrl ?? undefined} alt={p.displayName} />
                       <AvatarFallback className="text-[10px]">
                         {p.displayName.slice(0, 2).toUpperCase()}
@@ -163,6 +162,12 @@ function RouteComponent() {
             </div>
           </div>
         </aside>
+
+        {/* Timeline + comment box */}
+        <div className="min-w-0 space-y-4">
+          <Timeline key={bug.id} repo={repo} timeline={bug.timeline} />
+          <CommentBox key={bug.id} bugPrefix={bug.humanId} bugStatus={bug.status} repo={ref} />
+        </div>
       </div>
     </div>
   );
@@ -174,7 +179,7 @@ function BugDetailSkeleton() {
       <Skeleton className="h-8 w-2/3" />
       <Skeleton className="h-4 w-1/3" />
       <Separator />
-      <div className="flex gap-8">
+      <div className="grid grid-cols-1 gap-5 md:grid-cols-[minmax(0,1fr)_14rem] md:gap-8">
         <div className="flex-1 space-y-4">
           {Array.from({ length: 3 }).map((_, i) => (
             <div key={i} className="border-border rounded-md border p-4">
@@ -183,7 +188,7 @@ function BugDetailSkeleton() {
             </div>
           ))}
         </div>
-        <div className="w-56 space-y-3">
+        <div className="hidden space-y-3 md:block">
           <Skeleton className="h-4 w-full" />
           <Skeleton className="h-4 w-3/4" />
         </div>

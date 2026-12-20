@@ -57,6 +57,7 @@ const REPO_LABELS_QUERY = graphql(`
 // Preloads labels and identities shared by the issue list, detail,
 // new issue form, and user profile pages.
 export const Route = createFileRoute("/$repo/_issues")({
+  staticData: { section: "issues" },
   component: IssuesLayout,
   beforeLoad: ({ context: { preloadQuery, ref } }) => {
     const labelsRef = preloadQuery(REPO_LABELS_QUERY, {

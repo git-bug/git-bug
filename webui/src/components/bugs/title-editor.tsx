@@ -70,9 +70,10 @@ export function TitleEditor({ bugPrefix, title, humanId, repo }: TitleEditorProp
   if (editing) {
     return (
       <div className="space-y-2">
-        <div className="flex items-start gap-2">
+        <div className="flex flex-wrap items-start justify-end gap-2 sm:flex-nowrap">
           <Input
             ref={inputRef}
+            aria-label="Issue title"
             value={value}
             onChange={(e) => setValue(e.target.value)}
             onKeyDown={handleKeyDown}
@@ -101,9 +102,11 @@ export function TitleEditor({ bugPrefix, title, humanId, repo }: TitleEditorProp
 
   return (
     <div className="group flex items-start gap-2">
-      <h1 className="text-foreground flex-1 text-2xl leading-tight font-semibold">
+      <h1 className="text-foreground min-w-0 flex-1 text-xl leading-tight font-semibold wrap-anywhere sm:text-2xl">
         {title}
-        <span className="text-muted-foreground ml-2 text-xl font-normal">#{humanId}</span>
+        <span className="text-muted-foreground ml-2 text-base font-normal sm:text-xl">
+          #{humanId}
+        </span>
       </h1>
       {user && (
         <button
@@ -114,7 +117,7 @@ export function TitleEditor({ bugPrefix, title, humanId, repo }: TitleEditorProp
             reset();
             setEditing(true);
           }}
-          className="text-muted-foreground hover:text-foreground mt-1 shrink-0 opacity-0 transition-opacity group-hover:opacity-100"
+          className="text-muted-foreground hover:text-foreground flex size-8 shrink-0 items-center justify-center rounded-md transition-opacity group-hover:opacity-100 focus-visible:opacity-100 pointer-fine:opacity-0"
           title="Edit title"
         >
           <Pencil className="size-4" />

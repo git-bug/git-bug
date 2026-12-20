@@ -19,6 +19,16 @@ function isValidSort(val: string): val is SortValue {
   return VALID_SORTS.has(val);
 }
 
+// Both autocomplete and the author filter must emit the same query value.
+// Login and name can be empty strings, so fall back on empty values too.
+export function authorQueryValue(i: {
+  login?: string | null;
+  name?: string | null;
+  humanId: string;
+}): string {
+  return i.login || i.name || i.humanId;
+}
+
 // Tokenize a query string, keeping quoted spans as single tokens.
 export function tokenizeQuery(input: string): string[] {
   const tokens: string[] = [];

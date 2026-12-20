@@ -12,6 +12,7 @@ import * as v from "valibot";
 import { EntityType } from "@/__generated__/enums";
 import { graphql } from "@/__generated__/gql";
 import * as IssueRow from "@/components/shared/issue-row";
+import { usePageTitle } from "@/lib/page-title";
 
 const USER_PROFILE_QUERY = graphql(`
   query UserProfile(
@@ -118,6 +119,7 @@ function RouteComponent() {
   const changes = usePendingChanges(ref, EntityType.Bug, USER_PROFILE_QUERY, profileRef);
 
   const identity = data?.repository?.identity;
+  usePageTitle(identity ? `${identity.displayName} · Profile` : "User not found");
   useEntitiesChanged(
     ref,
     EntityType.Identity,

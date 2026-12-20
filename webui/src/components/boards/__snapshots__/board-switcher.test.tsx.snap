@@ -1,0 +1,128 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`BoardSwitcher/OnlyBoard matches snapshot 1`] = `
+<div>
+  Webui
+</div>
+`;
+
+exports[`BoardSwitcher/Opened matches snapshot 1`] = `
+<div
+  data-base-ui-inert=""
+>
+  <span
+    aria-hidden="true"
+    data-base-ui-focus-guard=""
+    style="clip-path: inset(50%); overflow: hidden; white-space: nowrap; border: 0px; padding: 0px; width: 1px; height: 1px; margin: 0px; position: fixed; top: 0px; left: 0px;"
+    tabindex="0"
+  />
+  <button
+    aria-controls="_r_2_"
+    aria-expanded="true"
+    aria-haspopup="dialog"
+    class="group/button inline-flex shrink-0 items-center justify-center rounded-md border border-transparent bg-clip-padding transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 in-data-[slot=button-group]:rounded-md has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2 -ml-2 h-auto max-w-full gap-1 px-2 py-1 text-left text-xl font-semibold whitespace-normal"
+    data-base-ui-click-trigger=""
+    data-popup-open=""
+    data-pressed=""
+    data-slot="popover-trigger"
+    id="base-ui-_r_3_"
+    tabindex="0"
+    type="button"
+  >
+    <span
+      class="min-w-0 wrap-anywhere"
+    >
+      Webui
+    </span>
+    <span
+      class="sr-only"
+    >
+      Switch board
+    </span>
+    <svg
+      aria-hidden="true"
+      class="lucide lucide-chevron-down size-4"
+      fill="none"
+      height="24"
+      stroke="currentColor"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      stroke-width="2"
+      viewBox="0 0 24 24"
+      width="24"
+      xmlns="http://www.w3.org/2000/svg"
+    >
+      <path
+        d="m6 9 6 6 6-6"
+      />
+    </svg>
+  </button>
+  <span
+    aria-hidden="true"
+    data-base-ui-focus-guard=""
+    style="clip-path: inset(50%); overflow: hidden; white-space: nowrap; border: 0px; padding: 0px; width: 1px; height: 1px; margin: 0px; position: fixed; top: 0px; left: 0px;"
+    tabindex="0"
+  />
+  <span
+    aria-hidden="true"
+    data-base-ui-focus-guard=""
+    data-type="outside"
+    style="clip-path: inset(50%); overflow: hidden; white-space: nowrap; border: 0px; padding: 0px; width: 1px; height: 1px; margin: 0px; position: fixed; top: 0px; left: 0px;"
+    tabindex="0"
+  />
+  <span
+    aria-owns="_r_4_"
+    style="clip-path: inset(50%); position: fixed; top: 0px; left: 0px;"
+  />
+  <span
+    aria-hidden="true"
+    data-base-ui-focus-guard=""
+    data-type="outside"
+    style="clip-path: inset(50%); overflow: hidden; white-space: nowrap; border: 0px; padding: 0px; width: 1px; height: 1px; margin: 0px; position: fixed; top: 0px; left: 0px;"
+    tabindex="0"
+  />
+</div>
+`;
+
+exports[`BoardSwitcher/SeveralBoards matches snapshot 1`] = `
+<div>
+  <button
+    aria-expanded="false"
+    aria-haspopup="dialog"
+    class="group/button inline-flex shrink-0 items-center justify-center rounded-md border border-transparent bg-clip-padding transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 in-data-[slot=button-group]:rounded-md has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2 -ml-2 h-auto max-w-full gap-1 px-2 py-1 text-left text-xl font-semibold whitespace-normal"
+    data-base-ui-click-trigger=""
+    data-slot="popover-trigger"
+    id="base-ui-_r_1_"
+    tabindex="0"
+    type="button"
+  >
+    <span
+      class="min-w-0 wrap-anywhere"
+    >
+      Webui
+    </span>
+    <span
+      class="sr-only"
+    >
+      Switch board
+    </span>
+    <svg
+      aria-hidden="true"
+      class="lucide lucide-chevron-down size-4"
+      fill="none"
+      height="24"
+      stroke="currentColor"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      stroke-width="2"
+      viewBox="0 0 24 24"
+      width="24"
+      xmlns="http://www.w3.org/2000/svg"
+    >
+      <path
+        d="m6 9 6 6 6-6"
+      />
+    </svg>
+  </button>
+</div>
+`;

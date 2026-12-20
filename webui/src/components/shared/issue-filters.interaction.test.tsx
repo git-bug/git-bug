@@ -77,18 +77,16 @@ function renderFilters(props: RenderProps = {}) {
   return { onLabelsChange, onAuthorChange, onSortChange };
 }
 
-// floating-ui's useRole override leaves accessible names empty in happy-dom,
-// so we select trigger buttons by DOM order: Labels[0], Author[1], Sort[2].
 function openLabels() {
-  fireEvent.click(screen.getAllByRole("combobox")[0]!);
+  fireEvent.click(screen.getByRole("button", { name: /^Labels/ }));
 }
 
 function openAuthor() {
-  fireEvent.click(screen.getAllByRole("combobox")[1]!);
+  fireEvent.click(screen.getByRole("button", { name: /^Author/ }));
 }
 
 function openSort() {
-  fireEvent.click(screen.getAllByRole("combobox")[2]!);
+  fireEvent.click(screen.getByRole("combobox", { name: /^Sort by/ }));
 }
 
 function optionNames() {
@@ -96,6 +94,23 @@ function optionNames() {
 }
 
 // ── IssueFilters — top-level sorting ─────────────────────────────────────────
+
+it("keeps the active option on the label search input inside the dialog", () => {
+  renderFilters();
+  openLabels();
+  const search = screen.getByRole("combobox", { name: "Search labels" });
+  fireEvent.keyDown(search, { key: "ArrowDown" });
+  const list = screen.getByRole("listbox", { name: "Labels" });
+  expect(search).toHaveAttribute("aria-controls", list.id);
+  expect(list).toHaveAttribute("aria-multiselectable", "true");
+  expect(
+    list.contains(document.getElementById(search.getAttribute("aria-activedescendant")!)),
+  ).toBe(true);
+  expect(screen.getByRole("button", { name: "Labels" })).not.toHaveAttribute(
+    "aria-activedescendant",
+  );
+  expect(screen.getByRole("dialog", { name: "Labels" })).not.toHaveAttribute("aria-orientation");
+});
 
 describe("IssueFilters — label sorting", () => {
   it("sorts labels alphabetically before passing to LabelFilter", () => {
@@ -195,6 +210,38 @@ describe("LabelFilter — selected labels float to top", () => {
 });
 
 describe("LabelFilter — callbacks", () => {
+  it("keeps Enter on the same label when selected labels move to the top", () => {
+    function ControlledLabels() {
+      const [labels, setLabels] = useState<string[]>([]);
+      return (
+        <IssueFilters
+          labels={DEFAULT_LABELS}
+          identities={[]}
+          selectedLabels={labels}
+          onLabelsChange={setLabels}
+          selectedAuthorId={null}
+          onAuthorChange={() => {}}
+          sort="creation-desc"
+          onSortChange={() => {}}
+        />
+      );
+    }
+    render(<ControlledLabels />);
+    openLabels();
+    const search = screen.getByRole("combobox", { name: "Search labels" });
+    fireEvent.keyDown(search, { key: "ArrowDown" });
+    fireEvent.keyDown(search, { key: "ArrowDown" });
+    const label = screen
+      .getAllByRole("option")
+      .find((option) => option.id === search.getAttribute("aria-activedescendant"))!;
+    expect(label).not.toBe(screen.getAllByRole("option")[0]);
+    fireEvent.keyDown(search, { key: "Enter" });
+    expect(label).toHaveAttribute("aria-selected", "true");
+    expect(search).toHaveAttribute("aria-activedescendant", label.id);
+    fireEvent.keyDown(search, { key: "Enter" });
+    expect(screen.queryAllByRole("option", { selected: true })).toHaveLength(0);
+  });
+
   it("calls onLabelsChange with the new label added on click", () => {
     const { onLabelsChange } = renderFilters({ selectedLabels: ["bug"] });
     openLabels();
@@ -298,7 +345,7 @@ describe("AuthorFilter — priority pinning", () => {
     const many = Array.from({ length: 12 }, (_, i) =>
       makeIdentity({ id: `u${i}`, humanId: `h${i}`, displayName: `User ${i}` }),
     );
-    renderFilters({ identities: many });
+    renderFilters({ identities: many, recentAuthorIds: many.map((i) => i.humanId) });
     openAuthor();
     expect(screen.getAllByRole("option")).toHaveLength(8);
   });
@@ -411,6 +458,20 @@ describe("AuthorFilter — search", () => {
 // ── AuthorFilter — onAuthorChange callback ────────────────────────────────────
 
 describe("AuthorFilter — onAuthorChange", () => {
+  it.each(["keyboard", "click", "clear"])("resets the search after closing via %s", (action) => {
+    renderFilters({ selectedAuthorId: "h1" });
+    openAuthor();
+    const search = screen.getByRole("combobox", { name: "Search authors" });
+    fireEvent.change(search, { target: { value: "Bob" } });
+    if (action === "keyboard") fireEvent.keyDown(search, { key: "Enter" });
+    if (action === "click") fireEvent.click(screen.getByRole("option", { name: /Bob/ }));
+    if (action === "clear") fireEvent.click(screen.getByRole("button", { name: "Clear author" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    openAuthor();
+    expect(screen.getByRole("combobox", { name: "Search authors" })).toHaveValue("");
+    expect(optionNames()).toHaveLength(DEFAULT_IDENTITIES.length);
+  });
+
   beforeEach(() => {
     vi.mocked(useAuth).mockReturnValue({ user: null });
   });
@@ -496,7 +557,9 @@ describe("AuthorFilter — onAuthorChange", () => {
 describe("SortFilter", () => {
   it("shows the current sort label on the button", () => {
     renderFilters({ sort: "edit-desc" });
-    expect(screen.getAllByRole("combobox")[2]).toHaveTextContent("Recently updated");
+    expect(screen.getByRole("combobox", { name: /^Sort by/ })).toHaveTextContent(
+      "Recently updated",
+    );
   });
 
   it("calls onSortChange with the selected value", () => {
@@ -546,30 +609,36 @@ describe("AuthorFilter — parent re-renders", () => {
   it("keeps the keyboard highlight when the parent re-renders", () => {
     render(<Harness />);
     openAuthor();
-    const listbox = screen.getAllByRole("listbox")[0]!;
-    fireEvent.keyDown(listbox, { key: "ArrowDown" });
-    fireEvent.keyDown(listbox, { key: "ArrowDown" });
-    const active = listbox.getAttribute("aria-activedescendant");
-    expect(active).toBe("author-option-1");
+    const searchInput = screen.getByRole("combobox", { name: "Search authors" });
+    fireEvent.keyDown(searchInput, { key: "ArrowDown" });
+    fireEvent.keyDown(searchInput, { key: "ArrowDown" });
+    const active = searchInput.getAttribute("aria-activedescendant");
+    expect(active).toBe(screen.getAllByRole("option")[1]!.id);
 
     fireEvent.click(screen.getByTestId("rerender"));
 
-    expect(screen.getAllByRole("listbox")[0]).toHaveAttribute("aria-activedescendant", active!);
+    expect(screen.getByRole("combobox", { name: "Search authors" })).toHaveAttribute(
+      "aria-activedescendant",
+      active!,
+    );
   });
 
   it("still resets the highlight when the search actually filters the list", () => {
     render(<Harness />);
     openAuthor();
-    const listbox = screen.getAllByRole("listbox")[0]!;
-    fireEvent.keyDown(listbox, { key: "ArrowDown" });
-    fireEvent.keyDown(listbox, { key: "ArrowDown" });
-    expect(listbox).toHaveAttribute("aria-activedescendant", "author-option-1");
+    const searchInput = screen.getByRole("combobox", { name: "Search authors" });
+    fireEvent.keyDown(searchInput, { key: "ArrowDown" });
+    fireEvent.keyDown(searchInput, { key: "ArrowDown" });
+    expect(searchInput).toHaveAttribute(
+      "aria-activedescendant",
+      screen.getAllByRole("option")[1]!.id,
+    );
 
     fireEvent.change(screen.getByPlaceholderText(/search/i), { target: { value: "Bob" } });
 
-    expect(screen.getAllByRole("listbox")[0]).toHaveAttribute(
+    expect(screen.getByRole("combobox", { name: "Search authors" })).toHaveAttribute(
       "aria-activedescendant",
-      "author-option-0",
+      screen.getByRole("option", { name: /Bob/ }).id,
     );
   });
 });

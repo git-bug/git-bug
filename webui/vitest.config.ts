@@ -72,12 +72,27 @@ export default mergeConfig(
             exclude: ["src/components/code/file-viewer.stories.tsx"],
           },
         },
+        // Layout tests need real viewport measurements and the full route tree.
+        {
+          extends: true,
+          test: {
+            name: "browser",
+            include: ["src/**/*.browser.test.tsx"],
+            browser: {
+              enabled: true,
+              provider: playwright({}),
+              headless: true,
+              instances: [{ browser: "chromium" }],
+            },
+          },
+        },
         // Snapshot tests (happy-dom, fast)
         {
           extends: true,
           test: {
             name: "snapshot",
             include: ["src/**/*.test.{ts,tsx}"],
+            exclude: ["src/**/*.browser.test.tsx"],
             environment: "happy-dom",
             setupFiles: ["./.storybook/vitest.setup.ts"],
           },

@@ -21,14 +21,14 @@ function Harness({
   const [value, setValue] = useState("");
   return (
     <QueryInput.Root value={value} onChange={setValue} onSubmit={onSubmit} providers={providers}>
-      <QueryInput.Input placeholder="Search…" />
+      <QueryInput.Input aria-label="Search" placeholder="Search…" />
       <QueryInput.Completions />
     </QueryInput.Root>
   );
 }
 
 function getInput() {
-  return screen.getByRole("combobox");
+  return screen.getByRole("combobox", { name: "Search" });
 }
 
 function typeValue(text: string) {

@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Search } from "lucide-react";
 import { useState } from "react";
-import { expect, screen, userEvent, within } from "storybook/test";
+import { expect, userEvent, within } from "storybook/test";
 
 import type { CompletionProvider } from "./query-input";
 import * as QueryInput from "./query-input";
@@ -73,7 +73,7 @@ export const Default: Story = {
         <QueryInput.Icon>
           <Search />
         </QueryInput.Icon>
-        <QueryInput.Input placeholder="status:open author:… label:…" />
+        <QueryInput.Input aria-label="Search issues" placeholder="status:open author:… label:…" />
         <QueryInput.Completions />
       </QueryInput.Root>
     );
@@ -89,7 +89,7 @@ export const WithFilters: Story = {
         <QueryInput.Icon>
           <Search />
         </QueryInput.Icon>
-        <QueryInput.Input placeholder="status:open author:… label:…" />
+        <QueryInput.Input aria-label="Search issues" placeholder="status:open author:… label:…" />
         <QueryInput.Completions />
       </QueryInput.Root>
     );
@@ -105,7 +105,7 @@ export const SyntaxOnly: Story = {
         <QueryInput.Icon>
           <Search />
         </QueryInput.Icon>
-        <QueryInput.Input placeholder="Search…" />
+        <QueryInput.Input aria-label="Search issues" placeholder="Search…" />
       </QueryInput.Root>
     );
   },
@@ -141,7 +141,10 @@ export const AsyncCompletions: Story = {
         <QueryInput.Icon>
           <Search />
         </QueryInput.Icon>
-        <QueryInput.Input placeholder="Type label: to see async loading…" />
+        <QueryInput.Input
+          aria-label="Search issues"
+          placeholder="Type label: to see async loading…"
+        />
         <QueryInput.Completions />
       </QueryInput.Root>
     );
@@ -157,7 +160,10 @@ export const AutocompleteInteraction: Story = {
         <QueryInput.Icon>
           <Search />
         </QueryInput.Icon>
-        <QueryInput.Input placeholder="Type label: to test autocomplete…" />
+        <QueryInput.Input
+          aria-label="Search issues"
+          placeholder="Type label: to test autocomplete…"
+        />
         <QueryInput.Completions />
       </QueryInput.Root>
     );
@@ -168,8 +174,7 @@ export const AutocompleteInteraction: Story = {
 
     // Type "label:" to trigger suggestions
     await userEvent.type(input, "label:");
-    // Suggestions dropdown appears in a portal outside the canvas
-    const bugOption = await screen.findByText("bug");
+    const bugOption = await canvas.findByRole("option", { name: "bug" });
     await expect(bugOption).toBeVisible();
 
     // First suggestion is already highlighted — press Enter to select
