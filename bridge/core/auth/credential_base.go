@@ -4,6 +4,7 @@ import (
 	"crypto/rand"
 	"encoding/base64"
 	"fmt"
+	"strconv"
 	"strings"
 	"time"
 
@@ -42,9 +43,18 @@ func newCredentialBaseFromData(data map[string]string) (*credentialBase, error) 
 	}
 
 	if createTime, ok := data[keyringKeyCreateTime]; ok {
+		// ParseTimestamp also accepts the RFC 3339 times some development
+		// builds wrote, which carry their own fraction of a second.
 		t, err := repository.ParseTimestamp(createTime)
 		if err != nil {
 			return nil, err
+		}
+		if raw, ok := data[keyringKeyCreateTimeNsec]; ok && t.Nanosecond() == 0 {
+			nsec, err := strconv.Atoi(raw)
+			if err != nil || nsec < 0 || nsec >= int(time.Second) {
+				return nil, fmt.Errorf("invalid create time nanoseconds %q", raw)
+			}
+			t = t.Add(time.Duration(nsec))
 		}
 		base.createTime = t
 	} else {
