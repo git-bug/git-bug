@@ -72,7 +72,7 @@ git bug user new
 Create a new bug:
 
 ```shell
-git bug add
+git bug bug new
 ```
 
 Your favorite editor will open to write a title and a message.
