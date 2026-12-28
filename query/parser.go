@@ -43,6 +43,8 @@ func Parse(query string) (*Query, error) {
 				q.Actor = append(q.Actor, t.value)
 			case "participant":
 				q.Participant = append(q.Participant, t.value)
+			case "assignee":
+				q.Assignee = append(q.Assignee, t.value)
 			case "label":
 				q.Label = append(q.Label, t.value)
 			case "title":
