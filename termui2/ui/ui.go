@@ -127,6 +127,9 @@ type NewBugMsg struct{ Title, Message string }
 // OpenBoardMsg opens the screen of a board on top of the current one.
 type OpenBoardMsg struct{ Id entity.Id }
 
+// OpenIdentityMsg opens the screen of an identity on top of the current one.
+type OpenIdentityMsg struct{ Id entity.Id }
+
 // OverlayMsg opens an overlay.
 type OverlayMsg struct{ Overlay Overlay }
 

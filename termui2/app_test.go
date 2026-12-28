@@ -370,6 +370,64 @@ func TestApp(t *testing.T) {
 		require.NotContains(t, screen, "pending")
 	})
 
+	t.Run("opens the assignee of a bug, on the bugs assigned to them", func(t *testing.T) {
+		repo, first, _, _, _ := newRepo(t)
+		b, err := repo.Bugs().Resolve(ctx, first)
+		require.NoError(t, err)
+		_, _, err = b.ChangeAssignees(ctx, []entity.Id{b.Snapshot().Author.Id()}, nil)
+		require.NoError(t, err)
+		require.NoError(t, b.Commit(ctx))
+		a := start(repo)
+
+		selectRow(t, a, "crash on start")
+		// the sidebar starts on the status, above the labels and the assignees
+		press(a, "enter", "right", "down", "down", "enter")
+		screen := render(a)
+		require.Contains(t, screen, " Assigned 1   Created 2   Participated 2 ")
+		require.Contains(t, screen, "status:open assignee:")
+		require.Contains(t, screen, "crash on start")
+		require.NotContains(t, screen, "slow search")
+	})
+
+	t.Run("opens a participant of a bug, and goes back", func(t *testing.T) {
+		repo, _, _, _, _ := newRepo(t)
+		a := start(repo)
+
+		selectRow(t, a, "crash on start")
+		// the participants end the sidebar
+		press(a, "enter", "right", "end", "enter")
+		require.Contains(t, render(a), " Assigned 0   Created 2   Participated 2 ")
+
+		press(a, "right")
+		screen := render(a)
+		require.Contains(t, screen, "crash on start")
+		require.Contains(t, screen, "slow search")
+
+		press(a, "q")
+		require.Contains(t, render(a), "It crashes when starting.", "back on the bug")
+		press(a, "enter")
+		require.Contains(t, render(a), " Assigned 0   Created 2 ", "the cursor is still on the participants")
+	})
+
+	t.Run("keeps the search of an identity when coming back from a bug", func(t *testing.T) {
+		repo, _, _, _, _ := newRepo(t)
+		a := start(repo)
+
+		selectRow(t, a, "crash on start")
+		press(a, "enter", "right", "end", "enter", "right", "/")
+		typeText(a, " title:slow")
+		press(a, "enter")
+		require.NotContains(t, render(a), "crash on start")
+
+		press(a, "enter")
+		require.NotContains(t, render(a), "title:slow", "the bug is open")
+		press(a, "q")
+		screen := render(a)
+		require.Contains(t, screen, "title:slow")
+		require.Contains(t, screen, "slow search")
+		require.NotContains(t, screen, "crash on start")
+	})
+
 	t.Run("opens a bug and goes back", func(t *testing.T) {
 		repo, _, _, _, _ := newRepo(t)
 		a := start(repo)

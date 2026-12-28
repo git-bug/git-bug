@@ -89,6 +89,40 @@ func (k BugListKeys) FullHelp() [][]key.Binding {
 	return [][]key.Binding{{k.List.Up, k.List.PageUp, k.List.Home, k.Open, k.Search, k.New}}
 }
 
+// IdentityKeys are the keys of the screen of an identity: its tabs choose the
+// bugs of the list under them. ← and → change the tab, which leaves the pages of
+// the list to PgUp and PgDn.
+type IdentityKeys struct {
+	BugList          BugListKeys
+	PrevTab, NextTab key.Binding
+}
+
+var Identity = IdentityKeys{
+	BugList: BugListKeys{
+		List: ListKeys{
+			Up:       List.Up,
+			Down:     List.Down,
+			PageUp:   key.NewBinding(key.WithKeys("pgup"), key.WithHelp("pgup/pgdn", "page")),
+			PageDown: key.NewBinding(key.WithKeys("pgdown")),
+			Home:     List.Home,
+			End:      List.End,
+		},
+		Open:   BugList.Open,
+		Search: BugList.Search,
+		New:    BugList.New,
+	},
+	PrevTab: key.NewBinding(key.WithKeys("left"), key.WithHelp("←→", "tabs")),
+	NextTab: key.NewBinding(key.WithKeys("right")),
+}
+
+func (k IdentityKeys) ShortHelp() []key.Binding {
+	return append([]key.Binding{k.PrevTab}, k.BugList.ShortHelp()...)
+}
+
+func (k IdentityKeys) FullHelp() [][]key.Binding {
+	return [][]key.Binding{append([]key.Binding{k.PrevTab}, k.BugList.FullHelp()[0]...)}
+}
+
 // BoardListKeys are the keys of the list of the boards.
 type BoardListKeys struct {
 	List ListKeys

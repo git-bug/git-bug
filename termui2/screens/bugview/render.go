@@ -233,11 +233,10 @@ func (m *Model) names(ids []entity.Id) string {
 	return strings.Join(names, m.env.Theme.Dim.Render(", "))
 }
 
-// sideSection is a section of the sidebar: a heading over entries, one a line.
+// sideSection is a section of the sidebar, which the cursor stops on: a heading
+// over entries, one a line.
 type sideSection struct {
-	sec section
-	// stops tells whether the cursor stops on the section, to change it
-	stops   bool
+	sec     section
 	heading string
 	entries []string
 }
@@ -246,14 +245,15 @@ type sideSection struct {
 // one tells how many more there are.
 const maxParticipants = 5
 
-// sideSections returns what the sidebar shows: what describes the bug, in
-// sections the cursor stops on, whose heading tells the key changing it, then
-// the participants.
+// sideSections returns what the sidebar shows: what describes the bug, then the
+// people who opened or commented it. The heading of a section tells the key
+// changing it, if it can change.
 func (m *Model) sideSections() []sideSection {
 	theme := m.env.Theme
 	d := m.data
 	keys := keymap.Bug
 
+	noKey := key.NewBinding(key.WithDisabled())
 	heading := func(name string, k key.Binding) string {
 		h := theme.Header.Render(name)
 		if k.Enabled() {
@@ -275,10 +275,10 @@ func (m *Model) sideSections() []sideSection {
 		dependencies = append(dependencies, m.relativeLine(d.related[dependency]))
 	}
 	sections := []sideSection{
-		{sec: statusSection, stops: true, heading: heading("STATUS", keys.Status), entries: []string{m.statusLine()}},
-		{sec: labelsSection, stops: true, heading: heading("LABELS", keys.Labels), entries: labels},
-		{sec: assigneesSection, stops: true, heading: heading("ASSIGNEES", keys.Assignees), entries: assignees},
-		{sec: dependenciesSection, stops: true, heading: heading("DEPENDENCIES", keys.Dependencies), entries: dependencies},
+		{sec: statusSection, heading: heading("STATUS", keys.Status), entries: []string{m.statusLine()}},
+		{sec: labelsSection, heading: heading("LABELS", keys.Labels), entries: labels},
+		{sec: assigneesSection, heading: heading("ASSIGNEES", keys.Assignees), entries: assignees},
+		{sec: dependenciesSection, heading: heading("DEPENDENCIES", keys.Dependencies), entries: dependencies},
 	}
 
 	if len(d.dependents) > 0 {
@@ -287,7 +287,7 @@ func (m *Model) sideSections() []sideSection {
 			dependents = append(dependents, m.relativeLine(d.related[dependent]))
 		}
 		// changed on the bugs needing this one
-		sections = append(sections, sideSection{sec: dependentsSection, stops: true, heading: heading("NEEDED BY", key.NewBinding(key.WithDisabled())), entries: dependents})
+		sections = append(sections, sideSection{sec: dependentsSection, heading: heading("NEEDED BY", noKey), entries: dependents})
 	}
 
 	var boards []string
@@ -300,14 +300,14 @@ func (m *Model) sideSections() []sideSection {
 	}
 	var participants []string
 	for _, p := range shown {
-		participants = append(participants, theme.Person.Render(p))
+		participants = append(participants, theme.Person.Render(d.names[p]))
 	}
 	if more > 0 {
 		participants = append(participants, theme.Dim.Render("+"+strconv.Itoa(more)+" more"))
 	}
 	return append(sections,
-		sideSection{sec: boardsSection, stops: true, heading: heading("BOARDS", keys.Boards), entries: boards},
-		sideSection{heading: theme.Header.Render("PARTICIPANTS"), entries: participants},
+		sideSection{sec: boardsSection, heading: heading("BOARDS", keys.Boards), entries: boards},
+		sideSection{sec: participantsSection, heading: heading("PARTICIPANTS", noKey), entries: participants},
 	)
 }
 
@@ -325,14 +325,14 @@ func (m *Model) sideWidth(sections []sideSection) int {
 }
 
 // sidebar renders the sections in width cells, a blank line apart, each entry
-// cut to fit. Each section the cursor stops on is framed on its left.
+// cut to fit. Each section is framed on its left, where the cursor shows.
 func (m *Model) sidebar(c *column, width int, sections []sideSection) {
 	theme := m.env.Theme
 	for _, s := range sections {
 		if len(c.lines) > 0 && c.lines[len(c.lines)-1] != "" {
 			c.lines = append(c.lines, "")
 		}
-		frame := theme.ItemFrame(s.stops && m.cursor == sectionStopOf(s.sec)).Width(width)
+		frame := theme.ItemFrame(m.cursor == sectionStopOf(s.sec)).Width(width)
 		inner := width - frame.GetHorizontalFrameSize()
 		lines := []string{s.heading}
 		if len(s.entries) == 0 {
@@ -341,11 +341,6 @@ func (m *Model) sidebar(c *column, width int, sections []sideSection) {
 		for _, entry := range s.entries {
 			lines = append(lines, ansi.Truncate(entry, inner, "…"))
 		}
-		rendered := strings.Split(frame.Render(strings.Join(lines, "\n")), "\n")
-		if s.stops {
-			c.add(sectionStopOf(s.sec), rendered...)
-		} else {
-			c.lines = append(c.lines, rendered...)
-		}
+		c.add(sectionStopOf(s.sec), strings.Split(frame.Render(strings.Join(lines, "\n")), "\n")...)
 	}
 }

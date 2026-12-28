@@ -35,6 +35,9 @@ func TestParse(t *testing.T) {
 		{"actor:bernhard", &Query{
 			Filters: Filters{Actor: []string{"bernhard"}},
 		}},
+		{"assignee:euler", &Query{
+			Filters: Filters{Assignee: []string{"euler"}},
+		}},
 		{"participant:leonhard", &Query{
 			Filters: Filters{Participant: []string{"leonhard"}},
 		}},

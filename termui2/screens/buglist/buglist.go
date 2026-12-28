@@ -104,6 +104,14 @@ func (m *Model) Init(ctx context.Context) tea.Cmd {
 	return m.load(ctx, m.query)
 }
 
+// SetQuery lists the bugs matching queryStr, for a screen showing the list
+// within it to choose what it lists. It stands for Init.
+func (m *Model) SetQuery(ctx context.Context, queryStr string) tea.Cmd {
+	m.query = queryStr
+	m.typedSeq++
+	return m.load(ctx, queryStr)
+}
+
 // load lists the bugs matching queryStr.
 func (m *Model) load(ctx context.Context, queryStr string) tea.Cmd {
 	m.loadSeq++

@@ -160,6 +160,23 @@ func TestSidebar(t *testing.T) {
 		require.Equal(t, people[:5], participants(t, open(t, nil, people[:5]...)))
 		require.Equal(t, []string{"Ann", "Bob", "Cid", "Dan", "+3 more"}, participants(t, open(t, nil, people...)))
 	})
+
+	t.Run("opens a participant, or picks one among them all", func(t *testing.T) {
+		m := open(t, nil, "Ann")
+		m.setCursor(sectionStopOf(participantsSection))
+		require.Equal(t, ui.OpenIdentityMsg{Id: m.data.participants[0]}, m.open()())
+
+		people := []string{"Ann", "Bob", "Cid", "Dan", "Eve", "Fay", "Gus"}
+		m = open(t, nil, people...)
+		m.setCursor(sectionStopOf(participantsSection))
+		overlay, ok := m.open()().(ui.OverlayMsg)
+		require.True(t, ok)
+		overlay.Overlay.Init()
+		picker := ansi.Strip(overlay.Overlay.View(80, 30))
+		for _, name := range people {
+			require.Contains(t, picker, name, "the picker holds those past the five shown too")
+		}
+	})
 }
 
 func TestMarkdown(t *testing.T) {

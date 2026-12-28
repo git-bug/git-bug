@@ -12,6 +12,7 @@ to use them.
   - [Filtering by author](#filtering-by-author)
   - [Filtering by participant](#filtering-by-participant)
   - [Filtering by actor](#filtering-by-actor)
+  - [Filtering by assignee](#filtering-by-assignee)
   - [Filtering by label](#filtering-by-label)
   - [Filtering by title](#filtering-by-title)
   - [Filtering by missing feature](#filtering-by-missing-feature)
@@ -86,6 +87,15 @@ You can filter based on the person who interacted with the bug.
 > [!NOTE]
 > Interactions with issues include opening the bug, adding comments, adding or
 > removing labels, etc.
+
+### Filtering by assignee<a name="filtering-by-assignee"></a>
+
+You can filter based on the people the bug is assigned to.
+
+| Qualifier        | Example                                                                              |
+| ---------------- | ------------------------------------------------------------------------------------ |
+| `assignee:QUERY` | `assignee:descartes` matches bugs assigned to `René Descartes` or `Robert Descartes` |
+|                  | `assignee:"rené descartes"` matches bugs assigned to `René Descartes`                |
 
 ### Filtering by label<a name="filtering-by-label"></a>
 

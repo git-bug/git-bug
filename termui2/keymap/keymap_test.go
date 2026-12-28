@@ -32,6 +32,7 @@ func TestNoKeyDoesTwoThings(t *testing.T) {
 	contexts := map[string][]any{
 		"list of the bugs":   {Global, BugList},
 		"list of the boards": {Global, BoardList},
+		"identity":           {Global, Identity},
 		"bug":                {Global, Bug},
 		"board":              {Global, Board},
 		"picker":             {Picker},

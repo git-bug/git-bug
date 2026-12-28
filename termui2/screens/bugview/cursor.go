@@ -6,8 +6,6 @@
 
 package bugview
 
-import "slices"
-
 // stop is a place of the screen the cursor stops on.
 type stop struct {
 	kind stopKind
@@ -33,6 +31,7 @@ const (
 	dependenciesSection
 	dependentsSection
 	boardsSection
+	participantsSection
 )
 
 func sectionStopOf(s section) stop {
@@ -42,23 +41,14 @@ func sectionStopOf(s section) stop {
 // firstStop is where the cursor starts: on the description of the bug.
 var firstStop = stop{kind: commentStop}
 
-// sections returns the sections of the sidebar the cursor stops on, in order.
-// Needed by only shows when other bugs need this one.
-func (d *data) sections() []section {
-	res := []section{statusSection, labelsSection, assigneesSection, dependenciesSection}
-	if len(d.dependents) > 0 {
-		res = append(res, dependentsSection)
-	}
-	return append(res, boardsSection)
-}
-
-// has tells whether the screen shows the stop.
+// has tells whether the screen shows the stop. Every section of the sidebar
+// always shows, but Needed by, only there when other bugs need this one.
 func (d *data) has(s stop) bool {
 	switch s.kind {
 	case commentStop:
 		return s.index < len(d.comments)
 	case sectionStop:
-		return slices.Contains(d.sections(), section(s.index))
+		return section(s.index) != dependentsSection || len(d.dependents) > 0
 	default:
 		return true
 	}

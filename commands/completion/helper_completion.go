@@ -129,7 +129,7 @@ func Ls(env *execenv.Env) ValidArgsFunction {
 			return completions, cobra.ShellCompDirectiveDefault
 		}
 
-		byPerson := []string{"author:", "participant:", "actor:"}
+		byPerson := []string{"author:", "participant:", "actor:", "assignee:"}
 		byLabel := []string{"label:", "no:"}
 		needBackend := false
 		for _, key := range append(byPerson, byLabel...) {
@@ -188,6 +188,7 @@ func Ls(env *execenv.Env) ValidArgsFunction {
 
 		completions = []string{
 			"actor:\tFilter by actor",
+			"assignee:\tFilter by assignee",
 			"author:\tFilter by author",
 			"label:\tFilter by label",
 			"no:\tExclude bugs by label",

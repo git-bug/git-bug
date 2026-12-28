@@ -44,6 +44,7 @@ func TestIdentityFiltersDanglingId(t *testing.T) {
 		AuthorId:     dangling,
 		Actors:       []entity.Id{dangling, alice.Id()},
 		Participants: []entity.Id{dangling, alice.Id()},
+		Assignees:    []entity.Id{dangling, alice.Id()},
 	}
 
 	tests := []struct {
@@ -54,6 +55,7 @@ func TestIdentityFiltersDanglingId(t *testing.T) {
 		{name: "author", filter: AuthorFilter("alice"), match: false},
 		{name: "actor", filter: ActorFilter("alice"), match: true},
 		{name: "participant", filter: ParticipantFilter("alice"), match: true},
+		{name: "assignee", filter: AssigneeFilter("alice"), match: true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

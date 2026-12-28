@@ -25,7 +25,7 @@ type data struct {
 	related      map[entity.Id]relative
 	dependents   []entity.Id
 	boards       []place
-	participants []string
+	participants []entity.Id
 	ready        bool
 }
 
@@ -119,7 +119,8 @@ func load(ctx context.Context, env *ui.Env, id entity.Id) (*data, error) {
 	}
 
 	for _, participant := range snap.Participants {
-		d.participants = append(d.participants, shortName(participant))
+		d.participants = append(d.participants, participant.Id())
+		d.names[participant.Id()] = shortName(participant)
 	}
 
 	if snap.Status == common.OpenStatus && len(snap.Dependencies) > 0 {

@@ -38,6 +38,7 @@ type Filters struct {
 	Metadata    []StringPair
 	Actor       []string
 	Participant []string
+	Assignee    []string
 	Label       []string
 	Title       []string
 	NoLabel     bool

@@ -57,6 +57,10 @@ type Theme struct {
 	Id lipgloss.Style
 	// Person is the name of a person.
 	Person lipgloss.Style
+	// Tab is a tab, such as a section of the terminal UI, and SelectedTab the
+	// one shown.
+	Tab         lipgloss.Style
+	SelectedTab lipgloss.Style
 	// Err is an error message.
 	Err lipgloss.Style
 	// Popup is the frame of a popup.
@@ -98,6 +102,8 @@ func New(isDark bool) *Theme {
 	t.Dim = lipgloss.NewStyle().Foreground(t.Muted)
 	t.Id = lipgloss.NewStyle().Foreground(t.IdColor)
 	t.Person = lipgloss.NewStyle().Foreground(t.PersonColor)
+	t.Tab = t.Dim
+	t.SelectedTab = lipgloss.NewStyle().Bold(true).Foreground(t.Accent).Reverse(true)
 	t.Err = lipgloss.NewStyle().Foreground(t.Error)
 	t.Popup = lipgloss.NewStyle().
 		Border(lipgloss.RoundedBorder()).

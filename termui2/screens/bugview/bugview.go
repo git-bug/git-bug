@@ -283,12 +283,13 @@ func (m *Model) edit(ctx context.Context, s stop) tea.Cmd {
 	return cmd
 }
 
-// open opens what the section under the cursor refers to: the bug or the board
-// right away, or a picker to choose one when it refers to several.
+// open opens what the section under the cursor refers to: the bug, the board or
+// the person right away, or a picker to choose one when it refers to several.
 func (m *Model) open() tea.Cmd {
 	if m.cursor.kind != sectionStop {
 		return nil
 	}
+	theme := m.env.Theme
 	d := m.data
 	var items []component.PickItem
 	targets := map[string]tea.Msg{}
@@ -297,8 +298,22 @@ func (m *Model) open() tea.Cmd {
 		items = append(items, component.PickItem{Key: id.String(), Text: id.Human() + " " + r.title, Render: m.relativeLine(r)})
 		targets[id.String()] = ui.OpenBugMsg{Id: id}
 	}
+	addPerson := func(id entity.Id) {
+		name := d.names[id]
+		items = append(items, component.PickItem{Key: id.String(), Text: name + " " + id.Human(),
+			Render: theme.Person.Render(name) + " " + theme.Id.Render(id.Human())})
+		targets[id.String()] = ui.OpenIdentityMsg{Id: id}
+	}
 
 	switch section(m.cursor.index) {
+	case assigneesSection:
+		for _, assignee := range d.snap.Assignees {
+			addPerson(assignee)
+		}
+	case participantsSection:
+		for _, participant := range d.participants {
+			addPerson(participant)
+		}
 	case dependenciesSection:
 		for _, dependency := range d.snap.Dependencies {
 			addBug(dependency)

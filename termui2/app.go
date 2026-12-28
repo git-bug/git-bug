@@ -20,6 +20,7 @@ import (
 	"github.com/git-bug/git-bug/termui2/screens/boardview"
 	"github.com/git-bug/git-bug/termui2/screens/buglist"
 	"github.com/git-bug/git-bug/termui2/screens/bugview"
+	"github.com/git-bug/git-bug/termui2/screens/identityview"
 	"github.com/git-bug/git-bug/termui2/style"
 	"github.com/git-bug/git-bug/termui2/ui"
 )
@@ -228,6 +229,8 @@ func (a *app) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return a, a.push(bugview.NewCreate(a.env, msg))
 	case ui.OpenBoardMsg:
 		return a, a.push(boardview.New(a.env, msg.Id))
+	case ui.OpenIdentityMsg:
+		return a, a.push(identityview.New(a.env, msg.Id))
 
 	case syncDoneMsg:
 		a.busy = ""
@@ -431,9 +434,9 @@ func (a *app) header() string {
 	for i, sec := range a.sections {
 		label := fmt.Sprintf(" %s %s ", sec.key.Help().Key, sec.name)
 		if i == a.current {
-			tabs = append(tabs, lipgloss.NewStyle().Bold(true).Foreground(theme.Accent).Reverse(true).Render(label))
+			tabs = append(tabs, theme.SelectedTab.Render(label))
 		} else {
-			tabs = append(tabs, theme.Dim.Render(label))
+			tabs = append(tabs, theme.Tab.Render(label))
 		}
 	}
 	line := strings.Join(tabs, " ")

@@ -95,6 +95,25 @@ func ParticipantFilter(query string) Filter {
 	}
 }
 
+// AssigneeFilter return a Filter that matches a bug assignee
+func AssigneeFilter(query string) Filter {
+	return func(ctx context.Context, excerpt *BugExcerpt, resolvers entity.Resolvers) bool {
+		query = strings.ToLower(query)
+
+		for _, id := range excerpt.Assignees {
+			identityExcerpt, err := entity.Resolve[*IdentityExcerpt](ctx, resolvers, id)
+			if err != nil {
+				continue
+			}
+
+			if identityExcerpt.Match(query) {
+				return true
+			}
+		}
+		return false
+	}
+}
+
 // TitleFilter return a Filter that matches if the title contains the given query
 func TitleFilter(query string) Filter {
 	return func(ctx context.Context, excerpt *BugExcerpt, resolvers entity.Resolvers) bool {
@@ -119,6 +138,7 @@ type Matcher struct {
 	Metadata    []Filter
 	Actor       []Filter
 	Participant []Filter
+	Assignee    []Filter
 	Label       []Filter
 	Title       []Filter
 	NoFilters   []Filter
@@ -143,6 +163,9 @@ func compileMatcher(filters query.Filters) *Matcher {
 	}
 	for _, value := range filters.Participant {
 		result.Participant = append(result.Participant, ParticipantFilter(value))
+	}
+	for _, value := range filters.Assignee {
+		result.Assignee = append(result.Assignee, AssigneeFilter(value))
 	}
 	for _, value := range filters.Label {
 		result.Label = append(result.Label, LabelFilter(value))
@@ -176,6 +199,10 @@ func (f *Matcher) Match(ctx context.Context, excerpt *BugExcerpt, resolvers enti
 	}
 
 	if match := f.orMatch(ctx, f.Actor, excerpt, resolvers); !match {
+		return false
+	}
+
+	if match := f.orMatch(ctx, f.Assignee, excerpt, resolvers); !match {
 		return false
 	}
 
