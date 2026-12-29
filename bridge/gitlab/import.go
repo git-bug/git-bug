@@ -336,7 +336,8 @@ func (gi *gitlabImporter) ensureIssueEvent(ctx context.Context, repo *cache.Repo
 		EventUnlocked,
 		EventMentionedInIssue,
 		EventMentionedInMergeRequest,
-		EventMentionedInCommit:
+		EventMentionedInCommit,
+		EventChangedType:
 
 		return nil
 

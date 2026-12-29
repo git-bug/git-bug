@@ -42,6 +42,7 @@ const (
 	EventMentionedInIssue
 	EventMentionedInMergeRequest
 	EventMentionedInCommit
+	EventChangedType
 )
 
 var _ Event = &NoteEvent{}
@@ -102,6 +103,9 @@ func (n NoteEvent) Kind() EventKind {
 
 	case strings.HasPrefix(n.Body, "mentioned in commit"):
 		return EventMentionedInCommit
+
+	case strings.HasPrefix(n.Body, "changed type to"):
+		return EventChangedType
 
 	default:
 		return EventUnknown

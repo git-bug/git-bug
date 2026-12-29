@@ -120,3 +120,35 @@ func TestTitleParser(t *testing.T) {
 		})
 	}
 }
+
+func TestTitleParserNotATitleChange(t *testing.T) {
+	tests := []struct {
+		name string
+		body string
+	}{
+		{
+			name: "comment with bold text",
+			body: `I'd rather rename this to **Crash on startup**`,
+		},
+		{
+			name: "multi-line comment with bold text",
+			body: "Thanks for the report.\n\nCould you change the default to **false** and try again?",
+		},
+		{
+			name: "comment quoting a title change",
+			body: "GitLab says:\n\nchanged title from **old** to **new**",
+		},
+		{
+			name: "issue type change",
+			body: `changed type to **Incident**`,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			title, err := NewWithInput(TitleParser, tt.body).Parse()
+			assert.Error(t, err)
+			assert.Empty(t, title)
+		})
+	}
+}
