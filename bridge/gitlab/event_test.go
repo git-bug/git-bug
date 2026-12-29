@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/require"
+	"gitlab.com/gitlab-org/api/client-go"
 )
 
 var _ Event = mockEvent(0)
@@ -41,5 +42,39 @@ func TestSortedEvents(t *testing.T) {
 			require.True(t, previous.CreatedAt().Before(event.CreatedAt()))
 		}
 		previous = event
+	}
+}
+
+func TestNoteEventKind(t *testing.T) {
+	tests := []struct {
+		name   string
+		system bool
+		body   string
+		want   EventKind
+	}{
+		{
+			name: "comment",
+			body: `I'd rather rename this to **Crash on startup**`,
+			want: EventComment,
+		},
+		{
+			name:   "title change",
+			system: true,
+			body:   `changed title from **some title** to **some{+ new +}title**`,
+			want:   EventTitleChanged,
+		},
+		{
+			name:   "issue type change",
+			system: true,
+			body:   `changed type to **Incident**`,
+			want:   EventChangedType,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			n := NoteEvent{gitlab.Note{System: tt.system, Body: tt.body}}
+			require.Equal(t, tt.want, n.Kind())
+		})
 	}
 }
