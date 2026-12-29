@@ -50,8 +50,10 @@ type titleParser struct {
 // [0]: https://github.com/git-bug/git-bug/issues/1367
 // [1]: https://docs.gitlab.com/api/resource_iteration_events/#list-project-issue-iteration-events
 func (p titleParser) Parse() (string, error) {
-	var reHTML = regexp.MustCompile(`.* to <code\s+class="idiff"\s*>(.*?)</code>`)
-	var reMD = regexp.MustCompile(`.* to \*\*(.*)\*\*`)
+	// anchored to the start of the body: a comment, or another system note such
+	// as "changed type to **Incident**", may also hold " to **...**"
+	var reHTML = regexp.MustCompile(`^(?:<p>)?changed title from .* to <code\s+class="idiff"\s*>(.*?)</code>`)
+	var reMD = regexp.MustCompile(`^changed title from .* to \*\*(.*)\*\*`)
 
 	matchHTML := reHTML.FindAllStringSubmatch(p.input, -1)
 	matchMD := reMD.FindAllStringSubmatch(p.input, -1)
