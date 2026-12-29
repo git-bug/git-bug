@@ -1,7 +1,6 @@
 package buginput
 
 import (
-	"bytes"
 	"errors"
 	"fmt"
 	"strings"
@@ -18,10 +17,29 @@ var ErrEmptyMessage = errors.New("empty message")
 // ErrEmptyTitle is returned when the required title has not been entered
 var ErrEmptyTitle = errors.New("empty title")
 
+const editorSeparator = "# ------------------------ >8 ------------------------"
+const editorInstructions = editorSeparator + `
+# Write your message above the cut line. Markdown is supported.
+# Everything below the cut line will be ignored.
+`
+
+// Strip the editor instructions at the last separator, leaving any example
+// separators in the pre-filled message intact.
+func stripEditorHelp(raw string) string {
+	end := len(raw)
+	offset := 0
+	for line := range strings.Lines(raw) {
+		if strings.TrimRight(line, "\r\n") == editorSeparator {
+			end = offset
+		}
+		offset += len(line)
+	}
+	return raw[:end]
+}
+
 const bugTitleCommentTemplate = `%s%s
 
-# Please enter the title and comment message. The first non-empty line will be
-# used as the title. Lines starting with '#' will be ignored.
+` + editorInstructions + `# The first non-empty line will be used as the title.
 # An empty title aborts the operation.
 `
 
@@ -40,7 +58,7 @@ func BugCreateEditorInput(repo repository.RepoCommonStorage, preTitle string, pr
 		return "", "", err
 	}
 
-	return processCreate(raw)
+	return processCreate(stripEditorHelp(raw))
 }
 
 // BugCreateFileInput read from either from a file or from the standard input
@@ -53,47 +71,24 @@ func BugCreateFileInput(fileName string, title string) (string, string, error) {
 	}
 
 	if title != "" {
-		return title, cleanComment(raw), nil
+		return title, strings.TrimSpace(raw), nil
 	}
 
 	return processCreate(raw)
 }
 
 func processCreate(raw string) (string, string, error) {
-	lines := strings.Split(raw, "\n")
-
-	var title string
-	var buffer bytes.Buffer
-	for _, line := range lines {
-		if strings.HasPrefix(line, "#") {
-			continue
-		}
-
-		if title == "" {
-			trimmed := strings.TrimSpace(line)
-			if trimmed != "" {
-				title = trimmed
-			}
-			continue
-		}
-
-		buffer.WriteString(line)
-		buffer.WriteString("\n")
-	}
-
+	title, message, _ := strings.Cut(strings.TrimSpace(raw), "\n")
 	if title == "" {
 		return "", "", ErrEmptyTitle
 	}
 
-	message := strings.TrimSpace(buffer.String())
-
-	return title, message, nil
+	return strings.TrimSpace(title), strings.TrimSpace(message), nil
 }
 
 const bugCommentTemplate = `%s
 
-# Please enter the comment message. Lines starting with '#' will be ignored,
-# and an empty message aborts the operation.
+` + editorInstructions + `# An empty message aborts the operation.
 `
 
 // BugCommentEditorInput will open the default editor in the terminal with a
@@ -106,7 +101,7 @@ func BugCommentEditorInput(repo repository.RepoCommonStorage, preMessage string)
 		return "", err
 	}
 
-	return processComment(raw)
+	return processComment(stripEditorHelp(raw))
 }
 
 // BugCommentFileInput read from either from a file or from the standard input
@@ -121,29 +116,13 @@ func BugCommentFileInput(fileName string) (string, error) {
 }
 
 func processComment(raw string) (string, error) {
-	message := cleanComment(raw)
+	message := strings.TrimSpace(raw)
 
 	if message == "" {
 		return "", ErrEmptyMessage
 	}
 
 	return message, nil
-}
-
-// cleanComment removes the lines starting with '#' and trims the result
-func cleanComment(raw string) string {
-	lines := strings.Split(raw, "\n")
-
-	var buffer bytes.Buffer
-	for _, line := range lines {
-		if strings.HasPrefix(line, "#") {
-			continue
-		}
-		buffer.WriteString(line)
-		buffer.WriteString("\n")
-	}
-
-	return strings.TrimSpace(buffer.String())
 }
 
 const bugTitleTemplate = `%s
